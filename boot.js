@@ -1,0 +1,160 @@
+/* FlipList website start-up: sign in, load this week's leads and the team's call notes, then start the app. */
+(function () {
+  const cfg = window.FLIPLIST_CONFIG;
+  const db = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, detectSessionInUrl: true } });
+  window.FL_DB = db;
+  const gate = document.getElementById('fl-gate');
+  const COLORS = ['#0E697C', '#E07C40', '#A65393', '#00B69D', '#5B6CC9', '#C9A227'];
+  const OCC = { 'Owner-occupied': 'Occupied', 'Absentee owner': 'Absentee' };
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const md = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+  function show(html) { gate.hidden = false; gate.querySelector('.fl-card').innerHTML = html; }
+
+  function signInForm(msg) {
+    show(`<img src="logo-icon.png" alt="" class="fl-logo"><h1>Sign in to FlipList</h1>
+      <p>Enter your email and we'll send you a sign-in link. No password needed.</p>
+      <form id="fl-form"><label for="fl-email">Email</label>
+      <input id="fl-email" type="email" autocomplete="email" required placeholder="you@example.com">
+      <button class="b3" type="submit">Email me a sign-in link</button></form>
+      <p class="fl-msg" role="status">${msg || ''}</p>`);
+    document.getElementById('fl-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const email = document.getElementById('fl-email').value.trim();
+      const btn = e.target.querySelector('button'); btn.disabled = true;
+      const { error } = await db.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+      btn.disabled = false;
+      document.querySelector('.fl-msg').textContent = error
+        ? 'That did not work: ' + error.message
+        : `Check ${email} for the sign-in link. You can close this tab; the link opens FlipList.`;
+    });
+  }
+
+  function noAccess(email) {
+    show(`<img src="logo-icon.png" alt="" class="fl-logo"><h1>You're signed in</h1>
+      <p>Your account (<b>${esc(email)}</b>) doesn't have a FlipList subscription yet. Ask Tori to turn it on, then reload this page.</p>
+      <button class="b3 ghost" id="fl-out" type="button">Sign out</button>`);
+    document.getElementById('fl-out').onclick = () => db.auth.signOut().then(() => location.reload());
+  }
+
+  async function all(query) {
+    const out = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await query().range(from, from + 999);
+      if (error) throw error;
+      out.push(...data);
+      if (data.length < 1000) return out;
+    }
+  }
+
+  function toLead(r, counties) {
+    const clerk = (r.source || '').startsWith('Harris County Clerk');
+    const n = v => v == null ? null : Number(v);
+    return {
+      id: r.id, addr: r.address, city: `${r.city || ''}, TX ${r.zip || ''}`.trim(), cty: (counties[r.county_id] || {}).name || r.county_id,
+      bd: n(r.beds), ba: n(r.baths), sf: r.sqft || 0, yr: r.year_built, occ: OCC[r.occupancy] || null,
+      filed: r.filed_on || r.week_of, fl: r.filed_on ? 'Filed' : 'Added', sale: r.sale_on, time: r.sale_time,
+      bid: n(r.original_loan), val: n(r.est_value), nbhd: n(r.neighborhood_value),
+      lender: r.lender || (clerk ? 'Not named on the notice' : 'Not shown on the listing'),
+      phones: (r.lead_phones || []).map(p => [p.phone, p.source_count, `${p.line_type ? p.line_type[0].toUpperCase() + p.line_type.slice(1) : 'Phone'} · ${(p.sources || []).join(' + ')}`]),
+      ref: clerk ? r.source_ref : null, src: clerk ? 'clerk' : 'listing',
+      srcName: clerk ? 'Harris County Clerk notice' : (r.source || '').replace(' auction listing', ''), url: r.notice_url,
+      parcel: r.parcel_id, legal: r.legal_desc, mail: r.owner_mailing, lat: r.lat, lng: r.lng, approx: r.lat == null,
+      notes: r.notes, dnc: !!r.do_not_call
+    };
+  }
+
+  // Call notes are shared with the team: called, outcome, note and who it's assigned to.
+  const pushed = {};
+  const pick = s => JSON.stringify({ c: !!s.called, o: s.outcome || null, n: s.note || null, w: s.who || null });
+  const EMPTY = pick({});
+  let syncT = null;
+  function startSync(teamId) {
+    window.FL_SYNC = state => {
+      clearTimeout(syncT);
+      syncT = setTimeout(async () => {
+        const rows = [];
+        for (const [id, s] of Object.entries(state)) {
+          if (!/^[0-9a-f-]{36}$/.test(id) || (pushed[id] ?? EMPTY) === pick(s)) continue;
+          rows.push({ lead_id: id, team_id: teamId, called: !!s.called, outcome: s.outcome || null, note: s.note || null,
+                      assigned_to: s.who || null, updated_at: new Date().toISOString() });
+        }
+        if (!rows.length) return;
+        const { error } = await db.from('lead_activity').upsert(rows, { onConflict: 'lead_id,team_id' });
+        if (error) console.warn('Could not save call notes', error);
+        else rows.forEach(r => { pushed[r.lead_id] = pick(window.FL_APP.state()[r.lead_id] || {}); });
+      }, 500);
+    };
+  }
+
+  function applyActivity(rows, state) {
+    let changed = false;
+    for (const a of rows) {
+      const s = state[a.lead_id] || (state[a.lead_id] = {});
+      if (pushed[a.lead_id] === pick(s) || pushed[a.lead_id] === undefined) {
+        const before = pick(s);
+        s.called = a.called; s.outcome = a.outcome; s.note = a.note; s.who = a.assigned_to || undefined;
+        pushed[a.lead_id] = pick(s);
+        if (pick(s) !== before) changed = true;
+      }
+    }
+    return changed;
+  }
+
+  let started = false;
+  async function start(session) {
+    if (started) return; started = true;
+    show('<p class="fl-msg">Loading this week\'s leads…</p>');
+    const { data: ws, error: wsErr } = await db.rpc('my_workspace');
+    if (wsErr) { show(`<p class="fl-msg">Could not load your account: ${esc(wsErr.message)}</p>`); return; }
+    if (!ws.has_access) { noAccess(session.user.email); return; }
+
+    const today = new Date(); const t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const monday = new Date(t0); monday.setDate(t0.getDate() - ((t0.getDay() + 6) % 7));
+    const nextMon = new Date(monday); nextMon.setDate(monday.getDate() + 7);
+    const [{ data: cs }, leads, acts] = await Promise.all([
+      db.from('counties').select('id,name,market'),
+      all(() => db.from('leads').select('*,lead_phones(phone,line_type,source_count,sources)').gte('sale_on', iso(t0)).order('sale_on').order('address')),
+      all(() => db.from('lead_activity').select('lead_id,called,outcome,note,assigned_to').eq('team_id', ws.team_id))
+    ]);
+    const counties = Object.fromEntries((cs || []).map(c => [c.id, c]));
+    const L = leads.map(r => toLead(r, counties));
+    window.__LEADS = { harris: L, fulton: [] };
+    window.__OWNERS = Object.fromEntries(leads.map(r => [r.id, r.owner_name || 'Owner of record']));
+    window.FL_TEAM = (ws.members || []).map((m, i) => ({ id: m.id, name: m.name, role: m.role === 'owner' ? 'Owner' : 'Caller', col: COLORS[i % COLORS.length] }));
+    window.FL_WEEK = md(monday);
+    window.FL_UPDATED = today.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    window.FL_TILES = cfg.tiles;
+    let local = {};
+    try { local = JSON.parse(localStorage.getItem('fliplist:live-state') || '{}'); } catch (e) { /* private window */ }
+    const state = {};
+    for (const [id, s] of Object.entries(local)) if (s && s.phones) state[id] = { phones: s.phones };  // phones you added stay on this device
+    applyActivity(acts, state);
+    window.FL_STATE = state;
+    startSync(ws.team_id);
+
+    document.querySelectorAll('.next b').forEach(b => b.textContent = nextMon.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }));
+    document.querySelectorAll('.sample').forEach(b => { b.textContent = 'Live'; b.title = 'Leads load from the FlipList database'; });
+    const acct = document.createElement('button');
+    acct.className = 'fl-acct'; acct.type = 'button'; acct.textContent = 'Sign out';
+    acct.title = 'Signed in as ' + session.user.email;
+    acct.onclick = () => db.auth.signOut().then(() => location.reload());
+    document.querySelector('.side')?.appendChild(acct);
+
+    const s = document.createElement('script'); s.src = 'app.js?v=' + (window.FLIPLIST_VERSION || '1');
+    s.onload = () => {
+      gate.hidden = true;
+      // Pick up teammates' notes when you come back to the tab, and every two minutes.
+      const refresh = async () => {
+        const { data } = await db.from('lead_activity').select('lead_id,called,outcome,note,assigned_to').eq('team_id', ws.team_id);
+        if (data && applyActivity(data, window.FL_APP.state())) window.FL_APP.go();
+      };
+      addEventListener('focus', refresh); setInterval(refresh, 120000);
+    };
+    document.body.appendChild(s);
+  }
+
+  db.auth.getSession().then(({ data }) => data.session ? start(data.session) : signInForm());
+  db.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN' && session) start(session); });
+})();
