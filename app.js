@@ -258,7 +258,7 @@ function renderStatus(){
   const c=filters.cty&&COUNTIES.find(x=>x.st===county&&x.name===filters.cty);
   if(!c){const cs=countiesOf(county),by=s=>cs.filter(x=>statusOf(x)===s).length;$('#cstatus').innerHTML=`<span class="st-chip st-live"><i></i>${by('live')} Live</span><span class="st-chip st-partial"><i></i>${by('partial')} Partial</span><span class="st-chip st-manual"><i></i>${by('manual')} Manual</span><span class="st-chip st-not_yet"><i></i>${by('not_yet')} Not yet</span><span>${esc(SALE_RULE[county])}.</span>`;return}
   const s=statusOf(c);
-  $('#cstatus').innerHTML=`<span class="st-chip st-${s}" title="${esc(STATUS[s][1])}"><i></i>${STATUS[s][0]}</span><span>${esc(c.note||STATUS[s][1])}</span>${c.srcName?`<span>Source: ${c.srcUrl?`<a href="${esc(c.srcUrl)}" target="_blank" rel="noopener">${esc(c.srcName)} ↗</a>`:esc(c.srcName)}</span>`:''}${c.asof?`<span>Data as of ${new Date(c.asof).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</span>`:''}<span>Sale: ${esc(c.venue||c.rule||SALE_RULE[county])}</span>`;
+  $('#cstatus').innerHTML=`<span class="st-chip st-${s}" title="${esc(STATUS[s][1])}"><i></i>${STATUS[s][0]}</span><span>${esc(c.note||STATUS[s][1])}</span>${c.srcName?`<span>Source: ${c.srcUrl?`<a href="${esc(c.srcUrl)}" target="_blank" rel="noopener">${esc(c.srcName)} ↗</a>`:esc(c.srcName)}</span>`:''}${c.asof?`<span>Data as of ${new Date(c.asof).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</span>`:''}<span>Sale: ${esc(c.venue||c.rule||SALE_RULE[county])}${c.seat&&!(c.venue||'').includes(c.seat.split(' /')[0])?' ('+esc(c.seat)+')':''}</span>`;
 }
 $('#q-state').addEventListener('change',()=>{county=$('#q-state').value;filters.cty='';filters.place='';area=null;fillPicker()});
 $('#q-county').addEventListener('change',()=>{filters.cty=$('#q-county').value;filters.place='';fillPicker()});
@@ -676,7 +676,7 @@ function drawCounties(){
   const colOf=v=>v==null?null:RAMP[hi===lo?2:Math.min(4,Math.floor((v-lo)/(hi-lo)*5))];
   cs.forEach(c=>{const sel=filters.cty===c.name,v=vals[c.name],fill=metric?colOf(v):null,n=LEADS[county].filter(l=>l.cty===c.name).length;
     const g=L.geoJSON(c.shape,{style:{color:sel?'#0E697C':'#7D7470',weight:sel?3:1,opacity:sel?1:.55,fillColor:fill||'#0E697C',fillOpacity:fill?.6:sel?.07:.02}});
-    g.bindTooltip(`<b>${esc(c.name)} County, ${c.st}</b><br>${STATUS[statusOf(c)][0]} · ${n} ${n===1?'lead':'leads'}${metric?'<br>'+HEAT[metric][0]+': '+(v==null?'no data':HEAT[metric][1](v)):''}<br><i>Click to ${sel?'show the whole state':'search this county'}</i>`,{sticky:true,className:'pin-tip'});
+    g.bindTooltip(`<b>${esc(c.name)} County, ${c.st}</b>${c.seat?' · seat: '+esc(c.seat):''}<br>${STATUS[statusOf(c)][0]} · ${n} ${n===1?'lead':'leads'}${metric?'<br>'+HEAT[metric][0]+': '+(v==null?'no data':HEAT[metric][1](v)):''}<br><i>Click to ${sel?'show the whole state':'search this county'}</i>`,{sticky:true,className:'pin-tip'});
     g.on('click',()=>{if(drawMode)return;filters.cty=sel?'':c.name;filters.place='';area=null;fillPicker();lmap._fitted=false;renderMap();toast(sel?'Showing all of '+COUNTY[county]:`Searching ${c.name} County`)});
     g.addTo(countyLayer)});
   $('#heat-key')&&$('#heat-key').remove();
