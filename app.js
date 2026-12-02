@@ -96,10 +96,15 @@ const occTxt=l=>l.occ==='Absentee'?'Absentee owner':l.occ==='Occupied'?'Owner li
 const nv=v=>v==null?'—':v;
 const bdba=l=>l.bd==null&&l.ba==null?'Beds/baths not listed':`${nv(l.bd)} bd · ${nv(l.ba)} ba`;
 const spreadOf=l=>l.bid==null?null:l.val-l.bid-50000;
+const priceOf=l=>l.bid??l.val;
+const gapOf=l=>l.nbhd==null||priceOf(l)==null?null:l.nbhd-priceOf(l);
+const gapPct=l=>gapOf(l)==null?null:gapOf(l)/l.nbhd;
+const gapTxt=g=>g==null?'—':g<0?k(-g)+' over':k(g);
+const gapLine=l=>{const g=gapOf(l);const src=l.nsrc?`<span class="src">Area value: ${esc(l.nsrc)}${/Zillow/.test(l.nsrc)?'. Data provided by Zillow Group.':''}</span>`:'';return `<p class="gapline${g!=null&&g>0?' good':''}">${g==null?(l.nbhd==null?'No area value yet for this address.':'No value for this house yet, so the gap is unknown. Compare the auction price with the area value.'):g>0?`<b>${k(g)} below the area value</b> (${Math.round(g/l.nbhd*100)}% under). Based on the ${l.bid!=null?'original loan':'county value'}.`:`<b>${k(-g)} above the area value.</b> Little room for a flip.`}${src}</p>`};
 const daysCls=n=>n>=20?'go':n>=14?'warn':'stop';
-function score(l){const sp=l.bid==null?.2:Math.max(0,(l.val-l.bid-50000)/l.val);const eq=l.nbhd?Math.max(0,Math.min(1,(l.nbhd-l.val*.7)/l.nbhd)):0;const n=daysTo(l.sale);const ph=Math.max(0,...allPhones(l).map(p=>p[1]))/3;return Math.round(Math.min(100,sp*150)*.45+eq*100*.1+Math.min(1,n/35)*100*.2+ph*100*.2+(l.occ==='Absentee'?5:l.occ==='Occupied'?3:0))}
+function score(l){const g=gapPct(l);const gs=g==null?.15:Math.max(0,Math.min(1,g/.6));const n=daysTo(l.sale);const ph=Math.max(0,...allPhones(l).map(p=>p[1]))/3;return Math.round(gs*50+Math.min(1,n/35)*20+ph*20+(l.occ==='Absentee'?10:l.occ==='Occupied'?5:0))}
 const scoreCol=s=>s>=70?'var(--sea)':s>=50?'var(--coral)':'#C9B7B1';
-function filtered(){return LEADS[county].filter(l=>{const age=Math.round((TODAY-d(l.filed))/dayMs);return (!filters.cty||l.cty===filters.cty)&&age<=filters.filed&&(filters.days===0||daysTo(l.sale)>=filters.days)&&(filters.spread===0||(l.bid!=null&&(l.val-l.bid)>=filters.spread))})}
+function filtered(){return LEADS[county].filter(l=>{const age=Math.round((TODAY-d(l.filed))/dayMs);return (!filters.cty||l.cty===filters.cty)&&age<=filters.filed&&(filters.days===0||daysTo(l.sale)>=filters.days)&&(filters.spread===0||(gapOf(l)!=null&&gapOf(l)>=filters.spread))})}
 const inView=l=>view==='all'||(view==='todo'&&!S(l.id).called)||(view==='hot'&&isHot(l))||(view==='meeting'&&S(l.id).outcome==='meeting');
 const cover=l=>{const p=photos[l.id];return p&&p.length?p[0]:null};
 
@@ -131,7 +136,7 @@ function renderHeader(all,c){
   countUp($('#sc1'),called,'c');countUp($('#sc2'),c.hot,'h');countUp($('#sc3'),c.meeting,'m');
 }
 function card(l,i){
-  const st=S(l.id),n=daysTo(l.sale),sp=spreadOf(l),sc=score(l),max=Math.max(...LEADS[county].map(spreadOf),1),R=20,C=2*Math.PI*R,np=(photos[l.id]||[]).length;
+  const st=S(l.id),n=daysTo(l.sale),sp=spreadOf(l),gp=gapOf(l),sc=score(l),max=Math.max(...LEADS[county].map(spreadOf),1),R=20,C=2*Math.PI*R,np=(photos[l.id]||[]).length;
   return `<article class="card${st.called?' called':''}" style="--i:${i}" data-id="${l.id}" tabindex="0" aria-label="${esc(l.addr)}, sale in ${n} days, deal score ${sc}">
    <div class="ph">${media(cover(l),l.id)}
      <span class="tl pill ${daysCls(n)}">${I.clock}${n} days · ${short(l.sale)}</span>
@@ -140,8 +145,8 @@ function card(l,i){
    </div>
    <div class="cbody">
      <div><h3>${esc(l.addr)}</h3><p class="meta">${l.city} · ${esc(l.cty)} County · ${bdba(l)} · ${l.sf.toLocaleString()} sq ft · ${occTxt(l)}</p></div>
-     <div class="trio"><div><div class="k">Loan</div><div class="v">${k(l.bid)}</div></div><div><div class="k">County value</div><div class="v">${k(l.val)}</div></div><div><div class="k">Spread*</div><div class="v" style="color:${sp==null?'var(--muted)':sp>0?'var(--sea-ink)':'var(--stop)'}">${sp>0?'+':''}${sp==null?'—':k(sp)}</div></div></div>
-     <div class="spread-track" title="Spread after a $50K rehab"><i style="width:${Math.min(100,Math.max(0,sp)/max*100)}%"></i></div>
+     <div class="trio"><div><div class="k">Area value</div><div class="v">${k(l.nbhd)}</div></div><div><div class="k">${l.bid!=null?'Loan':'This house'}</div><div class="v">${k(priceOf(l))}</div></div><div><div class="k">Below area</div><div class="v" style="color:${gp==null?'var(--muted)':gp>0?'var(--sea-ink)':'var(--stop)'}">${gapTxt(gp)}</div></div></div>
+     <div class="spread-track" title="How far below the area value"><i style="width:${Math.min(100,Math.max(0,gapPct(l)||0)/.6*100)}%"></i></div>
      <div class="cfoot"><span class="status ${st.outcome?'s-'+st.outcome:''}">${l.dnc&&!st.outcome?'Do not call':st.outcome?outLabel[st.outcome]:'Not called'}</span>
        <button class="b3 sm callbtn ${st.called?'':'ghost'}" data-check="${l.id}" aria-pressed="${!!st.called}">${st.called?I.ok+'Called':I.todo+'Mark called'}</button></div>
    </div><span class="shine" aria-hidden="true"></span></article>`;
@@ -153,14 +158,14 @@ function row(l){
     <span class="thumb">${media(cover(l),l.id)}</span>
     <div class="addr"><b>${esc(l.addr)}</b><small>${l.city} · ${bdba(l)} · ${occTxt(l)}</small></div>
     <span class="pill ${daysCls(n)}">${n}d</span>
-    <div class="num">${fmt(l.bid)}<small>Loan</small></div>
-    <div class="num">${fmt(l.val)}<small>County value</small></div>
-    <div class="num lsp" style="color:${sp==null?'var(--muted)':sp>0?'var(--sea-ink)':'var(--stop)'};font-weight:600">${sp>0?'+':''}${sp==null?'—':k(sp)}<small>Spread after $50K rehab</small></div>
+    <div class="num">${fmt(l.nbhd)}<small>Area value</small></div>
+    <div class="num">${fmt(priceOf(l))}<small>${l.bid!=null?'Loan':'This house'}</small></div>
+    <div class="num lsp" style="color:${gapOf(l)==null?'var(--muted)':gapOf(l)>0?'var(--sea-ink)':'var(--stop)'};font-weight:600">${gapTxt(gapOf(l))}<small>Below area value</small></div>
     <span class="status ${st.outcome?'s-'+st.outcome:''}">${l.dnc&&!st.outcome?'Do not call':st.outcome?outLabel[st.outcome]:'Not called'}</span></div>`;
 }
 function renderLeads(){
   const all=filtered(),c=renderNav(all);renderHeader(all,c);
-  const items=all.filter(inView).filter(l=>!q||(l.addr+' '+l.city).toLowerCase().includes(q)).sort((a,b)=>sortBy==='days'?daysTo(a.sale)-daysTo(b.sale):sortBy==='bid'?(a.bid??1e12)-(b.bid??1e12):sortBy==='spread'?(spreadOf(b)??-1e12)-(spreadOf(a)??-1e12):score(b)-score(a));
+  const items=all.filter(inView).filter(l=>!q||(l.addr+' '+l.city).toLowerCase().includes(q)).sort((a,b)=>sortBy==='days'?daysTo(a.sale)-daysTo(b.sale):sortBy==='bid'?(a.bid??1e12)-(b.bid??1e12):sortBy==='spread'?(gapOf(b)??-1e12)-(gapOf(a)??-1e12):score(b)-score(a));
   $('#view-title').textContent=VIEWS.find(v=>v[0]===view)[1];
   $('#lay-grid').setAttribute('aria-pressed',layout==='grid');$('#lay-list').setAttribute('aria-pressed',layout==='list');
   let h;
@@ -227,7 +232,7 @@ function paintDrawer(){
        <span class="pt" style="left:100%;background:${endCol}"></span><span class="lbl r" style="left:100%"><b>Sale ${short(l.sale)}${l.time?', '+l.time:''}</b> · ${n} days</span>
      </div>${n<14?'<p style="color:var(--stop);font-size:14px;margin-top:8px">Under two weeks. Probably not enough time to close.</p>':''}</div>
    <div class="d-sec"><h3>The deal</h3>
-     <div class="dealbox"><div><div class="k">Original loan</div><div class="v">${fmt(l.bid)}</div></div><div><div class="k">County value</div><div class="v">${fmt(l.val)}</div></div><div><div class="k">Area median</div><div class="v">${fmt(l.nbhd)}</div></div></div>
+     <div class="dealbox"><div><div class="k">Area value</div><div class="v">${fmt(l.nbhd)}</div></div><div><div class="k">This house</div><div class="v">${fmt(l.val)}</div></div><div><div class="k">Original loan</div><div class="v">${fmt(l.bid)}</div></div></div>${gapLine(l)}
      <p style="font-size:13px;color:var(--muted);margin-top:8px">${l.bid==null?(l.src==='clerk'?'The notice does not show the loan amount.':'The listing does not show the loan amount yet.'):'Spread after the loan and a $50K rehab: <b style="color:var(--sea-ink)">'+k(spreadOf(l))+'</b>.'} Texas notices don't list the opening bid. The lender announces it at the sale, often close to what is owed.</p>
      <a class="b3 coral" href="#calc" data-calc="${id}" style="margin-top:12px;width:100%">${I.calc}Run the numbers in the Flip Calculator</a></div>
    <div class="d-sec"><h3>Assigned to</h3><div class="checks">${TEAM.map(m=>`<label><input type="radio" name="who" value="${m.id}" ${whoOf(l)===m.id?'checked':''}>${avatar(m)}${m.name}</label>`).join('')}</div></div>
@@ -577,7 +582,7 @@ function renderMap(){
     if(routeOn&&out.length)L.polyline([start,...out.map(o=>o.p)],{color:'#0E697C',weight:4,opacity:.85,dashArray:'2 9',lineCap:'round'}).addTo(routeLayer);
     pts.forEach(({l,p})=>{const idx=routeOn?out.findIndex(o=>o.l===l):-1,dim=vac&&l.occ!=='Absentee';
       const m=L.marker(p,{icon:pinIcon(l,idx,dim),title:l.addr,alt:l.addr,riseOnHover:true,zIndexOffset:1000}).addTo(pinLayer);
-      m.bindTooltip(`<b>${esc(l.addr)}</b><br>${esc(l.city.split(',')[0])} · ${occTxt(l)}<br>${l.val==null?esc(l.cty)+' County':k(l.val)+' county value'} · sale in ${daysTo(l.sale)} days${l.approx?'<br><i>Approximate location</i>':''}`,{direction:'top',className:'pin-tip'});
+      m.bindTooltip(`<b>${esc(l.addr)}</b><br>${esc(l.city.split(',')[0])} · ${occTxt(l)}<br>${gapOf(l)==null?esc(l.cty)+' County':gapOf(l)>0?k(gapOf(l))+' below area':'Above area value'} · sale in ${daysTo(l.sale)} days${l.approx?'<br><i>Approximate location</i>':''}`,{direction:'top',className:'pin-tip'});
       m.on('click',()=>openLead(l.id));m.on('keypress',e=>{if(e.originalEvent.key==='Enter')openLead(l.id)})});
     if(!lmap._fitted&&pts.length){lmap.fitBounds(L.latLngBounds([start,...pts.map(x=>x.p)]).pad(.12));lmap._fitted=true}
     if(routeOn&&out.length)lmap.fitBounds(L.latLngBounds([start,...out.map(o=>o.p)]).pad(.12));

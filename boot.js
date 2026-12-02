@@ -61,7 +61,7 @@
       ref: clerk ? r.source_ref : null, src: clerk ? 'clerk' : 'listing',
       srcName: clerk ? 'Harris County Clerk notice' : (r.source || '').replace(' auction listing', ''), url: r.notice_url,
       parcel: r.parcel_id, legal: r.legal_desc, mail: r.owner_mailing, lat: r.lat, lng: r.lng, approx: r.lat == null,
-      notes: r.notes, dnc: !!r.do_not_call
+      notes: r.notes, dnc: !!r.do_not_call, nsrc: r.neighborhood_source
     };
   }
 
