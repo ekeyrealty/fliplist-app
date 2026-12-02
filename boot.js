@@ -97,7 +97,7 @@
       ntype: r.notice_type || null, venue: r.sale_venue || null,
       bid: n(r.original_loan), open: n(r.opening_bid), def: n(r.default_amount),
       bal: n(r.loan_balance), eq: n(r.est_equity), ltv: n(r.ltv),
-      val: n(r.est_value), nbhd: n(r.neighborhood_value),
+      val: n(r.est_value), valSrc: r.est_value_source || null, nbhd: n(r.neighborhood_value),
       vacant: r.vacant == null ? null : !!r.vacant, absentee: r.absentee == null ? null : !!r.absentee, oos: r.out_of_state_owner == null ? null : !!r.out_of_state_owner,
       lender: r.lender || null,
       phones: (r.lead_phones || []).map(p => [p.phone, p.source_count, `${p.line_type ? p.line_type[0].toUpperCase() + p.line_type.slice(1) : 'Phone'} · ${(p.sources || []).join(' + ')}`]),
