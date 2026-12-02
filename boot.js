@@ -4,7 +4,7 @@
   const db = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, detectSessionInUrl: true } });
   window.FL_DB = db;
   const gate = document.getElementById('fl-gate');
-  const COLORS = ['#0E697C', '#E07C40', '#A65393', '#00B69D', '#5B6CC9', '#C9A227'];
+  const COLORS = ['#14532D', '#85692F', '#7A404B', '#2F5F7A', '#4F5D52', '#6E5626'];
   const OCC = { 'Owner-occupied': 'Occupied', 'Absentee owner': 'Absentee' };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

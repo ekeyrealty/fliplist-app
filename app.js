@@ -68,32 +68,32 @@ function rng(seed){let h=2166136261;for(const c of seed)h=Math.imul(h^c.charCode
 function house(seed,mode='normal'){
   const r=rng(seed),id='g'+(++uid),pick=a=>a[Math.floor(r()*a.length)];
   const before=mode==='before',after=mode==='after';
-  const skies=[['#FBCBB5','#FDF3EC'],['#BFE7E1','#F3FAF8'],['#EBD9D5','#FBF4F1'],['#9FD8E3','#EAF7F5']];
-  let sky=pick(skies),body=pick(['#F3E1D8','#DDF0EB','#FBE3D3','#E6EEF1','#F6EDE4']),roof=pick(['#0E697C','#1F2D44','#B5603A','#2F4F5F','#7A4E3A']),door=pick(['#F9A778','#0E697C','#00B69D','#C0607A','#1F2D44']),lawn='#9ED8C6',lawn2='#7CC9B3',leaf='#00B69D',leaf2='#0E9C86',win='#BFE6EE';
-  if(before){sky=['#D9D4CF','#EEEAE6'];body='#CFC6BE';roof='#6E6A66';door='#8B7F74';lawn='#C8C29A';lawn2='#B5AE86';leaf='#9C9A72';leaf2='#86845F';win='#9FA7A8'}
+  const skies=[['#EBDFC5','#F9F6F0'],['#C7DFD1','#F4F9F6'],['#E6E2DA','#F9F7F3'],['#ACD6BD','#ECF5F0']];
+  let sky=pick(skies),body=pick(['#EDE8DE','#E1ECE6','#F2EBDC','#E8EFEB','#F2EFE8']),roof=pick(['#296040','#283B30','#998456','#3B5345','#6C6048']),door=pick(['#DCC695','#296040','#239352','#A87881','#283B30']),lawn='#A9CDB8',lawn2='#8BBA9F',leaf='#239352',leaf2='#29814E',win='#C8E5D4';
+  if(before){sky=['#D9D4CF','#ECEBE8'];body='#CBC8C2';roof='#6E6A66';door='#8B7F74';lawn='#C8C29A';lawn2='#AAA291';leaf='#9C9A72';leaf2='#86845F';win='#9FA7A8'}
   const W=400,H=250,yB=200,w=150+r()*70,stories=r()>.55?2:1,h=stories===2?108:74,x0=200-w/2+(r()-.5)*36-(stories===1&&r()>.4?30:0);
   const garage=stories===1&&x0<175;const gable=r()>.45;
   let s=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs>`;
   s+=`<rect width="${W}" height="${H}" fill="url(#${id})"/>`;
-  {const sx=60+r()*280,sy=40+r()*20,sr=20+r()*10;if(!before)s+=`<circle cx="${sx}" cy="${sy}" r="${sr}" fill="#F9A778" opacity=".55"/>`}
-  s+=`<path d="M0 ${yB-18} Q 90 ${yB-48} 180 ${yB-22} T 400 ${yB-30} V ${yB} H0Z" fill="${before?'#BDB8B0':'#0E697C'}" opacity=".13"/>`;
+  {const sx=60+r()*280,sy=40+r()*20,sr=20+r()*10;if(!before)s+=`<circle cx="${sx}" cy="${sy}" r="${sr}" fill="#DCC695" opacity=".55"/>`}
+  s+=`<path d="M0 ${yB-18} Q 90 ${yB-48} 180 ${yB-22} T 400 ${yB-30} V ${yB} H0Z" fill="${before?'#BDB8B0':'#296040'}" opacity=".13"/>`;
   s+=`<rect y="${yB}" width="${W}" height="${H-yB}" fill="${lawn}"/><rect y="${yB}" width="${W}" height="6" fill="${lawn2}"/>`;
   const dx=x0+w*.5-12;
-  s+=`<path d="M${dx-4} ${H} L${dx+4} ${yB} H${dx+28} L${dx+36} ${H}Z" fill="${before?'#B9B2A6':'#EBD9D5'}"/>`;
-  if(garage){const gx=x0+w,gw=74;s+=`<rect x="${gx}" y="${yB-56}" width="${gw}" height="56" fill="${body}" stroke="rgba(31,45,68,.08)"/><path d="M${gx-4} ${yB-56} L${gx+gw/2} ${yB-80} L${gx+gw+6} ${yB-56}Z" fill="${roof}"/><rect x="${gx+10}" y="${yB-42}" width="${gw-20}" height="42" fill="${before?'#A9A39B':'#FFFDFB'}" opacity=".9"/>`;for(let i=1;i<4;i++)s+=`<rect x="${gx+10}" y="${yB-42+i*10.5}" width="${gw-20}" height="1.5" fill="rgba(31,45,68,.15)"/>`;s+=`<path d="M${gx+4} ${H} L${gx+10} ${yB} H${gx+gw-10} L${gx+gw+2} ${H}Z" fill="${before?'#B9B2A6':'#EBD9D5'}" opacity=".8"/>`}
+  s+=`<path d="M${dx-4} ${H} L${dx+4} ${yB} H${dx+28} L${dx+36} ${H}Z" fill="${before?'#B9B2A6':'#E6E2DA'}"/>`;
+  if(garage){const gx=x0+w,gw=74;s+=`<rect x="${gx}" y="${yB-56}" width="${gw}" height="56" fill="${body}" stroke="rgba(40,59,48,.08)"/><path d="M${gx-4} ${yB-56} L${gx+gw/2} ${yB-80} L${gx+gw+6} ${yB-56}Z" fill="${roof}"/><rect x="${gx+10}" y="${yB-42}" width="${gw-20}" height="42" fill="${before?'#A9A39B':'#FFFDFB'}" opacity=".9"/>`;for(let i=1;i<4;i++)s+=`<rect x="${gx+10}" y="${yB-42+i*10.5}" width="${gw-20}" height="1.5" fill="rgba(40,59,48,.15)"/>`;s+=`<path d="M${gx+4} ${H} L${gx+10} ${yB} H${gx+gw-10} L${gx+gw+2} ${H}Z" fill="${before?'#B9B2A6':'#E6E2DA'}" opacity=".8"/>`}
   s+=`<rect x="${x0}" y="${yB-h}" width="${w}" height="${h}" fill="${body}"/>`;
   if(r()>.5)s+=`<rect x="${x0+w*.72}" y="${yB-h-60}" width="16" height="40" fill="${roof}" opacity=".85"/>`;
   s+=gable?`<path d="M${x0-14} ${yB-h} L${x0+w/2} ${yB-h-58} L${x0+w+14} ${yB-h}Z" fill="${roof}"/>`:`<path d="M${x0-14} ${yB-h} L${x0+34} ${yB-h-44} L${x0+w-34} ${yB-h-44} L${x0+w+14} ${yB-h}Z" fill="${roof}"/>`;
-  s+=`<rect x="${x0-14}" y="${yB-h}" width="${w+28}" height="5" fill="rgba(31,45,68,.18)"/>`;
-  const winAt=(x,y,boarded)=>boarded?`<rect x="${x}" y="${y}" width="28" height="24" rx="2" fill="#9A8574"/><rect x="${x-2}" y="${y+6}" width="32" height="4" fill="#7E6A5A" transform="rotate(-12 ${x+14} ${y+8})"/><rect x="${x-2}" y="${y+14}" width="32" height="4" fill="#7E6A5A" transform="rotate(10 ${x+14} ${y+16})"/>`:`<rect x="${x}" y="${y}" width="28" height="24" rx="2" fill="${win}" stroke="#FFFDFB" stroke-width="3"/><rect x="${x+13}" y="${y}" width="2" height="24" fill="#FFFDFB"/>${after?`<rect x="${x-2}" y="${y+24}" width="32" height="5" rx="2" fill="#F9A778"/>`:''}`;
+  s+=`<rect x="${x0-14}" y="${yB-h}" width="${w+28}" height="5" fill="rgba(40,59,48,.18)"/>`;
+  const winAt=(x,y,boarded)=>boarded?`<rect x="${x}" y="${y}" width="28" height="24" rx="2" fill="#918B7D"/><rect x="${x-2}" y="${y+6}" width="32" height="4" fill="#767062" transform="rotate(-12 ${x+14} ${y+8})"/><rect x="${x-2}" y="${y+14}" width="32" height="4" fill="#767062" transform="rotate(10 ${x+14} ${y+16})"/>`:`<rect x="${x}" y="${y}" width="28" height="24" rx="2" fill="${win}" stroke="#FFFDFB" stroke-width="3"/><rect x="${x+13}" y="${y}" width="2" height="24" fill="#FFFDFB"/>${after?`<rect x="${x-2}" y="${y+24}" width="32" height="5" rx="2" fill="#DCC695"/>`:''}`;
   s+=winAt(x0+w*.14,yB-58,before&&r()>.3)+winAt(x0+w*.86-28,yB-58,false);
   if(stories===2){s+=winAt(x0+w*.14,yB-100,false)+winAt(x0+w*.5-14,yB-100,before)+winAt(x0+w*.86-28,yB-100,false)}
   s+=`<rect x="${dx}" y="${yB-40}" width="24" height="40" rx="2" fill="${door}"/><circle cx="${dx+19}" cy="${yB-20}" r="1.8" fill="#FFFDFB"/>`;
   const tx=r()>.5?Math.max(18,x0-48):Math.min(W-40,x0+w+(garage?92:30));
-  s+=`<rect x="${tx+12}" y="${yB-46}" width="7" height="46" fill="#7A5A44"/><circle cx="${tx+16}" cy="${yB-62}" r="26" fill="${leaf}" opacity=".9"/><circle cx="${tx+2}" cy="${yB-48}" r="16" fill="${leaf2}"/><circle cx="${tx+32}" cy="${yB-46}" r="17" fill="${leaf2}" opacity=".95"/>`;
+  s+=`<rect x="${tx+12}" y="${yB-46}" width="7" height="46" fill="#6E6450"/><circle cx="${tx+16}" cy="${yB-62}" r="26" fill="${leaf}" opacity=".9"/><circle cx="${tx+2}" cy="${yB-48}" r="16" fill="${leaf2}"/><circle cx="${tx+32}" cy="${yB-46}" r="17" fill="${leaf2}" opacity=".95"/>`;
   s+=`<ellipse cx="${x0+18}" cy="${yB+2}" rx="20" ry="9" fill="${leaf2}"/><ellipse cx="${x0+w-18}" cy="${yB+2}" rx="20" ry="9" fill="${leaf2}"/>`;
-  if(after){for(let i=0;i<9;i++)s+=`<circle cx="${x0+4+r()*36}" cy="${yB-2+r()*6}" r="2.6" fill="${i%2?'#F9A778':'#FBCBB5'}"/>`;s+=`<rect x="${W-70}" y="${yB-30}" width="4" height="44" fill="#1F2D44"/><rect x="${W-96}" y="${yB-34}" width="56" height="22" rx="3" fill="#F9A778"/><text x="${W-68}" y="${yB-18}" text-anchor="middle" font-family="Outfit,sans-serif" font-weight="800" font-size="12" fill="#3A1A06">SOLD</text>`}
-  if(before)s+=`<rect x="${W-80}" y="${yB-24}" width="3" height="36" fill="#6E6A66"/><rect x="${W-100}" y="${yB-30}" width="44" height="18" rx="2" fill="#E8E2DA"/><text x="${W-78}" y="${yB-17}" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="8" fill="#6E6A66">NOTICE</text>`;
+  if(after){for(let i=0;i<9;i++)s+=`<circle cx="${x0+4+r()*36}" cy="${yB-2+r()*6}" r="2.6" fill="${i%2?'#DCC695':'#EBDFC5'}"/>`;s+=`<rect x="${W-70}" y="${yB-30}" width="4" height="44" fill="#283B30"/><rect x="${W-96}" y="${yB-34}" width="56" height="22" rx="3" fill="#DCC695"/><text x="${W-68}" y="${yB-18}" text-anchor="middle" font-family="Outfit,sans-serif" font-weight="800" font-size="12" fill="#2E2512">SOLD</text>`}
+  if(before)s+=`<rect x="${W-80}" y="${yB-24}" width="3" height="36" fill="#6E6A66"/><rect x="${W-100}" y="${yB-30}" width="44" height="18" rx="2" fill="#E5E2DD"/><text x="${W-78}" y="${yB-17}" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="8" fill="#6E6A66">NOTICE</text>`;
   return s+`</svg>`;
 }
 const media=(src,seed,mode)=>src?`<img src="${src}" alt="" loading="lazy">`:house(seed,mode);
@@ -135,7 +135,7 @@ const gapTxt=g=>g==null?'—':g<0?k(-g)+' over':k(g);
 const gapLine=l=>{const g=gapOf(l);const src=l.nsrc?`<span class="src">Area value: ${esc(l.nsrc)}${/Zillow/.test(l.nsrc)?'. Data provided by Zillow Group.':''}</span>`:'';return `<p class="gapline${g!=null&&g>0?' good':''}">${g==null?(l.nbhd==null?'No area value yet for this address.':'No value for this house in the county record yet, so the gap is unknown.'):g>0?`<b>${k(g)} below the area value</b> (${Math.round(g/l.nbhd*100)}% under). Based on the county's appraised value.`:`<b>${k(-g)} above the area value.</b> Little room for a flip.`}${src}</p>`};
 const daysCls=n=>n==null||n>=20?'go':n>=14?'warn':'stop';
 function score(l){const g=gapPct(l);const gs=g==null?.15:Math.max(0,Math.min(1,g/.6));const n=daysTo(l.sale);const ph=Math.max(0,...allPhones(l).map(p=>p[1]))/3;return Math.round(gs*45+Math.min(1,(n??35)/35)*20+ph*15+(isHighEq(l)?10:0)+(isAbs(l)?10:l.occ==='Occupied'?5:0))}
-const scoreCol=s=>s>=70?'var(--sea)':s>=50?'var(--coral)':'#C9B7B1';
+const scoreCol=s=>s>=70?'var(--sea)':s>=50?'var(--coral)':'#C4BFB6';
 function inArea(l){if(!area)return true;if(l.lat==null)return false;if(area.type==='circle')return miles(area.c,[l.lat,l.lng])*1609.34<=area.r;
   const p=area.pts,x=l.lng,y=l.lat;let inside=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const yi=p[i][0],xi=p[i][1],yj=p[j][0],xj=p[j][1];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))inside=!inside}return inside}
 function matches(l,f,st){const age=l.hasFiled===false||!l.filed?null:Math.round((TODAY-d(l.filed))/dayMs),gp=gapOf(l);
@@ -381,7 +381,7 @@ function paintDrawer(){
      <details class="script" style="margin-top:10px"><summary>${I.todo}Save a number you found ${I.down}</summary>
        <div style="display:grid;gap:12px;padding-bottom:14px">
          <p class="hint" style="margin:0">Search the owner on two or more free sites. A number that shows up on more than one is most likely right. Check the Do Not Call registry before calling.</p>
-         <div style="background:var(--sand);border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><span><b>${esc(OWNERS[l.id])}</b><br><small style="color:var(--muted)">${esc(l.addr)}, ${esc(l.city)}</small></span><button class="b3 ghost sm" type="button" data-copy="${esc(OWNERS[l.id]+', '+l.addr+', '+l.city)}">${I.copy}Copy name and address</button></div>
+         <div style="background:var(--sand);border-radius:8px;padding:10px 12px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><span><b>${esc(OWNERS[l.id])}</b><br><small style="color:var(--muted)">${esc(l.addr)}, ${esc(l.city)}</small></span><button class="b3 ghost sm" type="button" data-copy="${esc(OWNERS[l.id]+', '+l.addr+', '+l.city)}">${I.copy}Copy name and address</button></div>
          <div class="checks">${LOOKUPS.map(([n,u])=>`<a class="b3 ghost sm" href="${u}" target="_blank" rel="noopener">${n} ↗</a>`).join('')}</div>
          <div class="form-grid" style="margin-top:0">
            <div class="field"><label for="ph-num">Number found</label><input id="ph-num" inputmode="tel" autocomplete="off"></div>
@@ -583,19 +583,19 @@ document.addEventListener('pointermove',e=>{if(!tip.classList.contains('show'))r
 /* ---------- Toast + confetti ---------- */
 let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1800)}
 const cf=$('#confetti'),cx2=cf.getContext('2d');let parts=[],cfRaf=null;
-function burst(x,y,n){if(reduce)return;const dpr=Math.min(devicePixelRatio||1,2);cf.width=innerWidth*dpr;cf.height=innerHeight*dpr;cx2.setTransform(dpr,0,0,dpr,0,0);const cols=['#0E697C','#00B69D','#F9A778','#FBCBB5','#EBD9D5'];for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,sp=3+Math.random()*7;parts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-5,r:3+Math.random()*4,c:cols[i%cols.length],rot:Math.random()*6,vr:(Math.random()-.5)*.4,life:70+Math.random()*30})}if(!cfRaf)cfRaf=requestAnimationFrame(tick)}
+function burst(x,y,n){if(reduce)return;const dpr=Math.min(devicePixelRatio||1,2);cf.width=innerWidth*dpr;cf.height=innerHeight*dpr;cx2.setTransform(dpr,0,0,dpr,0,0);const cols=['#296040','#239352','#DCC695','#EBDFC5','#E6E2DA'];for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,sp=3+Math.random()*7;parts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-5,r:3+Math.random()*4,c:cols[i%cols.length],rot:Math.random()*6,vr:(Math.random()-.5)*.4,life:70+Math.random()*30})}if(!cfRaf)cfRaf=requestAnimationFrame(tick)}
 function tick(){cx2.clearRect(0,0,innerWidth,innerHeight);parts=parts.filter(p=>p.life>0);parts.forEach(p=>{p.vy+=.28;p.vx*=.98;p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;p.life--;cx2.save();cx2.translate(p.x,p.y);cx2.rotate(p.rot);cx2.globalAlpha=Math.min(1,p.life/30);cx2.fillStyle=p.c;cx2.fillRect(-p.r,-p.r/2,p.r*2,p.r);cx2.restore()});cfRaf=parts.length?requestAnimationFrame(tick):null;if(!cfRaf)cx2.clearRect(0,0,innerWidth,innerHeight)}
 
 /* ---------- Shoreline waves ---------- */
 const waves=[...document.querySelectorAll('canvas.waves')].map(cv=>({cv,ctx:cv.getContext('2d')}));let tt=0,wRaf=null;
 function sizeW(){waves.forEach(({cv,ctx})=>{const r=cv.getBoundingClientRect();if(!r.width)return;const dpr=Math.min(devicePixelRatio||1,2);cv.width=r.width*dpr;cv.height=r.height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)})}
-function drawW(){waves.forEach(({cv,ctx})=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;ctx.clearRect(0,0,w,h);const layer=(base,amp,len,speed,fill,ph)=>{ctx.beginPath();ctx.moveTo(0,h);for(let x=0;x<=w;x+=6)ctx.lineTo(x,base+Math.sin(x/len+tt*speed+ph)*amp+Math.sin(x/(len*.43)+tt*speed*1.7)*amp*.35);ctx.lineTo(w,h);ctx.closePath();ctx.fillStyle=fill;ctx.fill()};layer(h*.28,6,90,.9,'rgba(255,255,255,.28)',0);layer(h*.44,5,70,1.2,'rgba(255,255,255,.9)',1.4);layer(h*.58,4,110,.7,'#FBCBB5',2.2);layer(h*.72,3,140,.5,'#F7F3F0',3.1)})}
+function drawW(){waves.forEach(({cv,ctx})=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;ctx.clearRect(0,0,w,h);const layer=(base,amp,len,speed,fill,ph)=>{ctx.beginPath();ctx.moveTo(0,h);for(let x=0;x<=w;x+=6)ctx.lineTo(x,base+Math.sin(x/len+tt*speed+ph)*amp+Math.sin(x/(len*.43)+tt*speed*1.7)*amp*.35);ctx.lineTo(w,h);ctx.closePath();ctx.fillStyle=fill;ctx.fill()};layer(h*.28,6,90,.9,'rgba(255,255,255,.28)',0);layer(h*.44,5,70,1.2,'rgba(255,255,255,.9)',1.4);layer(h*.58,4,110,.7,'#EBDFC5',2.2);layer(h*.72,3,140,.5,'#F5F4F2',3.1)})}
 function wLoop(){tt+=.016;drawW();wRaf=requestAnimationFrame(wLoop)}
 addEventListener('resize',()=>{sizeW();drawW()});
 document.addEventListener('visibilitychange',()=>{if(reduce)return;if(document.hidden){cancelAnimationFrame(wRaf);wRaf=null}else if(!wRaf)wLoop()});
 
 /* ---------- Team ---------- */
-const TEAM=window.FL_TEAM&&window.FL_TEAM.length?window.FL_TEAM:[{id:'eric',name:'Eric',role:'Owner',col:'#0E697C'},{id:'mac',name:'Mac',role:'Caller',col:'#E07C40'},{id:'mae',name:'Mae',role:'Caller',col:'#A65393'}];
+const TEAM=window.FL_TEAM&&window.FL_TEAM.length?window.FL_TEAM:[{id:'eric',name:'Eric',role:'Owner',col:'#296040'},{id:'mac',name:'Mac',role:'Caller',col:'#BCA064'},{id:'mae',name:'Mae',role:'Caller',col:'#A65393'}];
 const member=id=>TEAM.find(t=>t.id===id)||TEAM[0];
 const whoOf=l=>S(l.id).who||(window.FL_TEAM?TEAM[0].id:(ALL.indexOf(l)%2?'mae':'mac'));
 const avatar=m=>`<span class="av" style="background:${m.col}" title="Assigned to ${m.name}">${m.name[0]}</span>`;
@@ -679,8 +679,8 @@ $('#make-sheet').addEventListener('click',openSheet);
 const START={MS:{name:'Jackson, MS',ll:[32.2988,-90.1848]},GA:{name:'Atlanta, GA',ll:[33.749,-84.388]},TX:{name:'Downtown Houston',ll:[29.7604,-95.3698]}};
 function startOf(){const c=filters.cty&&COUNTIES.find(x=>x.st===county&&x.name===filters.cty);if(c&&c.court)return {name:c.seat?'County seat: '+c.seat:c.name+' County seat',ll:c.court};if(c&&c.c)return {name:c.name+' County',ll:c.c};return START[county]}
 const PLACES=[['Houston',29.795,-95.385,1],['Katy',29.7858,-95.8245],['Spring',30.0799,-95.4172],['Humble',29.9988,-95.2622],['Pasadena',29.6911,-95.2091],['Baytown',29.7355,-94.9774],['Cypress',29.9691,-95.6972],['Tomball',30.0972,-95.6161],['Pearland',29.5636,-95.286],['Sugar Land',29.6197,-95.6349],['Kingwood',30.0499,-95.1844],['League City',29.5075,-95.095],['Conroe',30.3119,-95.4561],['Rosenberg',29.5572,-95.8086],['Fulshear',29.6936,-95.8996],['Manvel',29.4627,-95.3577],['Santa Fe',29.378,-95.1058],['Missouri City',29.6186,-95.5377]];
-const MAPC={land:'#F4EEE9',water:'#B9E3E3',river:'#9FD3DA',minor:'#FFFFFF',major:'#FFFFFF',majorCase:'#E9DCD5',hwy:'#FBCBB5',hwyCase:'#F09A6C'};
-const PINC=l=>isAbs(l)?'#E07C40':l.occ==='Occupied'||l.absentee===false?'#0E697C':'#8E8580';
+const MAPC={land:'#F2F0EB',water:'#C1DBCC',river:'#AACFB9',minor:'#FFFFFF',major:'#FFFFFF',majorCase:'#E4E1DA',hwy:'#EBDFC5',hwyCase:'#D2BB8A'};
+const PINC=l=>isAbs(l)?'#BCA064':l.occ==='Occupied'||l.absentee===false?'#296040':'#8E8580';
 let routeOn=false,lmap=null,pinLayer=null,routeLayer=null,countyLayer=null,courtLayer=null,areaLayer=null,mapData=null,mapLoading=null,shapes=null,shapesLoading=null,drawMode=null;
 const miles=(a,b)=>{const R=3958.8,r=Math.PI/180,dLa=(b[0]-a[0])*r,dLo=(b[1]-a[1])*r,x=Math.sin(dLa/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 const ROAD=1.3; // straight-line miles to road miles
@@ -688,7 +688,7 @@ function routeOrder(pts){const start=startOf().ll;let cur=start,left=[...pts],ou
 function pinIcon(l,idx,dim){
   const c=PINC(l);
   return L.divIcon({className:'pin-ic',iconSize:[34,44],iconAnchor:[17,42],tooltipAnchor:[0,-36],
-    html:`${l.val!=null?`<span class="pin-lab" style="top:-16px">${k(l.val)}</span>`:''}<svg viewBox="-17 -44 34 46" width="34" height="46" style="opacity:${dim?.45:1}" aria-hidden="true"><ellipse cx="0" cy="0" rx="8" ry="3" fill="rgba(31,45,68,.22)"/><path d="M0 -1 C -9 -14 -15 -20 -15 -29 A15 15 0 1 1 15 -29 C 15 -20 9 -14 0 -1Z" fill="${c}" stroke="#fff" stroke-width="2.5"/>${idx>=0?`<text x="0" y="-24" text-anchor="middle" style="font-family:Outfit,sans-serif;font-weight:800;font-size:13px;fill:#fff">${idx+1}</text>`:`<circle cx="0" cy="-29" r="5" fill="#fff"/>`}</svg>`});
+    html:`${l.val!=null?`<span class="pin-lab" style="top:-16px">${k(l.val)}</span>`:''}<svg viewBox="-17 -44 34 46" width="34" height="46" style="opacity:${dim?.45:1}" aria-hidden="true"><ellipse cx="0" cy="0" rx="8" ry="3" fill="rgba(40,59,48,.22)"/><path d="M0 -1 C -9 -14 -15 -20 -15 -29 A15 15 0 1 1 15 -29 C 15 -20 9 -14 0 -1Z" fill="${c}" stroke="#fff" stroke-width="2.5"/>${idx>=0?`<text x="0" y="-24" text-anchor="middle" style="font-family:Outfit,sans-serif;font-weight:800;font-size:13px;fill:#fff">${idx+1}</text>`:`<circle cx="0" cy="-29" r="5" fill="#fff"/>`}</svg>`});
 }
 function loadMapData(){
   if(mapData||mapLoading)return mapLoading;
@@ -717,7 +717,7 @@ function loadShapes(){
   return shapesLoading;
 }
 const HEAT={count:['Leads',v=>String(v)],val:['Median est. value',v=>k(v)],nbhd:['Median area value',v=>k(v)],days:['Average days to sale',v=>Math.round(v)+' days'],eq:['Median equity',v=>Math.round(v*100)+'%']};
-const RAMP=['#DDEFEB','#A9D9CE','#6CC0AE','#22998A','#0E697C'];
+const RAMP=['#E0ECE5','#B2D0BF','#7CB092','#398257','#296040'];
 const median=a=>{a=a.filter(v=>v!=null).sort((x,y)=>x-y);return a.length?a[Math.floor(a.length/2)]:null};
 function metricOf(m,ls){if(!ls.length)return null;if(m==='count')return ls.length;if(m==='days'){const ds=ls.map(l=>daysTo(l.sale)).filter(v=>v!=null);return ds.length?ds.reduce((a,b)=>a+b,0)/ds.length:null}if(m==='eq')return median(ls.map(eqPct));return median(ls.map(l=>l[m]))}
 function drawCounties(){
@@ -727,7 +727,7 @@ function drawCounties(){
   const nums=Object.values(vals).filter(v=>v!=null),lo=Math.min(...nums),hi=Math.max(...nums);
   const colOf=v=>v==null?null:RAMP[hi===lo?2:Math.min(4,Math.floor((v-lo)/(hi-lo)*5))];
   cs.forEach(c=>{const sel=filters.cty===c.name,v=vals[c.name],fill=metric?colOf(v):null,n=LEADS[county].filter(l=>l.cty===c.name).length;
-    const g=L.geoJSON(c.shape,{style:{color:sel?'#0E697C':'#7D7470',weight:sel?3:1,opacity:sel?1:.55,fillColor:fill||'#0E697C',fillOpacity:fill?.6:sel?.07:.02}});
+    const g=L.geoJSON(c.shape,{style:{color:sel?'#296040':'#7D7470',weight:sel?3:1,opacity:sel?1:.55,fillColor:fill||'#296040',fillOpacity:fill?.6:sel?.07:.02}});
     g.bindTooltip(`<b>${esc(c.name)} County, ${c.st}</b>${c.seat?' · seat: '+esc(c.seat):''}<br>${STATUS[statusOf(c)][0]} · ${n} ${n===1?'lead':'leads'}${metric?'<br>'+HEAT[metric][0]+': '+(v==null?'no data':HEAT[metric][1](v)):''}<br><i>Click to ${sel?'show the whole state':'search this county'}</i>`,{sticky:true,className:'pin-tip'});
     g.on('click',()=>{if(drawMode)return;filters.cty=sel?'':c.name;filters.place='';area=null;fillPicker();lmap._fitted=false;renderMap();toast(sel?'Showing all of '+COUNTY[county]:`Searching ${c.name} County`)});
     g.addTo(countyLayer)});
@@ -741,7 +741,7 @@ function drawCourts(){
      .bindTooltip(`<b>${c.seat?'County seat: '+esc(c.seat):esc(c.name)+' County seat'}</b><br>${esc(c.name)} County, ${c.st}<br><i>Pin marks the town center, not the courthouse door.</i><br>Sale venue: ${esc(c.venue||'County courthouse')}<br>${esc(c.rule||SALE_RULE[c.st])}`,{direction:'top',className:'pin-tip'}).addTo(courtLayer));
 }
 function drawArea(){if(!areaLayer)return;areaLayer.clearLayers();$('#clear-area').hidden=!area;if(!area)return;
-  const st={color:'#E07C40',weight:3,dashArray:'6 6',fillColor:'#F9A778',fillOpacity:.12};
+  const st={color:'#BCA064',weight:3,dashArray:'6 6',fillColor:'#DCC695',fillOpacity:.12};
   (area.type==='circle'?L.circle(area.c,{radius:area.r,...st}):L.polygon(area.pts,st)).addTo(areaLayer)}
 function setDraw(m){drawMode=m;document.querySelectorAll('[data-draw]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.draw===m));document.body.classList.toggle('drawing',!!m);if(lmap){m?lmap.dragging.disable():lmap.dragging.enable()}if(m)toast({free:'Draw around the area with your finger or mouse',rect:'Drag to draw a rectangle',circle:'Drag out from the center to draw a circle'}[m])}
 function finishArea(a){area=a;setDraw(null);renderMap();const n=filtered().length;toast(`${n} ${n===1?'lead':'leads'} inside the ${a.type==='circle'?'circle':'shape'}`)}
@@ -749,7 +749,7 @@ function wireDraw(){
   const el=$('#map');let pts=null,tmp=null,start=null;
   const ll=e=>{const r=el.getBoundingClientRect();return lmap.containerPointToLatLng([e.clientX-r.left,e.clientY-r.top])};
   el.addEventListener('pointerdown',e=>{if(!drawMode)return;e.preventDefault();e.stopPropagation();el.setPointerCapture(e.pointerId);start=ll(e);pts=[start];tmp&&tmp.remove();tmp=null},true);
-  el.addEventListener('pointermove',e=>{if(!drawMode||!pts)return;e.preventDefault();const p=ll(e);tmp&&tmp.remove();const st={color:'#E07C40',weight:3,dashArray:'6 6',fill:false,interactive:false};
+  el.addEventListener('pointermove',e=>{if(!drawMode||!pts)return;e.preventDefault();const p=ll(e);tmp&&tmp.remove();const st={color:'#BCA064',weight:3,dashArray:'6 6',fill:false,interactive:false};
     if(drawMode==='free'){const last=lmap.latLngToContainerPoint(pts[pts.length-1]),cur=lmap.latLngToContainerPoint(p);if(last.distanceTo(cur)>4)pts.push(p);tmp=L.polyline(pts,st).addTo(lmap)}
     else if(drawMode==='rect'){pts=[start,p];tmp=L.rectangle(L.latLngBounds(start,p),st).addTo(lmap)}
     else{pts=[start,p];tmp=L.circle(start,{radius:start.distanceTo(p),...st}).addTo(lmap)}},true);
@@ -789,7 +789,7 @@ function renderMap(){
     setTimeout(()=>lmap.invalidateSize(),0);
     pinLayer.clearLayers();routeLayer.clearLayers();drawCounties();drawCourts();drawArea();
     L.marker(start,{keyboard:false,icon:L.divIcon({className:'you',html:`<span class="dot"></span><b>Start · ${esc(S0.name)}</b>`,iconSize:null,iconAnchor:[9,9]})}).addTo(routeLayer);
-    if(routeOn&&out.length)L.polyline([start,...out.map(o=>o.p)],{color:'#0E697C',weight:4,opacity:.85,dashArray:'2 9',lineCap:'round'}).addTo(routeLayer);
+    if(routeOn&&out.length)L.polyline([start,...out.map(o=>o.p)],{color:'#296040',weight:4,opacity:.85,dashArray:'2 9',lineCap:'round'}).addTo(routeLayer);
     pts.forEach(({l,p})=>{const idx=routeOn?out.findIndex(o=>o.l===l):-1,dim=vac&&!isAbs(l);
       const m=L.marker(p,{icon:pinIcon(l,idx,dim),title:l.addr,alt:l.addr,riseOnHover:true,zIndexOffset:1000});
       m.bindTooltip(`<b>${esc(l.addr)}</b><br>${STAGES[stageOf(l)][0]} · ${esc(l.town||l.city.split(',')[0])}<br>${l.val!=null?'Est. value '+k(l.val)+' · ':''}${gapOf(l)==null?'':gapOf(l)>0?k(gapOf(l))+' below area':'Above area value'}${eqPct(l)!=null?' · Equity '+Math.round(eqPct(l)*100)+'%':''}<br>${l.sale?`Sale ${short(l.sale)}, in ${daysTo(l.sale)} days`:'No sale date yet'}${l.approx?'<br><i>Approximate location</i>':''}`,{direction:'top',className:'pin-tip'});
@@ -804,7 +804,7 @@ function renderMap(){
     }
     if(routeOn&&out.length)lmap.fitBounds(L.latLngBounds([start,...out.map(o=>o.p)]).pad(.12));
   }
-  $('#map-legend').innerHTML=`<span><i style="background:#0E697C"></i>Owner lives there</span><span><i style="background:#E07C40"></i>Absentee owner</span><span><i style="background:#8E8580"></i>Not checked yet</span><span><i style="background:#1F2D44;border-radius:3px"></i>County seat (sale venue)</span>${window.FL_TILES?'':`<span><i style="background:${MAPC.hwyCase}"></i>Highway</span>`}`;
+  $('#map-legend').innerHTML=`<span><i style="background:#296040"></i>Owner lives there</span><span><i style="background:#BCA064"></i>Absentee owner</span><span><i style="background:#8E8580"></i>Not checked yet</span><span><i style="background:#283B30;border-radius:3px"></i>County seat (sale venue)</span>${window.FL_TILES?'':`<span><i style="background:${MAPC.hwyCase}"></i>Highway</span>`}`;
   const mi=out.reduce((a,o)=>a+o.leg,0),mins=Math.round(mi/30*60+out.length*8);
   const gdir=out.length?'https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+start.join(',')+'&destination='+encodeURIComponent(out[Math.min(out.length,10)-1].l.addr+', '+out[Math.min(out.length,10)-1].l.city)+(out.length>1?'&waypoints='+encodeURIComponent(out.slice(0,Math.min(out.length,10)-1).map(o=>o.l.addr+', '+o.l.city).join('|')):''):'';
   $('#route-sum').innerHTML=routeOn&&out.length?`<b style="font-family:var(--f-display);font-size:22px;color:var(--navy)">${out.length} stops · about ${mi.toFixed(0)} mi · ${Math.floor(mins/60)}h ${mins%60}m</b><br>Road miles are estimated. Includes about 8 minutes at each house.${moreStops>0?` Showing the 10 nearest of ${allStops.length} (Google Maps takes 10 stops). Draw a smaller area to plan another drive.`:''}<br><a class="b3 sea sm" style="margin-top:10px" href="${gdir}" target="_blank" rel="noopener">${I.route}Open turn-by-turn in Google Maps ↗</a>`:`${chosen.length} ${vac?'absentee-owner ':''}${chosen.length===1?'home':'homes'} to visit. Tap a pin or a row to open the lead.`;
