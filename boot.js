@@ -14,20 +14,49 @@
 
   function signInForm(msg) {
     show(`<img src="logo-icon.png" alt="" class="fl-logo"><h1>Sign in to FlipList</h1>
-      <p>Enter your email and we'll send you a sign-in link. No password needed.</p>
       <form id="fl-form"><label for="fl-email">Email</label>
       <input id="fl-email" type="email" autocomplete="email" required placeholder="you@example.com">
-      <button class="b3" type="submit">Email me a sign-in link</button></form>
+      <label for="fl-pass">Password</label>
+      <input id="fl-pass" type="password" autocomplete="current-password" placeholder="Your password">
+      <button class="b3" type="submit">Sign in</button>
+      <button class="b3 ghost" type="button" id="fl-link">Email me a sign-in link instead</button></form>
       <p class="fl-msg" role="status">${msg || ''}</p>`);
-    document.getElementById('fl-form').addEventListener('submit', async e => {
+    const say = t => { document.querySelector('.fl-msg').textContent = t; };
+    const form = document.getElementById('fl-form');
+    const emailOf = () => document.getElementById('fl-email').value.trim();
+    form.addEventListener('submit', async e => {
       e.preventDefault();
-      const email = document.getElementById('fl-email').value.trim();
-      const btn = e.target.querySelector('button'); btn.disabled = true;
-      const { error } = await db.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+      const password = document.getElementById('fl-pass').value;
+      if (!password) { say('Enter your password, or use the email link below.'); return; }
+      const btn = form.querySelector('button[type=submit]'); btn.disabled = true; say('Signing in…');
+      const { error } = await db.auth.signInWithPassword({ email: emailOf(), password });
       btn.disabled = false;
-      document.querySelector('.fl-msg').textContent = error
-        ? 'That did not work: ' + error.message
-        : `Check ${email} for the sign-in link. You can close this tab; the link opens FlipList.`;
+      if (error) say(/invalid/i.test(error.message) ? 'That email and password don\'t match. Try again, or use the email link.' : 'That did not work: ' + error.message);
+    });
+    document.getElementById('fl-link').addEventListener('click', async e => {
+      const email = emailOf();
+      if (!form.querySelector('#fl-email').reportValidity()) return;
+      e.target.disabled = true;
+      const { error } = await db.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+      e.target.disabled = false;
+      say(error ? 'That did not work: ' + error.message
+        : `Check ${email} for the sign-in link. You can close this tab; the link opens FlipList.`);
+    });
+  }
+
+  function changePassword() {
+    const was = gate.hidden;
+    show(`<img src="logo-icon.png" alt="" class="fl-logo"><h1>Change your password</h1>
+      <form id="fl-pw"><label for="fl-new">New password</label>
+      <input id="fl-new" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters">
+      <button class="b3" type="submit">Save password</button>
+      <button class="b3 ghost" type="button" id="fl-cancel">Back to FlipList</button></form>
+      <p class="fl-msg" role="status"></p>`);
+    document.getElementById('fl-cancel').onclick = () => { gate.hidden = was; };
+    document.getElementById('fl-pw').addEventListener('submit', async e => {
+      e.preventDefault();
+      const { error } = await db.auth.updateUser({ password: document.getElementById('fl-new').value });
+      document.querySelector('.fl-msg').textContent = error ? 'That did not work: ' + error.message : 'Saved. Use the new password next time you sign in.';
     });
   }
 
@@ -163,6 +192,10 @@
     acct.title = 'Signed in as ' + session.user.email;
     acct.onclick = () => db.auth.signOut().then(() => location.reload());
     document.querySelector('.side')?.appendChild(acct);
+    const pw = document.createElement('button');
+    pw.className = 'fl-acct'; pw.type = 'button'; pw.textContent = 'Change password';
+    pw.onclick = changePassword;
+    document.querySelector('.side')?.appendChild(pw);
 
     const s = document.createElement('script'); s.src = 'app.js?v=' + (window.FLIPLIST_VERSION || '1');
     s.onload = () => {
