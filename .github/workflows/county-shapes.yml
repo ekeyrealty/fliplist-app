@@ -1,0 +1,25 @@
+name: County shapes
+
+# Refreshes data/counties.json from the Census Bureau. Runs when the script changes, or by hand.
+on:
+  workflow_dispatch:
+  push:
+    paths: [tools/county_shapes.py]
+
+permissions:
+  contents: write
+
+jobs:
+  shapes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python tools/county_shapes.py
+      - name: Commit if changed
+        run: |
+          git add data/counties.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update county shapes from the Census Bureau"
+          git push
