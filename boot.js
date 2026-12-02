@@ -160,15 +160,21 @@
       (byMarket[key] = byMarket[key] || []).push(toLead(r, counties));
     }
     window.__LEADS = byMarket;
-    // County picker: one group per market that has leads, with "all counties" first.
+    // County picker: one group per market, with "all counties" first. A market whose counties
+    // have no upcoming sales yet still shows, greyed out, so people can see it's coming.
     const sel = document.getElementById('q-county');
-    const groups = MARKETS.filter(([k]) => byMarket[k].length).map(([k, label]) => {
+    const groups = MARKETS.map(([k, label, m]) => {
+      if (!byMarket[k].length) {
+        const cos = (cs || []).filter(c => c.market === m);
+        return cos.length ? `<optgroup label="${esc(label)}">` + cos.map(c =>
+          `<option disabled>${esc(shortName(c))} County, ${esc(c.state)} (first leads coming soon)</option>`).join('') + '</optgroup>' : '';
+      }
       const names = [...new Set(byMarket[k].map(l => l.cty))].sort((a, b) =>
         byMarket[k].filter(l => l.cty === b).length - byMarket[k].filter(l => l.cty === a).length);
       const st = byMarket[k][0].st;
       return `<optgroup label="${esc(label)}"><option value="${k}">${esc(label)}, all counties</option>` +
         names.map(nm => `<option value="${k}:${esc(nm)}">${esc(nm)} County, ${esc(st)}</option>`).join('') + '</optgroup>';
-    });
+    }).filter(Boolean);
     if (groups.length) sel.innerHTML = groups.join('');
     window.FL_START_MARKET = byMarket.harris.length ? 'harris' : (MARKETS.find(([k]) => byMarket[k].length) || ['harris'])[0];
     sel.value = window.FL_START_MARKET;
