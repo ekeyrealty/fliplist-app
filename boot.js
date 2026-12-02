@@ -77,26 +77,64 @@
     }
   }
 
-  // Markets the app knows: its key, the label for "all counties", and the database market id.
-  const MARKETS = [['harris', 'Houston metro', 'houston-tx'], ['ms', 'Mississippi', 'mississippi-ms']];
-  const marketKey = m => (MARKETS.find(x => x[2] === m) || ['harris'])[0];
+  // States the app knows, in picker order. Leads are grouped by the county's state.
+  const STATES = ['MS', 'GA', 'TX'];
   const shortName = c => (c.name || c.id).replace(/ County$/i, '');
+  const STAGE = { preforeclosure: 'pre', auction: 'auction', reo: 'reo', cured_sold: 'cured' };
 
   function toLead(r, counties) {
     const clerk = (r.source || '').startsWith('Harris County Clerk');
     const n = v => v == null ? null : Number(v);
     const c = counties[r.county_id] || { id: r.county_id, state: 'TX' };
+    const st = c.state || 'TX';
     return {
-      id: r.id, addr: r.address, city: `${r.city || ''}, ${c.state || 'TX'} ${r.zip || ''}`.trim(), cty: shortName(c), st: c.state || 'TX',
+      id: r.id, addr: r.address, city: `${r.city || ''}, ${st} ${r.zip || ''}`.trim(), town: r.city || '', zip: r.zip || '',
+      cty: shortName(c), st, fips: c.fips || null,
       bd: n(r.beds), ba: n(r.baths), sf: r.sqft || 0, yr: r.year_built, occ: OCC[r.occupancy] || null,
-      filed: r.filed_on || r.week_of, fl: r.filed_on ? 'Filed' : 'Added', sale: r.sale_on, time: r.sale_time,
-      bid: n(r.original_loan), val: n(r.est_value), nbhd: n(r.neighborhood_value),
-      lender: r.lender || (clerk ? 'Not named on the notice' : 'Not shown on the listing'),
+      filed: r.filed_on || r.week_of, hasFiled: !!r.filed_on, fl: r.filed_on ? 'Filed' : 'Added', sale: r.sale_on, time: r.sale_time,
+      // Stage from the feed; otherwise a notice of sale with a sale date means the lead is at Auction.
+      stage: STAGE[r.stage] || (r.sale_on ? 'auction' : 'pre'),
+      ntype: r.notice_type || null, venue: r.sale_venue || null,
+      bid: n(r.original_loan), open: n(r.opening_bid), def: n(r.default_amount),
+      bal: n(r.loan_balance), eq: n(r.est_equity), ltv: n(r.ltv),
+      val: n(r.est_value), nbhd: n(r.neighborhood_value),
+      vacant: r.vacant == null ? null : !!r.vacant, absentee: r.absentee == null ? null : !!r.absentee, oos: r.out_of_state_owner == null ? null : !!r.out_of_state_owner,
+      lender: r.lender || null,
       phones: (r.lead_phones || []).map(p => [p.phone, p.source_count, `${p.line_type ? p.line_type[0].toUpperCase() + p.line_type.slice(1) : 'Phone'} · ${(p.sources || []).join(' + ')}`]),
-      ref: clerk ? r.source_ref : null, src: clerk ? 'clerk' : 'listing',
-      srcName: clerk ? 'Harris County Clerk notice' : (r.source || '').replace(' auction listing', ''), url: r.notice_url,
-      parcel: r.parcel_id, legal: r.legal_desc, mail: r.owner_mailing, lat: r.lat, lng: r.lng, approx: r.lat == null,
+      ref: r.source_ref, src: clerk ? 'clerk' : /listing/i.test(r.source || '') ? 'listing' : 'notice',
+      srcName: (r.source || '').replace(' auction listing', ' listing'), url: r.source_url || r.notice_url,
+      asof: r.data_as_of || r.created_at,
+      parcel: r.apn || r.parcel_id, legal: r.legal_desc, mail: r.owner_mailing, lat: r.lat, lng: r.lng, approx: r.lat == null,
       notes: r.notes, dnc: !!r.do_not_call, nsrc: r.neighborhood_source
+    };
+  }
+
+  function toCounty(c) {
+    const n = v => v == null ? null : Number(v);
+    return { id: c.id, fips: c.fips || null, name: shortName(c), st: c.state, status: c.status || null, note: c.status_note || null,
+      srcName: c.source_name || null, srcUrl: c.source_url || null, asof: c.data_as_of || null,
+      venue: c.sale_venue || null, rule: c.sale_rule || null, seat: c.county_seat || null,
+      court: c.courthouse_lat != null && c.courthouse_lng != null ? [n(c.courthouse_lat), n(c.courthouse_lng)] : null };
+  }
+
+  // Saved lists are shared with the team.
+  function listsApi(teamId, userId) {
+    const row = l => ({ id: l.id, name: l.name, filters: l.filters, shape: l.shape || null, lead_ids: l.ids || [], seen_ids: l.seen || [] });
+    const back = r => ({ id: r.id, name: r.name, filters: r.filters || {}, shape: r.shape, ids: r.lead_ids || [], seen: r.seen_ids || [], created: r.created_at });
+    return {
+      async load() {
+        const { data, error } = await db.from('saved_lists').select('*').eq('team_id', teamId).order('created_at', { ascending: false });
+        if (error) { console.warn('Could not load saved lists', error); return []; }
+        return data.map(back);
+      },
+      async save(l) {
+        const r = { ...row(l), team_id: teamId, created_by: userId, updated_at: new Date().toISOString() };
+        if (!r.id) delete r.id;
+        const { data, error } = await db.from('saved_lists').upsert(r).select().single();
+        if (error) throw error;
+        return back(data);
+      },
+      async remove(id) { const { error } = await db.from('saved_lists').delete().eq('id', id); if (error) throw error; }
     };
   }
 
@@ -149,35 +187,20 @@
     const monday = new Date(t0); monday.setDate(t0.getDate() - ((t0.getDay() + 6) % 7));
     const nextMon = new Date(monday); nextMon.setDate(monday.getDate() + 7);
     const [{ data: cs }, leads, acts] = await Promise.all([
-      db.from('counties').select('id,name,state,market'),
+      db.from('counties').select('*').order('state').order('name'),
       all(() => db.from('leads').select('*,lead_phones(phone,line_type,source_count,sources)').gte('sale_on', iso(t0)).order('sale_on').order('address')),
       all(() => db.from('lead_activity').select('lead_id,called,outcome,note,assigned_to').eq('team_id', ws.team_id))
     ]);
     const counties = Object.fromEntries((cs || []).map(c => [c.id, c]));
-    const byMarket = { harris: [], ms: [], fulton: [] };
+    const byState = Object.fromEntries(STATES.map(k => [k, []]));
     for (const r of leads) {
-      const key = marketKey((counties[r.county_id] || {}).market);
-      (byMarket[key] = byMarket[key] || []).push(toLead(r, counties));
+      const st = (counties[r.county_id] || {}).state || 'TX';
+      (byState[st] = byState[st] || []).push(toLead(r, counties));
     }
-    window.__LEADS = byMarket;
-    // County picker: one group per market, with "all counties" first. A market whose counties
-    // have no upcoming sales yet still shows, greyed out, so people can see it's coming.
-    const sel = document.getElementById('q-county');
-    const groups = MARKETS.map(([k, label, m]) => {
-      if (!byMarket[k].length) {
-        const cos = (cs || []).filter(c => c.market === m);
-        return cos.length ? `<optgroup label="${esc(label)}">` + cos.map(c =>
-          `<option disabled>${esc(shortName(c))} County, ${esc(c.state)} (first leads coming soon)</option>`).join('') + '</optgroup>' : '';
-      }
-      const names = [...new Set(byMarket[k].map(l => l.cty))].sort((a, b) =>
-        byMarket[k].filter(l => l.cty === b).length - byMarket[k].filter(l => l.cty === a).length);
-      const st = byMarket[k][0].st;
-      return `<optgroup label="${esc(label)}"><option value="${k}">${esc(label)}, all counties</option>` +
-        names.map(nm => `<option value="${k}:${esc(nm)}">${esc(nm)} County, ${esc(st)}</option>`).join('') + '</optgroup>';
-    }).filter(Boolean);
-    if (groups.length) sel.innerHTML = groups.join('');
-    window.FL_START_MARKET = byMarket.harris.length ? 'harris' : (MARKETS.find(([k]) => byMarket[k].length) || ['harris'])[0];
-    sel.value = window.FL_START_MARKET;
+    window.__LEADS = byState;
+    window.__COUNTIES = (cs || []).filter(c => STATES.includes(c.state)).map(toCounty);
+    window.FL_START_MARKET = 'MS';
+    window.FL_LISTS = listsApi(ws.team_id, session.user.id);
     window.__OWNERS = Object.fromEntries(leads.map(r => [r.id, r.owner_name || 'Owner of record']));
     window.FL_TEAM = (ws.members || []).map((m, i) => ({ id: m.id, name: m.name, role: m.role === 'owner' ? 'Owner' : 'Caller', col: COLORS[i % COLORS.length] }));
     window.FL_WEEK = md(monday);

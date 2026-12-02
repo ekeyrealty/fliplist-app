@@ -4,6 +4,7 @@ Writes data/counties.json: one compact GeoJSON FeatureCollection with properties
 fips (5-digit), name ("Hinds"), st ("MS") and c ([lat, lng] internal point).
 """
 import json
+import os
 import urllib.parse
 import urllib.request
 
@@ -37,6 +38,7 @@ for st, where in QUERIES.items():
             "geometry": {"type": f["geometry"]["type"], "coordinates": rnd(f["geometry"]["coordinates"])}})
     print(st, len(fc["features"]))
 features.sort(key=lambda f: (f["properties"]["st"], f["properties"]["name"]))
+os.makedirs("data", exist_ok=True)
 with open("data/counties.json", "w") as fh:
     json.dump({"type": "FeatureCollection", "source": "U.S. Census Bureau TIGERweb, public domain",
                "features": features}, fh, separators=(",", ":"))
