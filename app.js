@@ -90,7 +90,7 @@ const VIEWS=[['all','All leads',I.all],['todo','To call',I.todo],['hot','Interes
 
 /* ---------- Leads ---------- */
 let q='';
-let county='harris',filters={cty:'',filed:9999,days:14,spread:0},view='all',sortBy='score',layout=store.get('layout','grid');
+let county='harris',filters={cty:'',filed:9999,days:14,spread:1},view='all',sortBy='score',layout=store.get('layout','grid');
 const isHot=l=>['interested','meeting'].includes(S(l.id).outcome);
 const occTxt=l=>l.occ==='Absentee'?'Absentee owner':l.occ==='Occupied'?'Owner lives there':l.occ||'Occupancy not checked';
 const nv=v=>v==null?'—':v;
@@ -104,7 +104,7 @@ const gapLine=l=>{const g=gapOf(l);const src=l.nsrc?`<span class="src">Area valu
 const daysCls=n=>n>=20?'go':n>=14?'warn':'stop';
 function score(l){const g=gapPct(l);const gs=g==null?.15:Math.max(0,Math.min(1,g/.6));const n=daysTo(l.sale);const ph=Math.max(0,...allPhones(l).map(p=>p[1]))/3;return Math.round(gs*50+Math.min(1,n/35)*20+ph*20+(l.occ==='Absentee'?10:l.occ==='Occupied'?5:0))}
 const scoreCol=s=>s>=70?'var(--sea)':s>=50?'var(--coral)':'#C9B7B1';
-function filtered(){return LEADS[county].filter(l=>{const age=Math.round((TODAY-d(l.filed))/dayMs);return (!filters.cty||l.cty===filters.cty)&&age<=filters.filed&&(filters.days===0||daysTo(l.sale)>=filters.days)&&(filters.spread===0||(gapOf(l)!=null&&gapOf(l)>=filters.spread))})}
+function filtered(){return LEADS[county].filter(l=>{const age=Math.round((TODAY-d(l.filed))/dayMs);return (!filters.cty||l.cty===filters.cty)&&age<=filters.filed&&(filters.days===0||daysTo(l.sale)>=filters.days)&&(filters.spread===0||(filters.spread===1?(gapOf(l)==null||gapOf(l)>0):(gapOf(l)!=null&&gapOf(l)>=filters.spread)))})}
 const inView=l=>view==='all'||(view==='todo'&&!S(l.id).called)||(view==='hot'&&isHot(l))||(view==='meeting'&&S(l.id).outcome==='meeting');
 const cover=l=>{const p=photos[l.id];return p&&p.length?p[0]:null};
 
@@ -130,7 +130,7 @@ function renderHeader(all,c){
   const dates=[...new Set(all.map(l=>l.sale))].sort();
   $('#h-county').textContent=(filters.cty?filters.cty+' County, TX':COUNTY[county])+' · Week of '+(window.FL_WEEK||'Nov 30');
   $('#h-title').innerHTML=c.todo?`<b id="hc">${c.todo}</b> ${c.todo===1?'owner':'owners'} left to call`:'Every owner on this list has been called';
-  $('#h-sub').textContent=all.length?`${all.length} pre-foreclosures ${dates.length>1?`with sales from ${short(dates[0])} to ${short(dates[dates.length-1])}`:`selling at auction ${short(dates[0])}`}, each at least ${filters.days||0} days out.`:'No leads match these filters yet.';
+  $('#h-sub').textContent=all.length?`${all.length} pre-foreclosures ${dates.length>1?`with sales from ${short(dates[0])} to ${short(dates[dates.length-1])}`:`selling at auction ${short(dates[0])}`}, each at least ${filters.days||0} days out${filters.spread?', priced below their area value':''}.${filters.spread===1&&all.some(l=>gapOf(l)==null)?` ${all.filter(l=>gapOf(l)==null).length} still need a house value.`:''}`:'No leads match these filters yet.';
   const R=17,C=2*Math.PI*R;
   $('#stats').innerHTML=`<div class="stat ring"><svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="${R}" stroke="var(--blush)"/><circle cx="23" cy="23" r="${R}" stroke="var(--sea)" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct)}" style="transition:stroke-dashoffset .6s cubic-bezier(.2,.8,.2,1)"/></svg><div><span class="k">Called</span><div class="v"><span id="sc1">0</span><small> / ${all.length}</small></div></div></div><div class="stat"><span class="k">Interested</span><div class="v" id="sc2">0</div></div><div class="stat"><span class="k">Meetings</span><div class="v" id="sc3">0</div></div>`;
   countUp($('#sc1'),called,'c');countUp($('#sc2'),c.hot,'h');countUp($('#sc3'),c.meeting,'m');
