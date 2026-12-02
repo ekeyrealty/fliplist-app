@@ -505,6 +505,19 @@ details.script ol b{color:var(--navy)}
 .alert-item .ai{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff}
 .alert-item .ai svg{width:18px;height:18px}
 .alert-item small{display:block;color:var(--muted)}
+.modal{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:rgba(31,45,68,.5);padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
+.modal > form{width:min(780px,100%);max-height:calc(100vh - 32px);overflow:auto;display:grid;gap:12px}
+.af-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.af-grid .wide{grid-column:1/-1}
+.af-grid{align-items:start}
+@media (max-width:640px){.af-grid{grid-template-columns:1fr}}
+.field textarea{border:1px solid var(--blush);border-radius:12px;padding:10px 12px;background:var(--sand);width:100%;font:inherit}
+.af-msg{margin:0;font-weight:700;color:var(--deep);min-height:1.4em}
+.af-msg.bad{color:var(--stop)}
+.staff-box{border:1.5px dashed var(--deep);border-radius:16px;padding:12px 14px}
+.staff-box summary{cursor:pointer;font-weight:800;color:var(--deep)}
+.est{display:block;font-family:var(--f-body);font-size:10.5px;font-weight:700;color:var(--coral-ink)}
+@media (max-width:900px){.af-grid{grid-template-columns:1fr 1fr}}
 @media (max-width:900px){.query{grid-template-columns:1fr 1fr}.query .field:first-child{grid-column:auto}.mf-grid{grid-template-columns:1fr 1fr}.d-facts{grid-template-columns:1fr 1fr}.d-facts > div:nth-child(3n){border-right:1px solid var(--blush)}.d-facts > div:nth-child(2n){border-right:0}}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}
@@ -588,7 +601,7 @@ dl.recs dd{margin:2px 0 0;font-size:14px;overflow-wrap:anywhere}
           <p class="cstatus" id="cstatus" aria-live="polite"></p>
           <details class="more-f" id="more-f"><summary>More filters <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
             <div class="mf-grid">
-              <div class="field"><label for="q-stage">Stage</label><select id="q-stage"><option value="">Pre-Foreclosure and Auction</option><option value="pre">Pre-Foreclosure only</option><option value="auction">Auction only</option></select></div>
+              <div class="field"><label for="q-stage">Stage</label><select id="q-stage"><option value="">Pre-Foreclosure and Auction</option><option value="pre">Pre-Foreclosure only</option><option value="auction">Auction only</option><option value="postponed">Postponed only</option></select></div>
               <div class="field"><label for="q-filed">Filed (NOD, lis pendens, notice)</label><select id="q-filed"><option value="9999">Any time</option><option value="30">Last 30 days</option><option value="60">Last 60 days</option><option value="90">Last 90 days</option><option value="180">Last 180 days</option></select></div>
               <div class="field"><label for="q-days">Sale at least</label><select id="q-days"><option value="14">14 days away</option><option value="20">20 days away</option><option value="7">7 days away</option><option value="0">Any sale date</option></select></div>
               <div class="field"><label for="q-from">Sale date from</label><input type="date" id="q-from"></div>
@@ -606,6 +619,7 @@ dl.recs dd{margin:2px 0 0;font-size:14px;overflow-wrap:anywhere}
             <div class="tools">
               <label class="search" for="q-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q-search" type="search" placeholder="Search an address or city" aria-label="Search leads by address or city"></label>
               <label class="sort" for="sort"><span class="k" style="margin-right:6px">Sort</span><select id="sort"><option value="score">Deal score</option><option value="spread">Furthest below area</option><option value="days">Soonest sale</option><option value="filed">Newest filing</option><option value="bid">Lowest opening bid</option></select></label>
+              <button class="b3 sea sm" type="button" id="add-lead" hidden>Add lead</button>
               <button class="b3 ghost sm" type="button" id="save-list">Save list</button>
               <button class="b3 ghost sm" type="button" id="export-csv">Export CSV</button>
               <div class="seg" role="group" aria-label="Layout">
@@ -760,6 +774,8 @@ dl.recs dd{margin:2px 0 0;font-size:14px;overflow-wrap:anywhere}
         <div class="team-grid" id="team"></div>
         <div class="panel" style="margin-top:20px"><h3>Calls this week</h3><div id="board" style="margin-top:10px"></div></div>
       </section>
+
+      <div class="modal" id="add-modal" hidden role="dialog" aria-modal="true" aria-labelledby="af-title"><form class="panel" id="add-form" novalidate></form></div>
 
       <!-- SAVED LISTS -->
       <section id="lists-view" hidden>

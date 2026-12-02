@@ -80,7 +80,7 @@
   // States the app knows, in picker order. Leads are grouped by the county's state.
   const STATES = ['MS', 'GA', 'TX'];
   const shortName = c => (c.name || c.id).replace(/ County$/i, '');
-  const STAGE = { preforeclosure: 'pre', auction: 'auction', reo: 'reo', cured_sold: 'cured' };
+  const STAGE = { preforeclosure: 'pre', pre_foreclosure: 'pre', auction: 'auction', postponed: 'postponed', cancelled: 'cancelled', cured_sold: 'cured', reo: 'reo', sold: 'sold' };
 
   function toLead(r, counties) {
     const clerk = (r.source || '').startsWith('Harris County Clerk');
@@ -91,7 +91,7 @@
       id: r.id, addr: r.address, city: `${r.city || ''}, ${st} ${r.zip || ''}`.trim(), town: r.city || '', zip: r.zip || '',
       cty: shortName(c), st, fips: c.fips || null,
       bd: n(r.beds), ba: n(r.baths), sf: r.sqft || 0, yr: r.year_built, occ: OCC[r.occupancy] || null,
-      filed: r.filed_on || r.week_of, hasFiled: !!r.filed_on, fl: r.filed_on ? 'Filed' : 'Added', sale: r.sale_on, time: r.sale_time,
+      filed: r.filed_on || r.week_of || r.first_seen_on || String(r.created_at || '').slice(0, 10) || null, hasFiled: !!r.filed_on, fl: r.filed_on ? 'Filed' : 'Added', sale: r.sale_on, time: r.sale_time,
       // Stage from the feed; otherwise a notice of sale with a sale date means the lead is at Auction.
       stage: STAGE[r.stage] || (r.sale_on ? 'auction' : 'pre'),
       ntype: r.notice_type || null, venue: r.sale_venue || null,
@@ -105,7 +105,10 @@
       srcName: (r.source || '').replace(' auction listing', ' listing'), url: r.source_url || r.notice_url,
       asof: r.data_as_of || r.created_at,
       parcel: r.apn || r.parcel_id, legal: r.legal_desc, mail: r.owner_mailing, lat: r.lat, lng: r.lng, approx: r.lat == null,
-      notes: r.notes, dnc: !!r.do_not_call, nsrc: r.neighborhood_source
+      notes: r.notes, dnc: !!r.do_not_call, nsrc: r.neighborhood_source,
+      estBal: n(r.est_balance), estBalNote: r.est_balance_note || null, arv: n(r.arv), arvSrc: r.arv_source || null, vacSrc: r.vacant_source || null,
+      firstSeen: r.first_seen_on || null, statusAt: r.status_updated_at || null, addedBy: r.added_by || null, review: r.match_status === 'needs_review',
+      stageRaw: r.stage || null, loanDate: r.original_loan_date || null
     };
   }
 
@@ -188,7 +191,7 @@
     const nextMon = new Date(monday); nextMon.setDate(monday.getDate() + 7);
     const [{ data: cs }, leads, acts] = await Promise.all([
       db.from('counties').select('*').order('state').order('name'),
-      all(() => db.from('leads').select('*,lead_phones(phone,line_type,source_count,sources)').gte('sale_on', iso(t0)).order('sale_on').order('address')),
+      all(() => db.from('leads').select('*,lead_phones(phone,line_type,source_count,sources)').or('sale_on.gte.' + iso(t0) + ',sale_on.is.null').order('sale_on', { nullsFirst: false }).order('address')),
       all(() => db.from('lead_activity').select('lead_id,called,outcome,note,assigned_to').eq('team_id', ws.team_id))
     ]);
     const counties = Object.fromEntries((cs || []).map(c => [c.id, c]));
@@ -201,6 +204,19 @@
     window.__COUNTIES = (cs || []).filter(c => STATES.includes(c.state)).map(toCounty);
     window.FL_START_MARKET = 'MS';
     window.FL_LISTS = listsApi(ws.team_id, session.user.id);
+    if (ws.is_staff) {
+      // Staff can add leads found by hand and update a lead's status. The database checks staff rights again.
+      const rpc = async (fn, args) => { const { data, error } = await db.rpc(fn, args); if (error) throw error; return data; };
+      window.FL_ADMIN = {
+        add: p => rpc('staff_add_lead', { p }),
+        update: (id, p) => rpc('staff_update_lead', { p_id: id, p }),
+        async fetchOne(id) {
+          const { data, error } = await db.from('leads').select('*,lead_phones(phone,line_type,source_count,sources)').eq('id', id).single();
+          if (error) throw error;
+          return { lead: toLead(data, counties), owner: data.owner_name || 'Owner of record' };
+        }
+      };
+    }
     window.__OWNERS = Object.fromEntries(leads.map(r => [r.id, r.owner_name || 'Owner of record']));
     window.FL_TEAM = (ws.members || []).map((m, i) => ({ id: m.id, name: m.name, role: m.role === 'owner' ? 'Owner' : 'Caller', col: COLORS[i % COLORS.length] }));
     window.FL_WEEK = md(monday);

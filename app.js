@@ -6,9 +6,9 @@ const store={get(key,d){try{const v=localStorage.getItem('fliplist:'+key);return
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fine=matchMedia('(hover:hover) and (pointer:fine)').matches;
 const TODAY=(()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate())})(),dayMs=864e5;
-const d=s=>{const [y,m,dd]=s.split('-').map(Number);return new Date(y,m-1,dd)};
-const daysTo=s=>Math.round((d(s)-TODAY)/dayMs);
-const short=s=>d(s).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+const d=s=>{if(!s)return TODAY;const [y,m,dd]=String(s).slice(0,10).split('-').map(Number);return new Date(y,m-1,dd)};
+const daysTo=s=>s?Math.round((d(s)-TODAY)/dayMs):null;
+const short=s=>s?d(s).toLocaleDateString('en-US',{month:'short',day:'numeric'}):'TBD';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 const LEADS=window.__LEADS,OWNERS=window.__OWNERS;
@@ -27,7 +27,8 @@ const statusOf=c=>c&&c.status&&STATUS[c.status]?c.status:'not_yet';
 const SALE_RULE={GA:'First Tuesday of the month, 10 AM to 4 PM, on the courthouse steps',MS:'Set by each notice, usually at the county courthouse door',TX:'First Tuesday of the month, 10 AM to 4 PM, at the place the county sets'};
 const venueOf=l=>l.venue||(countyOf(l)||{}).venue||(l.st==='GA'?l.cty+' County Courthouse steps':null);
 /* Stages, using PropStream's definitions. A lead shows at its furthest stage only. */
-const STAGES={pre:['Pre-Foreclosure','pre','Default document filed (NOD, lis pendens, or notice of sale)'],auction:['Auction','auction','Trustee or sheriff sale notice filed, with a sale date'],reo:['Bank Owned / REO','reo','Lender-owned after a failed auction'],cured:['Cured / Sold','cured','Loan brought current, or sold before the sale']};
+const STAGES={pre:['Pre-Foreclosure','pre','Default document filed (NOD, lis pendens, or notice of sale)'],auction:['Auction','auction','Trustee or sheriff sale notice filed, with a sale date'],reo:['Bank Owned / REO','reo','Lender-owned after a failed auction'],cured:['Cured / Sold','cured','Loan brought current, or sold before the sale'],postponed:['Postponed','auction','Sale date moved; still headed to auction'],cancelled:['Cancelled','cured','Sale cancelled'],sold:['Sold','cured','Sold at or after the sale']};
+const LISTED=['pre','auction','postponed'];
 const stageOf=l=>l.stage||(l.sale?'auction':'pre');
 const ltvOf=l=>{if(l.ltv!=null)return l.ltv>3?l.ltv/100:l.ltv;return l.bal!=null&&l.val?l.bal/l.val:null};
 const eqOf=l=>l.eq!=null?l.eq:(l.bal!=null&&l.val!=null?l.val-l.bal:null);
@@ -36,12 +37,12 @@ const isHighEq=l=>{const p=eqPct(l),t=ltvOf(l),e=eqOf(l);return (p!=null&&p>=.5)
 const isUpside=l=>{const e=eqOf(l);return e!=null&&e<0};
 const isAbs=l=>l.absentee===true||l.occ==='Absentee';
 const isOOS=l=>l.oos!=null?l.oos:!!(l.mail&&/,\s*([A-Z]{2})\s+\d{5}/.test(l.mail)&&RegExp.$1!==l.st);
-const longDate=s=>d(s).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+const longDate=s=>!s?'not scheduled yet':d(s).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
 const asOf=l=>l.asof?new Date(l.asof).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):null;
 function badges(l){const s=STAGES[stageOf(l)],b=[`<span class="bdg ${s[1]}" title="${esc(s[2])}">${s[0]}</span>`];
   if(isHighEq(l))b.push('<span class="bdg eq" title="50%+ equity, LTV under 50%, or $100K+ equity">High Equity</span>');
   if(isUpside(l))b.push('<span class="bdg under" title="Loan balance is above the estimated value">Upside-Down</span>');
-  if(l.vacant===true&&['pre','auction'].includes(stageOf(l)))b.push('<span class="bdg zombie" title="Pre-foreclosure and vacant">Zombie Property</span>');
+  if(l.vacant===true&&LISTED.includes(stageOf(l)))b.push('<span class="bdg zombie" title="Pre-foreclosure and vacant">Zombie Property</span>');
   else if(l.vacant===true)b.push('<span class="bdg vac">Vacant</span>');
   if(isOOS(l))b.push('<span class="bdg abs" title="Owner mailing address is in another state">Out-of-State Owner</span>');
   else if(isAbs(l))b.push('<span class="bdg abs" title="Owner mailing address differs from the property address">Absentee Owner</span>');
@@ -132,14 +133,14 @@ const gapOf=l=>l.nbhd==null||priceOf(l)==null?null:l.nbhd-priceOf(l);
 const gapPct=l=>gapOf(l)==null?null:gapOf(l)/l.nbhd;
 const gapTxt=g=>g==null?'—':g<0?k(-g)+' over':k(g);
 const gapLine=l=>{const g=gapOf(l);const src=l.nsrc?`<span class="src">Area value: ${esc(l.nsrc)}${/Zillow/.test(l.nsrc)?'. Data provided by Zillow Group.':''}</span>`:'';return `<p class="gapline${g!=null&&g>0?' good':''}">${g==null?(l.nbhd==null?'No area value yet for this address.':'No value for this house in the county record yet, so the gap is unknown.'):g>0?`<b>${k(g)} below the area value</b> (${Math.round(g/l.nbhd*100)}% under). Based on the county's appraised value.`:`<b>${k(-g)} above the area value.</b> Little room for a flip.`}${src}</p>`};
-const daysCls=n=>n>=20?'go':n>=14?'warn':'stop';
-function score(l){const g=gapPct(l);const gs=g==null?.15:Math.max(0,Math.min(1,g/.6));const n=daysTo(l.sale);const ph=Math.max(0,...allPhones(l).map(p=>p[1]))/3;return Math.round(gs*45+Math.min(1,n/35)*20+ph*15+(isHighEq(l)?10:0)+(isAbs(l)?10:l.occ==='Occupied'?5:0))}
+const daysCls=n=>n==null||n>=20?'go':n>=14?'warn':'stop';
+function score(l){const g=gapPct(l);const gs=g==null?.15:Math.max(0,Math.min(1,g/.6));const n=daysTo(l.sale);const ph=Math.max(0,...allPhones(l).map(p=>p[1]))/3;return Math.round(gs*45+Math.min(1,(n??35)/35)*20+ph*15+(isHighEq(l)?10:0)+(isAbs(l)?10:l.occ==='Occupied'?5:0))}
 const scoreCol=s=>s>=70?'var(--sea)':s>=50?'var(--coral)':'#C9B7B1';
 function inArea(l){if(!area)return true;if(l.lat==null)return false;if(area.type==='circle')return miles(area.c,[l.lat,l.lng])*1609.34<=area.r;
   const p=area.pts,x=l.lng,y=l.lat;let inside=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const yi=p[i][0],xi=p[i][1],yj=p[j][0],xj=p[j][1];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))inside=!inside}return inside}
 function matches(l,f,st){const age=l.hasFiled===false||!l.filed?null:Math.round((TODAY-d(l.filed))/dayMs),gp=gapOf(l);
-  return l.st===st&&['pre','auction'].includes(stageOf(l))&&(!f.cty||l.cty===f.cty)&&(!f.place||l.town===f.place||l.zip===f.place)
-    &&(f.filed>=9999||(age!=null&&age<=f.filed))&&(!f.days||daysTo(l.sale)>=f.days)&&(!f.from||l.sale>=f.from)&&(!f.to||l.sale<=f.to)
+  return l.st===st&&LISTED.includes(stageOf(l))&&(!f.cty||l.cty===f.cty)&&(!f.place||l.town===f.place||l.zip===f.place)
+    &&(f.filed>=9999||(age!=null&&age<=f.filed))&&(!f.days||l.sale==null||daysTo(l.sale)>=f.days)&&(!f.from||(l.sale&&l.sale>=f.from))&&(!f.to||(l.sale&&l.sale<=f.to))
     &&(!f.stage||stageOf(l)===f.stage)&&(!f.equity||isHighEq(l))&&(!f.absentee||isAbs(l))&&(!f.vacant||l.vacant===true)
     &&(f.spread===0||(f.spread===1?(gp==null||gp>0):(gp!=null&&gp>=f.spread)))}
 function filtered(){return LEADS[county].filter(l=>matches(l,filters,county)&&inArea(l))}
@@ -169,22 +170,22 @@ function emptyMsg(){const c=filters.cty&&COUNTIES.find(x=>x.st===county&&x.name=
 function renderHeader(all,c){
   $('#syncrow').innerHTML=`<span class="glass-chip"><span class="live"></span>${ALL.length} real leads: county foreclosure notices and auction listings · Updated ${window.FL_UPDATED||'Tue, Dec 1'}</span><span class="glass-chip" data-tip="<b>County seats</b><br>Only 10 subscribers per county, so the same owners don't get called by everyone.">${I.seat}Your seat: ${SEATS[county][0]} of ${SEATS[county][1]} taken</span>`;
   const called=all.length-c.todo,pct=all.length?called/all.length:0;
-  const dates=[...new Set(all.map(l=>l.sale))].sort();
+  const dates=[...new Set(all.map(l=>l.sale).filter(Boolean))].sort();
   $('#h-county').textContent=(area?area.label+' · ':'')+(filters.place?filters.place+', ':'')+(filters.cty?filters.cty+' County, '+county:COUNTY[county])+' · Week of '+(window.FL_WEEK||'Nov 30');
   $('#h-title').innerHTML=c.todo?`<b id="hc">${c.todo}</b> ${c.todo===1?'owner':'owners'} left to call`:'Every owner on this list has been called';
-  $('#h-sub').textContent=all.length?`${all.length} ${all.length===1?'lead':'leads'} ${dates.length>1?`with sales from ${short(dates[0])} to ${short(dates[dates.length-1])}`:`selling at auction ${short(dates[0])}`}${filters.days?`, each at least ${filters.days} days out`:''}${filters.spread?', priced below their area value':''}.${filters.spread===1&&all.some(l=>gapOf(l)==null)?` ${all.filter(l=>gapOf(l)==null).length} still need a house value.`:''}`:emptyMsg();
+  $('#h-sub').textContent=all.length?`${all.length} ${all.length===1?'lead':'leads'} ${dates.length>1?`with sales from ${short(dates[0])} to ${short(dates[dates.length-1])}`:dates.length?`selling at auction ${short(dates[0])}`:'with no sale date yet'}${filters.days?`, each at least ${filters.days} days out`:''}${filters.spread?', priced below their area value':''}.${filters.spread===1&&all.some(l=>gapOf(l)==null)?` ${all.filter(l=>gapOf(l)==null).length} still need a house value.`:''}`:emptyMsg();
   const R=17,C=2*Math.PI*R;
   $('#stats').innerHTML=`<div class="stat ring"><svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="${R}" stroke="var(--blush)"/><circle cx="23" cy="23" r="${R}" stroke="var(--sea)" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct)}" style="transition:stroke-dashoffset .6s cubic-bezier(.2,.8,.2,1)"/></svg><div><span class="k">Called</span><div class="v"><span id="sc1">0</span><small> / ${all.length}</small></div></div></div><div class="stat"><span class="k">Interested</span><div class="v" id="sc2">0</div></div><div class="stat"><span class="k">Meetings</span><div class="v" id="sc3">0</div></div>`;
   countUp($('#sc1'),called,'c');countUp($('#sc2'),c.hot,'h');countUp($('#sc3'),c.meeting,'m');
 }
 const kOr=v=>v==null?'—':k(v);
-const venueLine=l=>{const v=venueOf(l);return `<p class="sale-line">${I.gavel}<span>Sale ${longDate(l.sale)}${l.time?', '+esc(l.time):''} · ${v?esc(v):'Venue stated in the notice'}</span></p>`};
+const venueLine=l=>{const v=venueOf(l);return `<p class="sale-line">${I.gavel}<span>${l.sale?`Sale ${longDate(l.sale)}${l.time?', '+esc(l.time):''} · ${v?esc(v):'Venue stated in the notice'}`:'No sale scheduled yet'+(v?' · '+esc(v):'')}</span></p>`};
 const asofLine=l=>`<p class="asof">Data as of ${asOf(l)||'—'} · ${esc(l.srcName||'County record')}</p>`;
 function card(l,i){
   const st=S(l.id),n=daysTo(l.sale),gp=gapOf(l),sc=score(l),R=20,C=2*Math.PI*R,np=(photos[l.id]||[]).length,eq=eqOf(l),lt=ltvOf(l),ep=eqPct(l);
   return `<article class="card${st.called?' called':''}" style="--i:${i}" data-id="${l.id}" tabindex="0" aria-label="${esc(l.addr)}, ${STAGES[stageOf(l)][0]}, sale in ${n} days, deal score ${sc}">
    <div class="ph">${media(cover(l),l.id)}
-     <span class="tl pill ${daysCls(n)}">${I.clock}${n} days left · ${short(l.sale)}</span>
+     <span class="tl pill ${daysCls(n)}">${I.clock}${n==null?'No sale date yet':n+' days left · '+short(l.sale)}</span>
      <span class="tr"><button class="pill cam" data-upload="${l.id}" aria-label="Add photos of ${esc(l.addr)}">${I.cam}${np?np:'Add'}</button></span>
      <span class="bl">${avatarOf(l)}</span><span class="br score" data-tip="<b>Deal score ${sc}</b><br>Gap below area value, time left, equity, phone match and owner, rolled into one number."><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="${R}" fill="none" stroke="var(--blush)" stroke-width="5"/><circle cx="24" cy="24" r="${R}" fill="none" stroke="${scoreCol(sc)}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-sc/100)}"/></svg><b>${sc}</b></span>
    </div>
@@ -192,7 +193,7 @@ function card(l,i){
      <div class="badges">${badges(l)}</div>
      <div><h3>${esc(l.addr)}</h3><p class="meta">${esc(l.city)} · ${esc(l.cty)} County · ${bdba(l)}${l.sf?' · '+l.sf.toLocaleString()+' sq ft':''}</p>${venueLine(l)}</div>
      <div class="trio"><div><div class="k">Area value</div><div class="v">${kOr(l.nbhd)}</div></div><div><div class="k">Est. value</div><div class="v">${kOr(l.val)}</div></div><div><div class="k">Below area</div><div class="v" style="color:${gp==null?'var(--muted)':gp>0?'var(--sea-ink)':'var(--stop)'}">${gapTxt(gp)}</div></div></div>
-     <div class="trio sm"><div><div class="k">Loan balance</div><div class="v">${kOr(l.bal)}</div></div><div><div class="k">Equity</div><div class="v">${eq==null?'—':k(eq)+(ep!=null?' · '+Math.round(ep*100)+'%':'')}</div></div><div><div class="k">LTV</div><div class="v">${lt==null?'—':Math.round(lt*100)+'%'}</div></div></div>
+     <div class="trio sm"><div><div class="k">Loan balance</div><div class="v"${l.bal==null&&l.estBal!=null?` title="${esc(l.estBalNote||'Estimate')}"`:''}>${l.bal!=null?k(l.bal):l.estBal!=null?'≈'+k(l.estBal)+'<span class="est">Estimate, see note</span>':'—'}</div></div><div><div class="k">Equity</div><div class="v">${eq==null?'—':k(eq)+(ep!=null?' · '+Math.round(ep*100)+'%':'')}</div></div><div><div class="k">LTV</div><div class="v">${lt==null?'—':Math.round(lt*100)+'%'}</div></div></div>
      <div class="spread-track" title="How far below the area value"><i style="width:${Math.min(100,Math.max(0,gapPct(l)||0)/.6*100)}%"></i></div>
      ${asofLine(l)}
      <div class="cfoot"><span class="status ${st.outcome?'s-'+st.outcome:''}">${l.dnc&&!st.outcome?'Do not call':st.outcome?outLabel[st.outcome]:'Not called'}</span>
@@ -205,7 +206,7 @@ function row(l){
     <button class="check" role="checkbox" aria-checked="${!!st.called}" aria-label="Mark ${esc(l.addr)} as called" data-check="${l.id}"><span>${I.check}</span></button>
     <span class="thumb">${media(cover(l),l.id)}</span>
     <div class="addr"><b>${esc(l.addr)}</b><small>${STAGES[stageOf(l)][0]} · ${esc(l.city)} · ${short(l.sale)}${venueOf(l)?' · '+esc(venueOf(l)):''}</small></div>
-    <span class="pill ${daysCls(n)}">${n}d</span>
+    <span class="pill ${daysCls(n)}">${n==null?'—':n+'d'}</span>
     <div class="num">${fmt(l.nbhd)}<small>Area value</small></div>
     <div class="num">${fmt(priceOf(l))}<small>Est. value</small></div>
     <div class="num lsp" style="color:${gapOf(l)==null?'var(--muted)':gapOf(l)>0?'var(--sea-ink)':'var(--stop)'};font-weight:600">${gapTxt(gapOf(l))}<small>Below area value</small></div>
@@ -213,7 +214,7 @@ function row(l){
 }
 function renderLeads(){
   const all=filtered(),c=renderNav(all);renderHeader(all,c);
-  const items=all.filter(inView).filter(l=>!q||(l.addr+' '+l.city).toLowerCase().includes(q)).sort((a,b)=>sortBy==='days'?daysTo(a.sale)-daysTo(b.sale):sortBy==='bid'?(a.open??1e12)-(b.open??1e12):sortBy==='filed'?d(b.filed)-d(a.filed):sortBy==='spread'?(gapOf(b)??-1e12)-(gapOf(a)??-1e12):score(b)-score(a));
+  const items=all.filter(inView).filter(l=>!q||(l.addr+' '+l.city).toLowerCase().includes(q)).sort((a,b)=>sortBy==='days'?(daysTo(a.sale)??1e9)-(daysTo(b.sale)??1e9):sortBy==='bid'?(a.open??1e12)-(b.open??1e12):sortBy==='filed'?d(b.filed)-d(a.filed):sortBy==='spread'?(gapOf(b)??-1e12)-(gapOf(a)??-1e12):score(b)-score(a));
   $('#view-title').textContent=VIEWS.find(v=>v[0]===view)[1];
   $('#lay-grid').setAttribute('aria-pressed',layout==='grid');$('#lay-list').setAttribute('aria-pressed',layout==='list');
   let h;
@@ -264,20 +265,66 @@ $('#q-state').addEventListener('change',()=>{county=$('#q-state').value;filters.
 $('#q-county').addEventListener('change',()=>{filters.cty=$('#q-county').value;filters.place='';fillPicker()});
 $('#query').addEventListener('submit',e=>{e.preventDefault();readQuery();fillPicker();renderLeads();toast('Your list is ready');buildDealPick()});
 
+
+/* ---------- Staff: add leads found by hand, update a lead's status ---------- */
+const ADMIN=window.FL_ADMIN||null;
+const realCounties=st=>countiesOf(st).filter(c=>!/^\d+$/.test(c.id));
+const AF=[['county_id','County','county',1],['address','Address','text',1,'Starts with the house number'],['city','City'],['zip','ZIP'],['sale_on','Sale date','date'],['sale_time','Sale time','text',0,'Blank uses the county default'],['sale_venue','Sale venue','text',0,'Blank uses the county default'],['opening_bid','Opening Bid','money'],['default_amount','Default Amount','money'],['notice_type','Notice type'],['filed_on','Filed on','date'],['lender','Lender'],['owner_name','Owner name'],['original_loan','Original loan','money'],['original_loan_date','Original loan date','date'],['vacant','Vacant','yn'],['vacant_source','How you know it is vacant'],['arv','ARV','money'],['arv_source','ARV source'],['source','Found on','text',0,'For example Auction.com'],['source_url','Link to the listing or notice','url'],['notes','Notes','area']];
+const STAGE_DB={pre:'pre_foreclosure',auction:'auction',postponed:'postponed',cancelled:'cancelled',cured:'cured_sold',reo:'reo',sold:'sold'};
+function fieldHtml([key,lab,type='text',req,hint],val,pre){const id=pre+'-'+key,v=val==null?'':String(val);let input;
+  if(type==='county')input=`<select id="${id}" name="${key}" required>${STATES.map(s=>`<optgroup label="${COUNTY[s]}">${realCounties(s).map(c=>`<option value="${esc(c.id)}" ${c.id===v?'selected':''}>${esc(c.name)} County, ${s}</option>`).join('')}</optgroup>`).join('')}</select>`;
+  else if(type==='yn')input=`<select id="${id}" name="${key}"><option value="" ${v===''?'selected':''}>Not checked</option><option value="true" ${v==='true'?'selected':''}>Yes</option><option value="false" ${v==='false'?'selected':''}>No</option></select>`;
+  else if(type==='stage')input=`<select id="${id}" name="${key}">${Object.entries(STAGE_DB).map(([a,b])=>`<option value="${b}" ${b===v?'selected':''}>${STAGES[a][0]}</option>`).join('')}</select>`;
+  else if(type==='area')input=`<textarea id="${id}" name="${key}" rows="3">${esc(v)}</textarea>`;
+  else input=`<input id="${id}" name="${key}" type="${type==='date'?'date':type==='url'?'url':'text'}" ${type==='money'?'inputmode="decimal" data-money="1"':''} ${req?'required':''} value="${esc(v)}" autocomplete="off">`;
+  return `<div class="field${type==='area'?' wide':''}"><label for="${id}">${lab}${req?' *':''}</label>${input}${hint?`<small class="hint" style="margin:0">${hint}</small>`:''}</div>`}
+const readVal=el=>{const v=el.value.trim();if(el.name==='vacant')return v===''?'':v==='true';if(el.dataset.money)return v===''?'':Number(v.replace(/[^0-9.]/g,''));return v};
+function upsertLead(l,owner){for(const s of STATES){const i=LEADS[s].findIndex(x=>x.id===l.id);if(i>=0)LEADS[s].splice(i,1)}(LEADS[l.st]=LEADS[l.st]||[]).push(l);const j=ALL.findIndex(x=>x.id===l.id);j>=0?ALL.splice(j,1,l):ALL.push(l);OWNERS[l.id]=owner}
+function openAdd(){
+  const def=(realCounties(county).find(c=>c.name===filters.cty)||realCounties(county)[0]||{}).id;
+  $('#add-form').innerHTML=`<h3 id="af-title" style="font-size:22px">Add a lead found by hand</h3><p class="hint" style="margin:0">For houses found on auction or notice sites. If the same house is already open in that county, it's merged into that lead instead of added twice.</p>
+    <div class="af-grid">${AF.map(f=>fieldHtml(f,f[0]==='county_id'?def:'','af')).join('')}</div>
+    <p class="af-msg" id="af-msg" role="status"></p><div class="checks"><button class="b3 sea" type="submit">Add lead</button><button class="b3 ghost" type="button" id="af-close">Close</button></div>`;
+  $('#add-modal').hidden=false;document.body.style.overflow='hidden';$('#af-address').focus()}
+function closeAdd(){$('#add-modal').hidden=true;document.body.style.overflow=''}
+$('#add-lead').addEventListener('click',openAdd);
+$('#add-modal').addEventListener('click',e=>{if(e.target.id==='add-modal'||e.target.closest('#af-close'))closeAdd()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#add-modal').hidden)closeAdd()});
+$('#add-form').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,msg=$('#af-msg'),btn=f.querySelector('button[type=submit]');
+  const p={};f.querySelectorAll('[name]').forEach(el=>{const v=readVal(el);if(v!==''&&!(typeof v==='number'&&isNaN(v)))p[el.name]=v});
+  if(!/^\d+[A-Za-z]?\s+\S/.test(p.address||'')){msg.className='af-msg bad';msg.textContent='The address must start with the house number, like "1234 Oak St".';$('#af-address').focus();return}
+  btn.disabled=true;msg.className='af-msg';msg.textContent='Saving…';
+  try{const r=await ADMIN.add(p);msg.textContent=r&&r.message?r.message:({added:'Lead added.',updated:'That house was already open, so it was updated.',already_there:'That house is already on the list.'}[r&&r.status]||'Saved.');
+    if(r&&r.id){const {lead,owner}=await ADMIN.fetchOne(r.id);upsertLead(lead,owner);fillPicker();renderLeads()}
+    if(r&&r.status==='added'){f.querySelectorAll('[name]').forEach(el=>{if(el.name!=='county_id')el.value=''});btn.textContent='Add another';$('#af-address').focus()}}
+  catch(err){msg.className='af-msg bad';msg.textContent='Not saved: '+(err.message||err)}finally{btn.disabled=false}});
+const UF=[['stage','Stage','stage'],['sale_on','Sale date','date'],['sale_time','Sale time'],['sale_venue','Sale venue'],['opening_bid','Opening Bid','money'],['default_amount','Default Amount','money'],['loan_balance','Loan balance (actual)','money'],['vacant','Vacant','yn'],['vacant_source','How you know it is vacant'],['arv','ARV','money'],['arv_source','ARV source'],['notes','Notes','area']];
+const curOf=l=>({stage:l.stageRaw||STAGE_DB[stageOf(l)],sale_on:l.sale||'',sale_time:l.time||'',sale_venue:l.venue||'',opening_bid:l.open??'',default_amount:l.def??'',loan_balance:l.bal??'',vacant:l.vacant==null?'':l.vacant,vacant_source:l.vacSrc||'',arv:l.arv??'',arv_source:l.arvSrc||'',notes:l.notes||''});
+function staffBox(l){const c=curOf(l);return `<div class="d-sec"><details class="staff-box"${l.review?' open':''}><summary>Staff: update this lead${l.review?' · needs review':''}</summary>
+  ${l.review?'<p class="hint" style="margin:8px 0 0">Added by hand. Owner, APN and value fill in after the parcel lookup matches it.</p>':''}
+  <form id="su-form" data-id="${l.id}" style="display:grid;gap:12px;margin-top:10px"><div class="af-grid">${UF.map(f=>fieldHtml(f,c[f[0]],'su')).join('')}</div>
+  <p class="hint" style="margin:0">Clear a box and save to remove that value.</p><p class="af-msg" id="su-msg" role="status"></p><button class="b3 sea" type="submit">Save changes</button></form></details></div>`}
+document.addEventListener('submit',async e=>{if(e.target.id!=='su-form')return;e.preventDefault();const f=e.target,id=f.dataset.id,l=byId(id),c=curOf(l),msg=$('#su-msg'),p={};
+  f.querySelectorAll('[name]').forEach(el=>{const v=readVal(el);if(String(v)!==String(c[el.name]))p[el.name]=v});
+  if(!Object.keys(p).length){msg.textContent='Nothing changed.';return}
+  msg.className='af-msg';msg.textContent='Saving…';
+  try{const r=await ADMIN.update(id,p);const {lead,owner}=await ADMIN.fetchOne(id);upsertLead(lead,owner);current=lead;paintDrawer();renderLeads();toast(r&&r.message?r.message:'Lead updated')}
+  catch(err){msg.className='af-msg bad';msg.textContent='Not saved: '+(err.message||err)}});
+
 /* ---------- Saved lists + CSV ---------- */
 const listsApi=window.FL_LISTS||{load:async()=>store.get('lists',[]),save:async l=>{const a=store.get('lists',[]);if(!l.id){l.id='l'+Date.now();l.created=new Date().toISOString()}const i=a.findIndex(x=>x.id===l.id);i<0?a.unshift(l):a[i]=l;store.set('lists',a);return l},remove:async id=>store.set('lists',store.get('lists',[]).filter(x=>x.id!==id))};
 let LISTS=[];
 const listFilters=()=>({...filters,state:county,area:area?{type:area.type,pts:area.pts,c:area.c,r:area.r,label:area.label}:null});
 function leadsFor(li){const f=li.filters||{},st=f.state||'MS',prev=area;area=f.area||null;const out=(LEADS[st]||[]).filter(l=>matches(l,{days:0,spread:0,filed:9999,...f},st)&&inArea(l));area=prev;return out}
-function suggestName(){const parts=[filters.cty?filters.cty:COUNTY[county].split(' ·')[0],filters.place,area&&area.label];const ms=[...new Set(filtered().map(l=>d(l.sale).toLocaleDateString('en-US',{month:'long'})))];return parts.filter(Boolean).join(', ')+(ms.length===1?` · ${ms[0]} sales`:'')}
+function suggestName(){const parts=[filters.cty?filters.cty:COUNTY[county].split(' ·')[0],filters.place,area&&area.label];const ms=[...new Set(filtered().filter(l=>l.sale).map(l=>d(l.sale).toLocaleDateString('en-US',{month:'long'})))];return parts.filter(Boolean).join(', ')+(ms.length===1?` · ${ms[0]} sales`:'')}
 $('#save-list').addEventListener('click',()=>{const n=filtered().length;$('#sl-name').value=suggestName();$('#sl-count').textContent=`${n} ${n===1?'lead':'leads'} match right now.`;$('#savebar').hidden=false;$('#sl-name').focus();$('#sl-name').select()});
 $('#sl-cancel').addEventListener('click',()=>$('#savebar').hidden=true);
 $('#savebar').addEventListener('submit',async e=>{e.preventDefault();const ls=filtered(),li={name:$('#sl-name').value.trim(),filters:{...listFilters(),names:Object.fromEntries(ls.map(l=>[l.id,l.addr]))},ids:ls.map(l=>l.id),seen:ls.map(l=>l.id)};
   try{const s=await listsApi.save(li);LISTS.unshift(s);$('#savebar').hidden=true;renderNav();toast(`Saved “${s.name}”`)}catch(err){toast('Could not save the list: '+(err.message||err))}});
 const csvCell=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 function exportCsv(ls,name){
-  const H=['Address','City','State','ZIP','County','Stage','Notice type','Filed','Sale date','Sale time','Sale venue','Days to sale','Opening bid','Default amount','Est. value','Area value','Below area value','Original loan','Loan balance','Equity','LTV %','Owner','Owner mailing address','Absentee owner','Vacant','APN','Source','Source link','Data as of'];
-  const rows=ls.map(l=>[l.addr,l.town,l.st,l.zip,l.cty,STAGES[stageOf(l)][0],l.ntype,l.hasFiled===false?'':l.filed,l.sale,l.time,venueOf(l),daysTo(l.sale),l.open,l.def,l.val,l.nbhd,gapOf(l),l.bid,l.bal,eqOf(l),ltvOf(l)==null?'':Math.round(ltvOf(l)*100),OWNERS[l.id],l.mail,isAbs(l)?'Yes':l.absentee===false?'No':'',l.vacant===true?'Yes':l.vacant===false?'No':'',l.parcel,l.srcName,l.url,l.asof?String(l.asof).slice(0,10):'']);
+  const H=['Address','City','State','ZIP','County','Stage','Notice type','Filed','Sale date','Sale time','Sale venue','Days to sale','Opening bid','Default amount','Est. value','Area value','Below area value','Original loan','Loan balance','Est. balance','Est. balance note','ARV','ARV source','Equity','LTV %','Owner','Owner mailing address','Absentee owner','Vacant','APN','Source','Source link','Data as of'];
+  const rows=ls.map(l=>[l.addr,l.town,l.st,l.zip,l.cty,STAGES[stageOf(l)][0],l.ntype,l.hasFiled===false?'':l.filed,l.sale,l.time,venueOf(l),daysTo(l.sale),l.open,l.def,l.val,l.nbhd,gapOf(l),l.bid,l.bal,l.estBal,l.estBalNote,l.arv,l.arvSrc,eqOf(l),ltvOf(l)==null?'':Math.round(ltvOf(l)*100),OWNERS[l.id],l.mail,isAbs(l)?'Yes':l.absentee===false?'No':'',l.vacant===true?'Yes':l.vacant===false?'No':'',l.parcel,l.srcName,l.url,l.asof?String(l.asof).slice(0,10):'']);
   const csv=[H,...rows].map(r=>r.map(csvCell).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download=(name||'fliplist').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast(`Exported ${ls.length} ${ls.length===1?'lead':'leads'}`)}
 $('#export-csv').addEventListener('click',()=>exportCsv(filtered().filter(inView),suggestName()));
@@ -296,7 +343,7 @@ let current=null,gi=0,lastId=null;
 function openLead(id){current=byId(id);if(!current)return;lastId=id;gi=0;paintDrawer();$('#drawer').classList.add('open');$('#drawer').setAttribute('aria-hidden','false');$('#scrim').classList.add('open');document.body.style.overflow='hidden';setTimeout(()=>{const x=$('#d-close');x&&x.focus()},60)}
 function paintDrawer(){
   const l=current,id=l.id,st=S(id),n=daysTo(l.sale),ph=photos[id]||[],sc=score(l);
-  const todayPos=(TODAY-d(l.filed))/(d(l.sale)-d(l.filed))*100;
+  const todayPos=l.sale?Math.max(0,Math.min(100,(TODAY-d(l.filed))/Math.max(1,d(l.sale)-d(l.filed))*100)):0;
   const endCol={go:'var(--sea)',warn:'var(--coral)',stop:'var(--stop)'}[daysCls(n)];
   const shots=ph.length?ph:[null];gi=Math.min(gi,shots.length-1);
   $('#d-scroll').innerHTML=`
@@ -310,23 +357,24 @@ function paintDrawer(){
    <div class="drop" id="drop">${I.up}<span>Drop property photos here, or tap <b>Add</b>. Photos stay on this device in this preview.</span></div>
    <div class="d-body">
    <div class="d-sec"><h3>Sale</h3><div class="badges" style="margin-bottom:10px">${badges(l)}</div>
-     <div class="timeline" aria-label="${l.fl} ${short(l.filed)}, sale ${short(l.sale)}, ${n} days away">
+     ${!l.sale?`<p class="honest">No sale date yet.${l.filed?` ${l.fl} ${short(l.filed)}.`:''} A sale date appears once a notice of sale is filed.</p>`:`<div class="timeline" aria-label="${l.fl} ${short(l.filed)}, sale ${short(l.sale)}, ${n} days away">
        <span class="rail"></span><span class="past" style="width:${todayPos}%"></span>
        <span class="pt" style="left:0;background:var(--deep)"></span><span class="lbl l" style="left:0">${l.fl} ${short(l.filed)}</span>
        <span class="pt" style="left:${todayPos}%;background:var(--sea)"></span><span class="lbl t" style="left:${Math.min(Math.max(todayPos,8),92)}%">Today</span>
        <span class="pt" style="left:100%;background:${endCol}"></span><span class="lbl r" style="left:100%"><b>Sale ${short(l.sale)}${l.time?', '+l.time:''}</b> · ${n} days</span>
-     </div>${n<14?'<p style="color:var(--stop);font-size:14px;margin-top:8px">Under two weeks. Probably not enough time to close.</p>':''}
-     ${facts([['Stage',STAGES[stageOf(l)][0]],['Notice type',l.ntype,'Not stated'],['Filed',l.hasFiled===false?null:longDate(l.filed),'Not stated'],['Sale date',longDate(l.sale)+(l.time?', '+l.time:'')],['Days left',n+' days'],['Sale venue',venueOf(l),'In the notice'],['Opening Bid',l.open==null?null:fmt(l.open),'Not stated in the notice'],['Default Amount',l.def==null?null:fmt(l.def),'Not stated in the notice'],['Sale rule',SALE_RULE[l.st]]])}</div>
+     </div>`}${n!=null&&n<14?'<p style="color:var(--stop);font-size:14px;margin-top:8px">Under two weeks. Probably not enough time to close.</p>':''}
+     ${facts([['Stage',STAGES[stageOf(l)][0]],['Notice type',l.ntype,'Not stated'],['Filed',l.hasFiled===false||!l.filed?null:longDate(l.filed),'Not stated'],['Sale date',l.sale?longDate(l.sale)+(l.time?', '+l.time:''):null,'Not scheduled yet'],['Days left',n==null?null:n+' days','No sale date'],['Sale venue',venueOf(l),'In the notice'],['Opening Bid',l.open==null?null:fmt(l.open),'Not stated in the notice'],['Default Amount',l.def==null?null:fmt(l.def),'Not stated in the notice'],['Sale rule',SALE_RULE[l.st]]])}</div>
    <div class="d-sec"><h3>The deal</h3>
      <div class="dealbox"><div><div class="k">Area value</div><div class="v">${fmt(l.nbhd)}</div></div><div><div class="k">Est. value</div><div class="v">${fmt(l.val)}</div></div><div><div class="k">Below area</div><div class="v">${gapTxt(gapOf(l))}</div></div></div>${gapLine(l)}
      <p class="d-sub">Loan and equity</p>
-     ${facts([['Loan balance',l.bal==null?null:fmt(l.bal),'Not in public records'],['Equity',eqOf(l)==null?null:fmt(eqOf(l))+(eqPct(l)!=null?` (${Math.round(eqPct(l)*100)}%)`:''),'Needs loan balance'],['LTV',ltvOf(l)==null?null:Math.round(ltvOf(l)*100)+'%','Needs loan balance'],['Original loan',l.bid==null?null:fmt(l.bid),'Not stated'],['Lender',l.lender,'Not named'],['High Equity',isHighEq(l)?'Yes':eqOf(l)==null&&ltvOf(l)==null?null:'No','Unknown']])}
-     <p class="honest">Equity and LTV show only when a source gives the loan balance. FlipList never fills them with a guess.</p>
+     ${facts([['Loan balance',l.bal==null?null:fmt(l.bal),'Not in public records'],['Estimated balance',l.estBal==null?null:'≈'+fmt(l.estBal),'No original loan date'],['Equity',eqOf(l)==null?null:fmt(eqOf(l))+(eqPct(l)!=null?` (${Math.round(eqPct(l)*100)}%)`:''),'Needs loan balance'],['LTV',ltvOf(l)==null?null:Math.round(ltvOf(l)*100)+'%','Needs loan balance'],['Original loan',l.bid==null?null:fmt(l.bid),'Not stated'],['Lender',l.lender,'Not named'],['High Equity',isHighEq(l)?'Yes':eqOf(l)==null&&ltvOf(l)==null?null:'No','Unknown']])}
+     ${l.estBal!=null?`<p class="honest"><b>Estimated balance:</b> ${esc(l.estBalNote||'An estimate, not the lender\'s payoff figure.')}</p>`:''}
+     <p class="honest">Equity and LTV show only when a source gives the actual loan balance. FlipList never fills them with a guess.</p>
      <a class="b3 coral" href="#calc" data-calc="${id}" style="margin-top:12px;width:100%">${I.calc}Run the numbers: rehab, MAO and profit</a></div>
    <div class="d-sec"><h3>Comps and ARV</h3>${compsBlock(l)}</div>
    <div class="d-sec"><h3>Assigned to</h3><div class="checks">${TEAM.map(m=>`<label><input type="radio" name="who" value="${m.id}" ${whoOf(l)===m.id?'checked':''}>${avatar(m)}${m.name}</label>`).join('')}</div></div>
    <div class="d-sec"><h3>Owner and contact</h3>
-     ${facts([['Owner on title',OWNERS[id]],['Owner mailing address',l.mail,'Not in the record'],['Absentee Owner',isAbs(l)?'Yes':l.absentee===false||l.occ==='Occupied'?'No, lives there':null,'Not checked'],['Out-of-state owner',isOOS(l)?'Yes':l.mail?'No':null,'Not checked'],['Vacant',l.vacant===true?'Yes':l.vacant===false?'No':null,'Not checked']])}
+     ${facts([['Owner on title',OWNERS[id]],['Owner mailing address',l.mail,'Not in the record'],['Absentee Owner',isAbs(l)?'Yes':l.absentee===false||l.occ==='Occupied'?'No, lives there':null,'Not checked'],['Out-of-state owner',isOOS(l)?'Yes':l.mail?'No':null,'Not checked'],['Vacant',l.vacant===true?'Yes'+(l.vacSrc?' ('+l.vacSrc+')':''):l.vacant===false?'No'+(l.vacSrc?' ('+l.vacSrc+')':''):null,'Not checked']])}
      ${l.dnc?`<p class="rnote dnc" style="margin:10px 0 0">${I.warn}<b>Do not call this owner.</b> Contact the estate instead. See the research notes below.</p>`:''}
      <p class="d-sub">Phones</p>
      ${allPhones(l).length?allPhones(l).map(([p,src,t,by])=>`<div class="phone-row"><div><span class="mono" style="font-size:17px;font-weight:600">${esc(p)}</span><div class="match"><span class="pips">${[1,2,3].map(i=>`<i class="${i<=src?'on':''}"></i>`).join('')}</span>${src>=3?'Matched in 3 sources':src+' source'+(src>1?'s':'')} · ${esc(t)}${by?' · added by '+esc(by):''}</div></div><button class="b3 ghost sm" data-copy="${esc(p)}">${I.copy}Copy</button></div>`).join(''):`<div class="contact-none"><b>Phone not verified.</b><span class="hint" style="margin:0">FlipList doesn't skip trace. Look the owner up by name and address, then save the number you find here.</span><div class="checks">${LOOKUPS.map(([n,u])=>`<a class="b3 ghost sm" href="${u}" target="_blank" rel="noopener">${n} ↗</a>`).join('')}</div></div>`}
@@ -353,8 +401,9 @@ function paintDrawer(){
      ${facts([['Last sale date',null,'Not in our data'],['Last sale price',null,l.st==='GA'?'Not in our data':'Not public in '+l.st]])}
      <div class="checks" style="margin-top:12px"><a class="b3 ghost sm" href="${gmaps(l)}" target="_blank" rel="noopener">${I.route}Google Maps ↗</a>${l.approx?'':`<a class="b3 ghost sm" href="${street(l)}" target="_blank" rel="noopener">${I.cam}Open in Google Street View ↗</a>`}${l.url?`<a class="b3 ghost sm" href="${esc(l.url)}" target="_blank" rel="noopener">${I.todo}${l.src==='listing'?'View the listing':'View the notice'} ↗</a>`:''}</div>
      ${l.approx?'<p class="hint" style="margin-top:8px">New street. The map pin is approximate.</p>':''}</div>
-   <div class="d-sec"><h3>Source</h3><p class="hint" style="margin:0">${esc(l.srcName||'County record')}${l.ref?` · <span class="mono">${esc(l.ref)}</span>`:''} · Data as of ${asOf(l)||'—'}${l.nsrc?`<br>Area value: ${esc(l.nsrc)}${/Zillow/.test(l.nsrc)?'. Data provided by Zillow Group.':''}`:''}</p>
+   <div class="d-sec"><h3>Source</h3><p class="hint" style="margin:0">${esc(l.srcName||'County record')}${l.ref?` · <span class="mono">${esc(l.ref)}</span>`:''} · Data as of ${asOf(l)||'—'}${l.firstSeen?` · First seen ${short(String(l.firstSeen).slice(0,10))}`:''}${l.statusAt?` · Status updated ${new Date(l.statusAt).toLocaleDateString('en-US',{month:'short',day:'numeric'})}`:''}${l.addedBy?` · Added by ${esc((TEAM.find(m=>m.id===l.addedBy)||{}).name||'staff')}`:''}${l.nsrc?`<br>Area value: ${esc(l.nsrc)}${/Zillow/.test(l.nsrc)?'. Data provided by Zillow Group.':''}`:''}</p>
      ${l.notes?`<p class="rnote${l.dnc?' dnc':''}"><b>Research notes:</b> ${esc(l.notes)}</p>`:''}</div>
+   ${ADMIN?staffBox(l):''}
    <div class="d-sec"><h3>How did the call go?</h3>
      <div class="outcomes">${OUTCOMES.map(([v,lab])=>`<button class="b3 ghost sm" data-out="${v}" aria-pressed="${st.outcome===v}">${lab}</button>`).join('')}</div></div>
    <div class="d-sec"><h3>Call coach<span class="demo">DEMO</span></h3><div id="coach-slot"><p class="hint">Record a quick voice note after the call. AI writes it up and suggests the next step.</p><button class="b3 coral" data-rec style="margin-top:10px;width:100%">${I.mic}Record a voice note</button></div></div>
@@ -373,6 +422,9 @@ function paintDrawer(){
 }
 function facts(rows){return `<div class="d-facts">${rows.map(([k2,v,blank])=>`<div><div class="k">${k2}</div><div class="v${v==null||v===''?' blank':''}">${v==null||v===''?esc(blank||'—'):esc(v)}</div></div>`).join('')}</div>`}
 function compsBlock(l){
+  const arv=l.arv!=null?`<p class="honest" style="background:var(--sea-soft)"><b>ARV ${fmt(l.arv)}</b> · Source: ${esc(l.arvSrc||'not given')}. Entered by the team, not computed from comps.</p>`:'';
+  return arv+compsCore(l)}
+function compsCore(l){
   if(l.st==='MS'||l.st==='TX')return `<p class="honest"><b>Sold comps aren't available here.</b> ${l.st==='MS'?'Mississippi':'Texas'} doesn't make home sale prices public, and MLS sold data needs a broker license. So FlipList shows no ARV rather than a guess. Get comps from a local agent, then enter the ARV in the Flip Calculator.</p>`;
   return `<p class="honest"><b>Sold comps aren't connected yet.</b> Georgia sale prices are public in county deed records. Until FlipList pulls 3 to 5 nearby sales for each lead, there's no ARV here. Enter your own in the Flip Calculator.</p>`}
 function closeLead(){$('#drawer').classList.remove('open');$('#drawer').setAttribute('aria-hidden','true');$('#scrim').classList.remove('open');document.body.style.overflow='';current=null;if(['all','todo','hot','meeting'].includes(route())){renderLeads();const r=lastId&&document.querySelector(`[data-id="${lastId}"]`);r&&r.focus({preventScroll:true})}else if(route()!=='calc')renderCurrent()}
@@ -406,7 +458,7 @@ $('#d-scroll').addEventListener('click',e=>{
 const CATS=[['kitchen','Kitchen',15000],['baths','Bathrooms',9000],['floors','Flooring',7000],['paint','Paint, inside and out',5000],['systems','HVAC, plumbing, electric',6000],['windows','Windows and doors',3000],['roof','Roof',0],['yard','Landscaping and curb appeal',2500],['permits','Permits',1000]];
 let calcId=store.get('calcId6','h1');
 function defDeal(id){
-  const l=byId(id);const v=l&&(l.val||l.nbhd),purchase=l?(l.bid??(v?Math.round(v*.7/1000)*1000:169000)):169000,arv=v?Math.max(l.val||0,l.nbhd||0):300000;
+  const l=byId(id);const v=l&&(l.val||l.nbhd),purchase=l?(l.bid??(v?Math.round(v*.7/1000)*1000:169000)):169000,arv=l&&l.arv!=null?l.arv:v?Math.max(l.val||0,l.nbhd||0):300000;
   const est={},act={};CATS.forEach(([k2,,v])=>est[k2]=v);
   return {purchase,arv,bcp:2,loan:Math.round(purchase*.8),months:5,monthly:650,rate:10,points:2,agent:5,scp:1.5,cont:15,est,act};
 }
@@ -667,7 +719,7 @@ function loadShapes(){
 const HEAT={count:['Leads',v=>String(v)],val:['Median est. value',v=>k(v)],nbhd:['Median area value',v=>k(v)],days:['Average days to sale',v=>Math.round(v)+' days'],eq:['Median equity',v=>Math.round(v*100)+'%']};
 const RAMP=['#DDEFEB','#A9D9CE','#6CC0AE','#22998A','#0E697C'];
 const median=a=>{a=a.filter(v=>v!=null).sort((x,y)=>x-y);return a.length?a[Math.floor(a.length/2)]:null};
-function metricOf(m,ls){if(!ls.length)return null;if(m==='count')return ls.length;if(m==='days')return ls.reduce((s,l)=>s+daysTo(l.sale),0)/ls.length;if(m==='eq')return median(ls.map(eqPct));return median(ls.map(l=>l[m]))}
+function metricOf(m,ls){if(!ls.length)return null;if(m==='count')return ls.length;if(m==='days'){const ds=ls.map(l=>daysTo(l.sale)).filter(v=>v!=null);return ds.length?ds.reduce((a,b)=>a+b,0)/ds.length:null}if(m==='eq')return median(ls.map(eqPct));return median(ls.map(l=>l[m]))}
 function drawCounties(){
   if(!lmap||!countyLayer)return;countyLayer.clearLayers();
   const metric=$('#heat').value,cs=countiesOf(county).filter(c=>c.shape),vals={};
@@ -740,7 +792,7 @@ function renderMap(){
     if(routeOn&&out.length)L.polyline([start,...out.map(o=>o.p)],{color:'#0E697C',weight:4,opacity:.85,dashArray:'2 9',lineCap:'round'}).addTo(routeLayer);
     pts.forEach(({l,p})=>{const idx=routeOn?out.findIndex(o=>o.l===l):-1,dim=vac&&!isAbs(l);
       const m=L.marker(p,{icon:pinIcon(l,idx,dim),title:l.addr,alt:l.addr,riseOnHover:true,zIndexOffset:1000});
-      m.bindTooltip(`<b>${esc(l.addr)}</b><br>${STAGES[stageOf(l)][0]} · ${esc(l.town||l.city.split(',')[0])}<br>${l.val!=null?'Est. value '+k(l.val)+' · ':''}${gapOf(l)==null?'':gapOf(l)>0?k(gapOf(l))+' below area':'Above area value'}${eqPct(l)!=null?' · Equity '+Math.round(eqPct(l)*100)+'%':''}<br>Sale ${short(l.sale)}, in ${daysTo(l.sale)} days${l.approx?'<br><i>Approximate location</i>':''}`,{direction:'top',className:'pin-tip'});
+      m.bindTooltip(`<b>${esc(l.addr)}</b><br>${STAGES[stageOf(l)][0]} · ${esc(l.town||l.city.split(',')[0])}<br>${l.val!=null?'Est. value '+k(l.val)+' · ':''}${gapOf(l)==null?'':gapOf(l)>0?k(gapOf(l))+' below area':'Above area value'}${eqPct(l)!=null?' · Equity '+Math.round(eqPct(l)*100)+'%':''}<br>${l.sale?`Sale ${short(l.sale)}, in ${daysTo(l.sale)} days`:'No sale date yet'}${l.approx?'<br><i>Approximate location</i>':''}`,{direction:'top',className:'pin-tip'});
       m.on('click',()=>openLead(l.id));m.on('keypress',e=>{if(e.originalEvent.key==='Enter')openLead(l.id)});pinLayer.addLayer(m)});
     if(!lmap._fitted){
       const c=filters.cty&&COUNTIES.find(x=>x.st===county&&x.name===filters.cty);let b=null;
@@ -808,7 +860,7 @@ $('#invite').addEventListener('click',()=>toast('Team invites open with the live
 function alertItems(){const out=[];
   for(const li of LISTS){const now=leadsFor(li),ids=new Set(now.map(l=>l.id)),seen=new Set(li.seen||[]),names=(li.filters||{}).names||{};
     now.filter(l=>!seen.has(l.id)).forEach(l=>out.push({kind:'new',l,li,when:l.filed}));
-    now.filter(l=>{const n=daysTo(l.sale);return n>=0&&n<=7}).forEach(l=>out.push({kind:'soon',l,li,when:l.sale}));
+    now.filter(l=>{const n=daysTo(l.sale);return n!=null&&n>=0&&n<=7}).forEach(l=>out.push({kind:'soon',l,li,when:l.sale}));
     (li.ids||[]).filter(id=>!ids.has(id)).forEach(id=>{const l=byId(id);out.push({kind:'gone',l,li,id,name:names[id]||(l&&l.addr)||'A lead',why:l?STAGES[stageOf(l)][0]:'No longer listed for sale'})})}
   return out}
 function renderAlerts(){
@@ -849,7 +901,7 @@ function go(){
   sizeW();drawW();window.scrollTo(0,0);
 }
 addEventListener('hashchange',go);window.FL_APP={state:()=>state,go};
-fillPicker();loadShapes();listsApi.load().then(ls=>{LISTS=ls||[];renderNav();if(route()==='lists')renderLists();if(route()==='alerts')renderAlerts()}).catch(()=>{});
+if(ADMIN)$('#add-lead').hidden=false;fillPicker();loadShapes();listsApi.load().then(ls=>{LISTS=ls||[];renderNav();if(route()==='lists')renderLists();if(route()==='alerts')renderAlerts()}).catch(()=>{});
 (async()=>{await idbOpen();await idbLoadAll();go();if(!reduce&&!wRaf)wLoop()})();
 go();
 })();
