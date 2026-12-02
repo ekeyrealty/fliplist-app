@@ -48,11 +48,17 @@
     }
   }
 
+  // Markets the app knows: its key, the label for "all counties", and the database market id.
+  const MARKETS = [['harris', 'Houston metro', 'houston-tx'], ['ms', 'Mississippi', 'mississippi-ms']];
+  const marketKey = m => (MARKETS.find(x => x[2] === m) || ['harris'])[0];
+  const shortName = c => (c.name || c.id).replace(/ County$/i, '');
+
   function toLead(r, counties) {
     const clerk = (r.source || '').startsWith('Harris County Clerk');
     const n = v => v == null ? null : Number(v);
+    const c = counties[r.county_id] || { id: r.county_id, state: 'TX' };
     return {
-      id: r.id, addr: r.address, city: `${r.city || ''}, TX ${r.zip || ''}`.trim(), cty: (counties[r.county_id] || {}).name || r.county_id,
+      id: r.id, addr: r.address, city: `${r.city || ''}, ${c.state || 'TX'} ${r.zip || ''}`.trim(), cty: shortName(c), st: c.state || 'TX',
       bd: n(r.beds), ba: n(r.baths), sf: r.sqft || 0, yr: r.year_built, occ: OCC[r.occupancy] || null,
       filed: r.filed_on || r.week_of, fl: r.filed_on ? 'Filed' : 'Added', sale: r.sale_on, time: r.sale_time,
       bid: n(r.original_loan), val: n(r.est_value), nbhd: n(r.neighborhood_value),
@@ -114,13 +120,29 @@
     const monday = new Date(t0); monday.setDate(t0.getDate() - ((t0.getDay() + 6) % 7));
     const nextMon = new Date(monday); nextMon.setDate(monday.getDate() + 7);
     const [{ data: cs }, leads, acts] = await Promise.all([
-      db.from('counties').select('id,name,market'),
+      db.from('counties').select('id,name,state,market'),
       all(() => db.from('leads').select('*,lead_phones(phone,line_type,source_count,sources)').gte('sale_on', iso(t0)).order('sale_on').order('address')),
       all(() => db.from('lead_activity').select('lead_id,called,outcome,note,assigned_to').eq('team_id', ws.team_id))
     ]);
     const counties = Object.fromEntries((cs || []).map(c => [c.id, c]));
-    const L = leads.map(r => toLead(r, counties));
-    window.__LEADS = { harris: L, fulton: [] };
+    const byMarket = { harris: [], ms: [], fulton: [] };
+    for (const r of leads) {
+      const key = marketKey((counties[r.county_id] || {}).market);
+      (byMarket[key] = byMarket[key] || []).push(toLead(r, counties));
+    }
+    window.__LEADS = byMarket;
+    // County picker: one group per market that has leads, with "all counties" first.
+    const sel = document.getElementById('q-county');
+    const groups = MARKETS.filter(([k]) => byMarket[k].length).map(([k, label]) => {
+      const names = [...new Set(byMarket[k].map(l => l.cty))].sort((a, b) =>
+        byMarket[k].filter(l => l.cty === b).length - byMarket[k].filter(l => l.cty === a).length);
+      const st = byMarket[k][0].st;
+      return `<optgroup label="${esc(label)}"><option value="${k}">${esc(label)}, all counties</option>` +
+        names.map(nm => `<option value="${k}:${esc(nm)}">${esc(nm)} County, ${esc(st)}</option>`).join('') + '</optgroup>';
+    });
+    if (groups.length) sel.innerHTML = groups.join('');
+    window.FL_START_MARKET = byMarket.harris.length ? 'harris' : (MARKETS.find(([k]) => byMarket[k].length) || ['harris'])[0];
+    sel.value = window.FL_START_MARKET;
     window.__OWNERS = Object.fromEntries(leads.map(r => [r.id, r.owner_name || 'Owner of record']));
     window.FL_TEAM = (ws.members || []).map((m, i) => ({ id: m.id, name: m.name, role: m.role === 'owner' ? 'Owner' : 'Caller', col: COLORS[i % COLORS.length] }));
     window.FL_WEEK = md(monday);

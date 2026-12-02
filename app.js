@@ -14,8 +14,9 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const LEADS=window.__LEADS,OWNERS=window.__OWNERS;
 const OUTCOMES=[['noanswer','No answer'],['hungup','Hung up'],['callback','Call back'],['notinterested','Not interested'],['interested','Interested'],['meeting','Meeting set']];
 const outLabel=Object.fromEntries(OUTCOMES);
-const COUNTY={harris:'Houston metro, TX',fulton:'Fulton County, GA'};
-const ALL=[...LEADS.harris,...LEADS.fulton];
+const COUNTY={harris:'Houston metro, TX',ms:'Mississippi',fulton:'Fulton County, GA'};
+LEADS.ms=LEADS.ms||[];
+const ALL=Object.values(LEADS).flat();
 const byId=id=>ALL.find(l=>l.id===id);
 
 let state=window.FL_STATE||store.get('live-state',{});
@@ -90,7 +91,7 @@ const VIEWS=[['all','All leads',I.all],['todo','To call',I.todo],['hot','Interes
 
 /* ---------- Leads ---------- */
 let q='';
-let county='harris',filters={cty:'',filed:9999,days:14,spread:1},view='all',sortBy='score',layout=store.get('layout','grid');
+let county=window.FL_START_MARKET||'harris',filters={cty:'',filed:9999,days:14,spread:1},view='all',sortBy='score',layout=store.get('layout','grid');
 const isHot=l=>['interested','meeting'].includes(S(l.id).outcome);
 const occTxt=l=>l.occ==='Absentee'?'Absentee owner':l.occ==='Occupied'?'Owner lives there':l.occ||'Occupancy not checked';
 const nv=v=>v==null?'—':v;
@@ -128,7 +129,7 @@ function renderHeader(all,c){
   $('#syncrow').innerHTML=`<span class="glass-chip"><span class="live"></span>${ALL.length} real leads: county foreclosure notices and auction listings · Updated ${window.FL_UPDATED||'Tue, Dec 1'}</span><span class="glass-chip" data-tip="<b>County seats</b><br>Only 10 subscribers per county, so the same owners don't get called by everyone.">${I.seat}Your seat: ${SEATS[county][0]} of ${SEATS[county][1]} taken</span>`;
   const called=all.length-c.todo,pct=all.length?called/all.length:0;
   const dates=[...new Set(all.map(l=>l.sale))].sort();
-  $('#h-county').textContent=(filters.cty?filters.cty+' County, TX':COUNTY[county])+' · Week of '+(window.FL_WEEK||'Nov 30');
+  $('#h-county').textContent=(filters.cty?filters.cty+' County, '+((LEADS[county].find(l=>l.cty===filters.cty)||{}).st||'TX'):COUNTY[county])+' · Week of '+(window.FL_WEEK||'Nov 30');
   $('#h-title').innerHTML=c.todo?`<b id="hc">${c.todo}</b> ${c.todo===1?'owner':'owners'} left to call`:'Every owner on this list has been called';
   $('#h-sub').textContent=all.length?`${all.length} pre-foreclosures ${dates.length>1?`with sales from ${short(dates[0])} to ${short(dates[dates.length-1])}`:`selling at auction ${short(dates[0])}`}, each at least ${filters.days||0} days out${filters.spread?', priced below their area value':''}.${filters.spread===1&&all.some(l=>gapOf(l)==null)?` ${all.filter(l=>gapOf(l)==null).length} still need a house value.`:''}`:'No leads match these filters yet.';
   const R=17,C=2*Math.PI*R;
@@ -198,7 +199,7 @@ $('#up-lead').addEventListener('change',async e=>{
 
 $('#query').addEventListener('submit',e=>{
   e.preventDefault();
-  const qc=$('#q-county').value.split(':');county=qc[0];filters={cty:qc[1]||'',filed:+$('#q-filed').value,days:+$('#q-days').value,spread:+$('#q-spread').value};
+  const qc=$('#q-county').value.split(':');county=qc[0];if(typeof lmap!=='undefined'&&lmap)lmap._fitted=false;filters={cty:qc[1]||'',filed:+$('#q-filed').value,days:+$('#q-days').value,spread:+$('#q-spread').value};
   const steps=['Reading new trustee filings','Pulling opening bids and sale dates','Estimating neighborhood values','Cross-checking owner phone numbers'];
   const L=$('#loading');L.hidden=false;$('#results').hidden=true;
   L.innerHTML=steps.map(s=>`<div>${I.spin}<span>${s}</span></div>`).join('');
@@ -233,15 +234,15 @@ function paintDrawer(){
      </div>${n<14?'<p style="color:var(--stop);font-size:14px;margin-top:8px">Under two weeks. Probably not enough time to close.</p>':''}</div>
    <div class="d-sec"><h3>The deal</h3>
      <div class="dealbox"><div><div class="k">Area value</div><div class="v">${fmt(l.nbhd)}</div></div><div><div class="k">This house</div><div class="v">${fmt(l.val)}</div></div><div><div class="k">Original loan</div><div class="v">${fmt(l.bid)}</div></div></div>${gapLine(l)}
-     <p style="font-size:13px;color:var(--muted);margin-top:8px">${l.bid==null?(l.src==='clerk'?'The notice does not show the loan amount.':'The listing does not show the loan amount yet.'):'Spread after the loan and a $50K rehab: <b style="color:var(--sea-ink)">'+k(spreadOf(l))+'</b>.'} Texas notices don't list the opening bid. The lender announces it at the sale, often close to what is owed.</p>
+     <p style="font-size:13px;color:var(--muted);margin-top:8px">${l.bid==null?(l.src==='clerk'?'The notice does not show the loan amount.':'The listing does not show the loan amount yet.'):'Spread after the loan and a $50K rehab: <b style="color:var(--sea-ink)">'+k(spreadOf(l))+'</b>.'} Foreclosure notices don't list the opening bid. The lender announces it at the sale, often close to what is owed.</p>
      <a class="b3 coral" href="#calc" data-calc="${id}" style="margin-top:12px;width:100%">${I.calc}Run the numbers in the Flip Calculator</a></div>
    <div class="d-sec"><h3>Assigned to</h3><div class="checks">${TEAM.map(m=>`<label><input type="radio" name="who" value="${m.id}" ${whoOf(l)===m.id?'checked':''}>${avatar(m)}${m.name}</label>`).join('')}</div></div>
    <div class="d-sec"><h3>AI rehab estimate<span class="demo">DEMO</span></h3><div id="ai-slot"><p class="hint">Reads the property photos, size and age, then prices each room.</p><button class="b3 sea" data-ai style="margin-top:10px;width:100%">${I.spark}Estimate rehab from photos</button></div></div>
    <div class="d-sec"><h3>Property</h3>
      <div class="facts"><div><div class="k">Beds</div><div class="v">${nv(l.bd)}</div></div><div><div class="k">Baths</div><div class="v">${nv(l.ba)}</div></div><div><div class="k">Sq ft</div><div class="v">${l.sf.toLocaleString()}</div></div>
        <div><div class="k">Built</div><div class="v">${nv(l.yr)}</div></div><div><div class="k">Owner</div><div class="v" style="font-size:14px;font-family:var(--f-body);font-weight:800">${occTxt(l)}</div></div><div><div class="k">Lender</div><div class="v" style="font-size:13px;font-family:var(--f-body);font-weight:800">${esc(l.lender)}</div></div></div>
-     <dl class="recs"><div><dt>Owner mailing address</dt><dd>${esc(l.mail||'—')}</dd></div><div><dt>Legal description</dt><dd>${esc(l.legal||'—')}</dd></div><div><dt>Appraisal account</dt><dd class="mono">${esc(l.parcel||'—')}</dd></div>${l.src==='clerk'?`<div><dt>Clerk document</dt><dd class="mono">${esc(l.ref||'—')}</dd></div>`:`<div><dt>Found on</dt><dd>${esc(l.srcName)}</dd></div>`}<div><dt>County</dt><dd>${esc(l.cty)} County, TX</dd></div></dl>
-     <div class="checks" style="margin-top:12px"><a class="b3 ghost sm" href="${gmaps(l)}" target="_blank" rel="noopener">${I.route}Google Maps ↗</a>${l.approx?'':`<a class="b3 ghost sm" href="${street(l)}" target="_blank" rel="noopener">${I.cam}Street View ↗</a>`}${l.src==='clerk'?`<a class="b3 ghost sm" href="https://www.cclerk.hctx.net/Applications/WebSearch/FRCL_R.aspx" target="_blank" rel="noopener">${I.todo}Clerk notice search ↗</a>`:`<a class="b3 ghost sm" href="${esc(l.url)}" target="_blank" rel="noopener">${I.todo}View the listing ↗</a>`}</div>
+     <dl class="recs"><div><dt>Owner mailing address</dt><dd>${esc(l.mail||'—')}</dd></div><div><dt>Legal description</dt><dd>${esc(l.legal||'—')}</dd></div><div><dt>Appraisal account</dt><dd class="mono">${esc(l.parcel||'—')}</dd></div>${l.src==='clerk'?`<div><dt>Clerk document</dt><dd class="mono">${esc(l.ref||'—')}</dd></div>`:`<div><dt>Found on</dt><dd>${esc(l.srcName)}</dd></div>`}<div><dt>County</dt><dd>${esc(l.cty)} County, ${l.st||'TX'}</dd></div></dl>
+     <div class="checks" style="margin-top:12px"><a class="b3 ghost sm" href="${gmaps(l)}" target="_blank" rel="noopener">${I.route}Google Maps ↗</a>${l.approx?'':`<a class="b3 ghost sm" href="${street(l)}" target="_blank" rel="noopener">${I.cam}Street View ↗</a>`}${l.src==='clerk'?`<a class="b3 ghost sm" href="https://www.cclerk.hctx.net/Applications/WebSearch/FRCL_R.aspx" target="_blank" rel="noopener">${I.todo}Clerk notice search ↗</a>`:`<a class="b3 ghost sm" href="${esc(l.url)}" target="_blank" rel="noopener">${I.todo}${/notice/i.test(l.srcName||'')?'View the notice':'View the listing'} ↗</a>`}</div>
      ${l.notes?`<p class="rnote${l.dnc?' dnc':''}"><b>Research notes:</b> ${esc(l.notes)}</p>`:''}
      ${l.approx?'<p class="hint" style="margin-top:8px">New street. The map pin is approximate.</p>':''}</div>
    <div class="d-sec"><h3>Owner phones</h3>
@@ -448,7 +449,7 @@ const member=id=>TEAM.find(t=>t.id===id)||TEAM[0];
 const whoOf=l=>S(l.id).who||(window.FL_TEAM?TEAM[0].id:(ALL.indexOf(l)%2?'mae':'mac'));
 const avatar=m=>`<span class="av" style="background:${m.col}" title="Assigned to ${m.name}">${m.name[0]}</span>`;
 const avatarOf=l=>avatar(member(whoOf(l)));
-const SEATS={harris:[7,10],fulton:[3,10]};
+const SEATS={harris:[7,10],ms:[1,10],fulton:[3,10]};
 const ownerFirst=id=>OWNERS[id].startsWith('Estate')?'the family':OWNERS[id].split(' ')[0];
 const LOOKUPS=[['TruePeopleSearch','https://www.truepeoplesearch.com/'],['FastPeopleSearch','https://www.fastpeoplesearch.com/'],['That\'s Them','https://thatsthem.com/']];
 const gmaps=l=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(l.addr+', '+l.city);
@@ -524,7 +525,7 @@ $('#sheet').addEventListener('click',e=>{
 $('#make-sheet').addEventListener('click',openSheet);
 
 /* ---------- Map + drive route (real street map: OpenStreetMap roads drawn on canvas with Leaflet) ---------- */
-const START={harris:{name:'Downtown Houston',ll:[29.7604,-95.3698]},fulton:{name:'Downtown Atlanta',ll:[33.749,-84.388]}};
+const START={harris:{name:'Downtown Houston',ll:[29.7604,-95.3698]},ms:{name:'Hernando, MS',ll:[34.824,-89.9937]},fulton:{name:'Downtown Atlanta',ll:[33.749,-84.388]}};
 const PLACES=[['Houston',29.795,-95.385,1],['Katy',29.7858,-95.8245],['Spring',30.0799,-95.4172],['Humble',29.9988,-95.2622],['Pasadena',29.6911,-95.2091],['Baytown',29.7355,-94.9774],['Cypress',29.9691,-95.6972],['Tomball',30.0972,-95.6161],['Pearland',29.5636,-95.286],['Sugar Land',29.6197,-95.6349],['Kingwood',30.0499,-95.1844],['League City',29.5075,-95.095],['Conroe',30.3119,-95.4561],['Rosenberg',29.5572,-95.8086],['Fulshear',29.6936,-95.8996],['Manvel',29.4627,-95.3577],['Santa Fe',29.378,-95.1058],['Missouri City',29.6186,-95.5377]];
 const MAPC={land:'#F4EEE9',water:'#B9E3E3',river:'#9FD3DA',minor:'#FFFFFF',major:'#FFFFFF',majorCase:'#E9DCD5',hwy:'#FBCBB5',hwyCase:'#F09A6C'};
 const PINC=l=>l.occ==='Absentee'?'#E07C40':l.occ==='Occupied'?'#0E697C':'#8E8580';
@@ -561,11 +562,11 @@ function drawBase(){
 function ensureMap(){
   if(lmap)return;
   if(!window.L){$('#map').innerHTML='<p class="hint" style="padding:24px">The map could not load. Check your connection and reopen this view.</p>';return}
-  lmap=L.map('map',{zoomControl:true,attributionControl:true,minZoom:8,maxZoom:17,zoomSnap:.25,preferCanvas:true,maxBounds:[[28.9,-96.6],[30.8,-94.3]]});
+  lmap=L.map('map',{zoomControl:true,attributionControl:true,minZoom:8,maxZoom:17,zoomSnap:.25,preferCanvas:true,maxBounds:window.FL_TILES?undefined:[[28.9,-96.6],[30.8,-94.3]]});
   lmap.attributionControl.setPrefix('').addAttribution('Roads and water © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors');
   lmap.setView([29.83,-95.4],9.5);
   const places=L.layerGroup().addTo(lmap);
-  PLACES.forEach(([n,a,b,big])=>L.marker([a,b],{interactive:false,keyboard:false,icon:L.divIcon({className:'place'+(big?' big':''),html:n.toUpperCase(),iconSize:null})}).addTo(places));
+  (window.FL_TILES?[]:PLACES).forEach(([n,a,b,big])=>L.marker([a,b],{interactive:false,keyboard:false,icon:L.divIcon({className:'place'+(big?' big':''),html:n.toUpperCase(),iconSize:null})}).addTo(places));
   pinLayer=L.layerGroup().addTo(lmap);routeLayer=L.layerGroup().addTo(lmap);
   if(window.FL_TILES){const T=window.FL_TILES;L.tileLayer(T.url,{attribution:T.attribution,subdomains:T.subdomains,maxZoom:19,detectRetina:true}).addTo(lmap)}else loadMapData();
 }
@@ -589,7 +590,7 @@ function renderMap(){
   }
   $('#map-legend').innerHTML=`<span><i style="background:#0E697C"></i>Owner lives there</span><span><i style="background:#E07C40"></i>Absentee owner</span><span><i style="background:#8E8580"></i>Not checked yet</span><span><i style="background:${MAPC.hwyCase}"></i>Highway</span>`;
   const mi=out.reduce((a,o)=>a+o.leg,0),mins=Math.round(mi/30*60+out.length*8);
-  const gdir=out.length?'https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+encodeURIComponent(START[county].name+', TX')+'&destination='+encodeURIComponent(out[Math.min(out.length,10)-1].l.addr+', '+out[Math.min(out.length,10)-1].l.city)+(out.length>1?'&waypoints='+encodeURIComponent(out.slice(0,Math.min(out.length,10)-1).map(o=>o.l.addr+', '+o.l.city).join('|')):''):'';
+  const gdir=out.length?'https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+START[county].ll.join(',')+'&destination='+encodeURIComponent(out[Math.min(out.length,10)-1].l.addr+', '+out[Math.min(out.length,10)-1].l.city)+(out.length>1?'&waypoints='+encodeURIComponent(out.slice(0,Math.min(out.length,10)-1).map(o=>o.l.addr+', '+o.l.city).join('|')):''):'';
   $('#route-sum').innerHTML=routeOn&&out.length?`<b style="font-family:var(--f-display);font-size:22px;color:var(--navy)">${out.length} stops · about ${mi.toFixed(0)} mi · ${Math.floor(mins/60)}h ${mins%60}m</b><br>Road miles are estimated. Includes about 8 minutes at each house.${moreStops>0?` Showing the 10 nearest of ${allStops.length} (Google Maps takes 10 stops). Pick one county above to plan another area.`:''}<br><a class="b3 sea sm" style="margin-top:10px" href="${gdir}" target="_blank" rel="noopener">${I.route}Open turn-by-turn in Google Maps ↗</a>${out.length>10?'<br><small>Google Maps takes the first 10 stops.</small>':''}`:`${chosen.length} ${vac?'absentee-owner ':''}home${chosen.length===1?'':'s'} on this week's list. Tap a pin to open the lead.`;
   $('#stops').innerHTML=routeOn?out.map((o,i)=>`<div class="stop" data-pin="${o.l.id}"><span class="n">${i+1}</span><div style="min-width:0"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(o.l.addr)}</b><small style="color:var(--muted)">${o.l.city.split(',')[0]} · ${occTxt(o.l)}</small></div><span class="mono" style="font-size:13px;color:var(--muted)">${o.leg.toFixed(1)} mi</span></div>`).join(''):'';
   $('#plan-route').innerHTML=routeOn?`${I.x}Clear route`:`${I.route}Plan my drive`;
