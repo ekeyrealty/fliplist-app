@@ -441,7 +441,7 @@ details.script ol b{color:var(--navy)}
   .stat .v{font-size:22px}
   .ring svg{display:none}
   .query{grid-template-columns:1fr 1fr}
-  .query .b3,.query .field:first-child{grid-column:1/-1}
+  .query .b3{grid-column:1/-1}
   .gallery{grid-template-columns:1fr}
   .tiles{grid-template-columns:1fr 1fr}
   .donut-wrap{grid-template-columns:1fr;justify-items:center}
@@ -449,6 +449,64 @@ details.script ol b{color:var(--navy)}
   .inputs{grid-template-columns:1fr}
 }
 @media (min-width:901px){.tabs{display:none}}
+.query{grid-template-columns:.8fr 1.4fr 1fr auto}
+.query .more-f,.query .cstatus{grid-column:1/-1}
+.more-f summary{cursor:pointer;font-weight:800;color:var(--deep);display:inline-flex;gap:6px;align-items:center;list-style:none;min-height:36px}
+.more-f summary::-webkit-details-marker{display:none}
+.more-f summary svg{width:16px;height:16px;transition:transform .2s}
+.more-f[open] summary svg{transform:rotate(180deg)}
+.mf-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:8px}
+.stackers{margin-top:10px}
+.cstatus{margin:0;font-size:13.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.cstatus a{color:var(--deep);font-weight:700}
+.st-chip{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:12px;padding:3px 9px;border-radius:999px;background:var(--sand);color:var(--navy)}
+.st-chip i{width:8px;height:8px;border-radius:50%;background:#B9AEA9}
+.st-live i{background:var(--sea)}.st-partial i{background:var(--coral)}.st-manual i{background:var(--deep)}.st-not_yet i{background:#B9AEA9}
+.badges{display:flex;flex-wrap:wrap;gap:5px}
+.bdg{display:inline-flex;align-items:center;font-size:11px;font-weight:800;letter-spacing:.02em;padding:3px 8px;border-radius:999px;background:var(--sand);color:var(--navy);white-space:nowrap}
+.bdg.auction{background:#FDEBE2;color:var(--coral-ink)}.bdg.pre{background:#E3EFF2;color:var(--deep)}
+.bdg.eq{background:var(--sea-soft);color:var(--sea-ink)}.bdg.under{background:#F8E1DE;color:var(--stop)}
+.bdg.abs{background:#FCEBDD;color:#9A4A16}.bdg.vac{background:#EDE6F3;color:#5B3F7A}.bdg.zombie{background:#2F3A4F;color:#fff}
+.sale-line{margin:6px 0 0;font-size:13px;color:var(--navy);font-weight:700;display:flex;gap:6px;align-items:flex-start}
+.sale-line svg{width:15px;height:15px;flex:none;margin-top:1px;color:var(--coral-ink)}
+.trio.sm{background:none;border:1px dashed var(--blush);padding:8px 12px}
+.trio.sm .v{font-size:13.5px}
+.asof{margin:0;font-size:11.5px;color:var(--muted)}
+.d-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--blush);border-radius:14px;overflow:hidden}
+.d-facts > div{padding:10px 12px;border-right:1px solid var(--blush);border-bottom:1px solid var(--blush);min-width:0}
+.d-facts > div:nth-child(3n){border-right:0}
+.d-facts .k{font-size:10.5px}
+.d-facts .v{font-family:var(--f-body);font-size:14px;font-weight:700;overflow-wrap:anywhere}
+.d-facts .v.blank{color:var(--muted);font-weight:500;font-size:13px}
+.d-sub{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+.honest{background:var(--sand);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.5;margin:8px 0 0}
+.honest b{color:var(--navy)}
+.contact-none{display:grid;gap:8px;background:#FFF7F0;border:1px solid var(--peach);border-radius:14px;padding:12px}
+.savebar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;background:var(--surface);border:1px solid var(--blush);border-radius:16px;padding:12px;margin:-4px 0 14px;box-shadow:var(--shadow)}
+.savebar .field{flex:1 1 240px}
+.lists-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-top:22px}
+.list-card{background:var(--surface);border:1px solid var(--blush);border-radius:18px;padding:16px;display:grid;gap:8px;box-shadow:var(--shadow);min-width:0}
+.list-card h3{font-size:18px;margin:0;overflow-wrap:anywhere}
+.list-card .cnt{font-family:var(--f-display);font-size:30px;font-weight:800;color:var(--navy)}
+.list-card .row{display:flex;gap:8px;flex-wrap:wrap}
+.maptools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.maptools .b3[aria-pressed="true"]{background:var(--deep);color:#fff}
+.maptools select{min-height:38px;border:1px solid var(--blush);border-radius:10px;padding:0 10px;background:var(--sand)}
+.areabox{background:var(--sand);border-radius:14px;padding:12px;margin-top:12px;display:grid;gap:8px}
+.heat-key{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.heat-key .ramp{display:flex;border-radius:6px;overflow:hidden}
+.heat-key .ramp i{width:26px;height:12px}
+.court-ic{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:#1F2D44;color:#fff;box-shadow:0 2px 6px rgba(31,45,68,.35)}
+.court-ic svg{width:15px;height:15px}
+.pin-lab{position:absolute;left:50%;top:-2px;transform:translate(-50%,0);background:#fff;color:#1F2D44;font:800 10.5px/1 Outfit,system-ui,sans-serif;padding:3px 5px;border-radius:6px;box-shadow:0 1px 4px rgba(31,45,68,.25);white-space:nowrap}
+.cl-ic{display:grid;place-items:center;border-radius:50%;background:rgba(14,105,124,.9);color:#fff;font:800 13px Outfit,system-ui,sans-serif;border:3px solid #fff;box-shadow:0 3px 10px rgba(14,105,124,.35)}
+.drawing #map{cursor:crosshair}
+.alert-item{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;padding:12px;border-radius:14px;background:var(--sand);cursor:pointer}
+.alert-item .ai{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff}
+.alert-item .ai svg{width:18px;height:18px}
+.alert-item small{display:block;color:var(--muted)}
+@media (max-width:900px){.query{grid-template-columns:1fr 1fr}.query .field:first-child{grid-column:auto}.mf-grid{grid-template-columns:1fr 1fr}.d-facts{grid-template-columns:1fr 1fr}.d-facts > div:nth-child(3n){border-right:1px solid var(--blush)}.d-facts > div:nth-child(2n){border-right:0}}
+
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}
 .leaflet-image-layer,.leaflet-layer,.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-pane,.leaflet-pane>canvas,.leaflet-pane>svg,.leaflet-tile,.leaflet-tile-container,.leaflet-zoom-box{position:absolute;left:0;top:0}.leaflet-container{overflow:hidden}.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-tile{-webkit-user-select:none;-moz-user-select:none;user-select:none;-webkit-user-drag:none}.leaflet-tile::selection{background:0 0}.leaflet-safari .leaflet-tile{image-rendering:-webkit-optimize-contrast}.leaflet-safari .leaflet-tile-container{width:1600px;height:1600px;-webkit-transform-origin:0 0}.leaflet-marker-icon,.leaflet-marker-shadow{display:block}.leaflet-container .leaflet-overlay-pane svg{max-width:none!important;max-height:none!important}.leaflet-container .leaflet-marker-pane img,.leaflet-container .leaflet-shadow-pane img,.leaflet-container .leaflet-tile,.leaflet-container .leaflet-tile-pane img,.leaflet-container img.leaflet-image-layer{max-width:none!important;max-height:none!important;width:auto;padding:0}.leaflet-container img.leaflet-tile{mix-blend-mode:plus-lighter}.leaflet-container.leaflet-touch-zoom{-ms-touch-action:pan-x pan-y;touch-action:pan-x pan-y}.leaflet-container.leaflet-touch-drag{-ms-touch-action:pinch-zoom;touch-action:none;touch-action:pinch-zoom}.leaflet-container.leaflet-touch-drag.leaflet-touch-zoom{-ms-touch-action:none;touch-action:none}.leaflet-container{-webkit-tap-highlight-color:transparent}.leaflet-container a{-webkit-tap-highlight-color:rgba(51,181,229,.4)}.leaflet-tile{filter:inherit;visibility:hidden}.leaflet-tile-loaded{visibility:inherit}.leaflet-zoom-box{width:0;height:0;-moz-box-sizing:border-box;box-sizing:border-box;z-index:800}.leaflet-overlay-pane svg{-moz-user-select:none}.leaflet-pane{z-index:400}.leaflet-tile-pane{z-index:200}.leaflet-overlay-pane{z-index:400}.leaflet-shadow-pane{z-index:500}.leaflet-marker-pane{z-index:600}.leaflet-tooltip-pane{z-index:650}.leaflet-popup-pane{z-index:700}.leaflet-map-pane canvas{z-index:100}.leaflet-map-pane svg{z-index:200}.leaflet-vml-shape{width:1px;height:1px}.lvml{behavior:none;display:inline-block;position:absolute}.leaflet-control{position:relative;z-index:800;pointer-events:visiblePainted;pointer-events:auto}.leaflet-bottom,.leaflet-top{position:absolute;z-index:1000;pointer-events:none}.leaflet-top{top:0}.leaflet-right{right:0}.leaflet-bottom{bottom:0}.leaflet-left{left:0}.leaflet-control{float:left;clear:both}.leaflet-right .leaflet-control{float:right}.leaflet-top .leaflet-control{margin-top:10px}.leaflet-bottom .leaflet-control{margin-bottom:10px}.leaflet-left .leaflet-control{margin-left:10px}.leaflet-right .leaflet-control{margin-right:10px}.leaflet-fade-anim .leaflet-popup{opacity:0;-webkit-transition:opacity .2s linear;-moz-transition:opacity .2s linear;transition:opacity .2s linear}.leaflet-fade-anim .leaflet-map-pane .leaflet-popup{opacity:1}.leaflet-zoom-animated{-webkit-transform-origin:0 0;-ms-transform-origin:0 0;transform-origin:0 0}svg.leaflet-zoom-animated{will-change:transform}.leaflet-zoom-anim .leaflet-zoom-animated{-webkit-transition:-webkit-transform .25s cubic-bezier(0,0,.25,1);-moz-transition:-moz-transform .25s cubic-bezier(0,0,.25,1);transition:transform .25s cubic-bezier(0,0,.25,1)}.leaflet-pan-anim .leaflet-tile,.leaflet-zoom-anim .leaflet-tile{-webkit-transition:none;-moz-transition:none;transition:none}.leaflet-zoom-anim .leaflet-zoom-hide{visibility:hidden}.leaflet-interactive{cursor:pointer}.leaflet-grab{cursor:-webkit-grab;cursor:-moz-grab;cursor:grab}.leaflet-crosshair,.leaflet-crosshair .leaflet-interactive{cursor:crosshair}.leaflet-control,.leaflet-popup-pane{cursor:auto}.leaflet-dragging .leaflet-grab,.leaflet-dragging .leaflet-grab .leaflet-interactive,.leaflet-dragging .leaflet-marker-draggable{cursor:move;cursor:-webkit-grabbing;cursor:-moz-grabbing;cursor:grabbing}.leaflet-image-layer,.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-pane>svg path,.leaflet-tile-container{pointer-events:none}.leaflet-image-layer.leaflet-interactive,.leaflet-marker-icon.leaflet-interactive,.leaflet-pane>svg path.leaflet-interactive,svg.leaflet-image-layer.leaflet-interactive path{pointer-events:visiblePainted;pointer-events:auto}.leaflet-container{background:#ddd;outline-offset:1px}.leaflet-container a{color:#0078a8}.leaflet-zoom-box{border:2px dotted #38f;background:rgba(255,255,255,.5)}.leaflet-container{font-family:"Helvetica Neue",Arial,Helvetica,sans-serif;font-size:12px;font-size:.75rem;line-height:1.5}.leaflet-bar{box-shadow:0 1px 5px rgba(0,0,0,.65);border-radius:4px}.leaflet-bar a{background-color:#fff;border-bottom:1px solid #ccc;width:26px;height:26px;line-height:26px;display:block;text-align:center;text-decoration:none;color:#000}.leaflet-bar a,.leaflet-control-layers-toggle{background-position:50% 50%;background-repeat:no-repeat;display:block}.leaflet-bar a:focus,.leaflet-bar a:hover{background-color:#f4f4f4}.leaflet-bar a:first-child{border-top-left-radius:4px;border-top-right-radius:4px}.leaflet-bar a:last-child{border-bottom-left-radius:4px;border-bottom-right-radius:4px;border-bottom:none}.leaflet-bar a.leaflet-disabled{cursor:default;background-color:#f4f4f4;color:#bbb}.leaflet-touch .leaflet-bar a{width:30px;height:30px;line-height:30px}.leaflet-touch .leaflet-bar a:first-child{border-top-left-radius:2px;border-top-right-radius:2px}.leaflet-touch .leaflet-bar a:last-child{border-bottom-left-radius:2px;border-bottom-right-radius:2px}.leaflet-control-zoom-in,.leaflet-control-zoom-out{font:bold 18px 'Lucida Console',Monaco,monospace;text-indent:1px}.leaflet-touch .leaflet-control-zoom-in,.leaflet-touch .leaflet-control-zoom-out{font-size:22px}.leaflet-control-layers{box-shadow:0 1px 5px rgba(0,0,0,.4);background:#fff;border-radius:5px}.leaflet-control-layers-toggle{background-image:none;width:36px;height:36px}.leaflet-retina .leaflet-control-layers-toggle{background-image:none;background-size:26px 26px}.leaflet-touch .leaflet-control-layers-toggle{width:44px;height:44px}.leaflet-control-layers .leaflet-control-layers-list,.leaflet-control-layers-expanded .leaflet-control-layers-toggle{display:none}.leaflet-control-layers-expanded .leaflet-control-layers-list{display:block;position:relative}.leaflet-control-layers-expanded{padding:6px 10px 6px 6px;color:#333;background:#fff}.leaflet-control-layers-scrollbar{overflow-y:scroll;overflow-x:hidden;padding-right:5px}.leaflet-control-layers-selector{margin-top:2px;position:relative;top:1px}.leaflet-control-layers label{display:block;font-size:13px;font-size:1.08333em}.leaflet-control-layers-separator{height:0;border-top:1px solid #ddd;margin:5px -10px 5px -6px}.leaflet-default-icon-path{background-image:none}.leaflet-container .leaflet-control-attribution{background:#fff;background:rgba(255,255,255,.8);margin:0}.leaflet-control-attribution,.leaflet-control-scale-line{padding:0 5px;color:#333;line-height:1.4}.leaflet-control-attribution a{text-decoration:none}.leaflet-control-attribution a:focus,.leaflet-control-attribution a:hover{text-decoration:underline}.leaflet-attribution-flag{display:inline!important;vertical-align:baseline!important;width:1em;height:.6669em}.leaflet-left .leaflet-control-scale{margin-left:5px}.leaflet-bottom .leaflet-control-scale{margin-bottom:5px}.leaflet-control-scale-line{border:2px solid #777;border-top:none;line-height:1.1;padding:2px 5px 1px;white-space:nowrap;-moz-box-sizing:border-box;box-sizing:border-box;background:rgba(255,255,255,.8);text-shadow:1px 1px #fff}.leaflet-control-scale-line:not(:first-child){border-top:2px solid #777;border-bottom:none;margin-top:-2px}.leaflet-control-scale-line:not(:first-child):not(:last-child){border-bottom:2px solid #777}.leaflet-touch .leaflet-bar,.leaflet-touch .leaflet-control-attribution,.leaflet-touch .leaflet-control-layers{box-shadow:none}.leaflet-touch .leaflet-bar,.leaflet-touch .leaflet-control-layers{border:2px solid rgba(0,0,0,.2);background-clip:padding-box}.leaflet-popup{position:absolute;text-align:center;margin-bottom:20px}.leaflet-popup-content-wrapper{padding:1px;text-align:left;border-radius:12px}.leaflet-popup-content{margin:13px 24px 13px 20px;line-height:1.3;font-size:13px;font-size:1.08333em;min-height:1px}.leaflet-popup-content p{margin:17px 0;margin:1.3em 0}.leaflet-popup-tip-container{width:40px;height:20px;position:absolute;left:50%;margin-top:-1px;margin-left:-20px;overflow:hidden;pointer-events:none}.leaflet-popup-tip{width:17px;height:17px;padding:1px;margin:-10px auto 0;pointer-events:auto;-webkit-transform:rotate(45deg);-moz-transform:rotate(45deg);-ms-transform:rotate(45deg);transform:rotate(45deg)}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#fff;color:#333;box-shadow:0 3px 14px rgba(0,0,0,.4)}.leaflet-container a.leaflet-popup-close-button{position:absolute;top:0;right:0;border:none;text-align:center;width:24px;height:24px;font:16px/24px Tahoma,Verdana,sans-serif;color:#757575;text-decoration:none;background:0 0}.leaflet-container a.leaflet-popup-close-button:focus,.leaflet-container a.leaflet-popup-close-button:hover{color:#585858}.leaflet-popup-scrolled{overflow:auto}.leaflet-oldie .leaflet-popup-content-wrapper{-ms-zoom:1}.leaflet-oldie .leaflet-popup-tip{width:24px;margin:0 auto}.leaflet-oldie .leaflet-control-layers,.leaflet-oldie .leaflet-control-zoom,.leaflet-oldie .leaflet-popup-content-wrapper,.leaflet-oldie .leaflet-popup-tip{border:1px solid #999}.leaflet-div-icon{background:#fff;border:1px solid #666}.leaflet-tooltip{position:absolute;padding:6px;background-color:#fff;border:1px solid #fff;border-radius:3px;color:#222;white-space:nowrap;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.4)}.leaflet-tooltip.leaflet-interactive{cursor:pointer;pointer-events:auto}.leaflet-tooltip-bottom:before,.leaflet-tooltip-left:before,.leaflet-tooltip-right:before,.leaflet-tooltip-top:before{position:absolute;pointer-events:none;border:6px solid transparent;background:0 0;content:""}.leaflet-tooltip-bottom{margin-top:6px}.leaflet-tooltip-top{margin-top:-6px}.leaflet-tooltip-bottom:before,.leaflet-tooltip-top:before{left:50%;margin-left:-6px}.leaflet-tooltip-top:before{bottom:0;margin-bottom:-12px;border-top-color:#fff}.leaflet-tooltip-bottom:before{top:0;margin-top:-12px;margin-left:-6px;border-bottom-color:#fff}.leaflet-tooltip-left{margin-left:-6px}.leaflet-tooltip-right{margin-left:6px}.leaflet-tooltip-left:before,.leaflet-tooltip-right:before{top:50%;margin-top:-6px}.leaflet-tooltip-left:before{right:0;margin-right:-12px;border-left-color:#fff}.leaflet-tooltip-right:before{left:0;margin-left:-12px;border-right-color:#fff}@media print{.leaflet-control{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 
@@ -512,7 +570,7 @@ dl.recs dd{margin:2px 0 0;font-size:14px;overflow-wrap:anywhere}
         <header class="shore">
           <div class="shore-grid">
             <div>
-              <p class="eyebrow" id="h-county">Houston metro, TX</p>
+              <p class="eyebrow" id="h-county">Mississippi</p>
               <h1 id="h-title"></h1>
               <p class="sub" id="h-sub"></p>
               <div class="syncrow" id="syncrow"></div>
@@ -523,15 +581,22 @@ dl.recs dd{margin:2px 0 0;font-size:14px;overflow-wrap:anywhere}
         </header>
 
         <form class="query" id="query" aria-label="Build your list">
-          <div class="field"><label for="q-county">County</label>
-            <select id="q-county"><option value="harris">Houston metro, all counties</option><option value="harris:Harris">Harris County, TX</option><option value="harris:Fort Bend">Fort Bend County, TX</option><option value="harris:Montgomery">Montgomery County, TX</option><option value="harris:Brazoria">Brazoria County, TX</option><option value="harris:Chambers">Chambers County, TX</option><option value="harris:Galveston">Galveston County, TX</option><option value="fulton" disabled>Fulton County, GA (coming soon)</option></select></div>
-          <div class="field"><label for="q-filed">Filed in the</label>
-            <select id="q-filed"><option value="9999">Any time</option><option value="30">Last 30 days</option><option value="60">Last 60 days</option></select></div>
-          <div class="field"><label for="q-days">Sale at least</label>
-            <select id="q-days"><option value="14">14 days away</option><option value="20">20 days away</option><option value="0">Show all</option></select></div>
-          <div class="field"><label for="q-spread">Below area value by</label>
-            <select id="q-spread"><option value="1" selected>Any amount below</option><option value="50000">$50K or more</option><option value="100000">$100K or more</option><option value="150000">$150K or more</option><option value="0">Show all, even above area</option></select></div>
+          <div class="field"><label for="q-state">State</label><select id="q-state"></select></div>
+          <div class="field"><label for="q-county">County</label><select id="q-county"></select></div>
+          <div class="field"><label for="q-place">City or ZIP</label><select id="q-place"></select></div>
           <button class="b3" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Build my list</button>
+          <p class="cstatus" id="cstatus" aria-live="polite"></p>
+          <details class="more-f" id="more-f"><summary>More filters <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+            <div class="mf-grid">
+              <div class="field"><label for="q-stage">Stage</label><select id="q-stage"><option value="">Pre-Foreclosure and Auction</option><option value="pre">Pre-Foreclosure only</option><option value="auction">Auction only</option></select></div>
+              <div class="field"><label for="q-filed">Filed (NOD, lis pendens, notice)</label><select id="q-filed"><option value="9999">Any time</option><option value="30">Last 30 days</option><option value="60">Last 60 days</option><option value="90">Last 90 days</option><option value="180">Last 180 days</option></select></div>
+              <div class="field"><label for="q-days">Sale at least</label><select id="q-days"><option value="14">14 days away</option><option value="20">20 days away</option><option value="7">7 days away</option><option value="0">Any sale date</option></select></div>
+              <div class="field"><label for="q-from">Sale date from</label><input type="date" id="q-from"></div>
+              <div class="field"><label for="q-to">Sale date to</label><input type="date" id="q-to"></div>
+              <div class="field"><label for="q-spread">Below area value by</label><select id="q-spread"><option value="1" selected>Any amount below</option><option value="50000">$50K or more</option><option value="100000">$100K or more</option><option value="150000">$150K or more</option><option value="0">Show all, even above area</option></select></div>
+            </div>
+            <div class="checks stackers" role="group" aria-label="List stacking"><label><input type="checkbox" id="q-equity"> High Equity</label><label><input type="checkbox" id="q-absentee"> Absentee Owner</label><label><input type="checkbox" id="q-vacant"> Vacant</label></div>
+          </details>
         </form>
 
         <div class="loading" id="loading" hidden></div>
@@ -540,13 +605,16 @@ dl.recs dd{margin:2px 0 0;font-size:14px;overflow-wrap:anywhere}
           <div class="list-head"><h2 id="view-title">All leads</h2>
             <div class="tools">
               <label class="search" for="q-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q-search" type="search" placeholder="Search an address or city" aria-label="Search leads by address or city"></label>
-              <label class="sort" for="sort"><span class="k" style="margin-right:6px">Sort</span><select id="sort"><option value="score">Deal score</option><option value="spread">Furthest below area</option><option value="days">Soonest sale</option><option value="bid">Lowest opening bid</option></select></label>
+              <label class="sort" for="sort"><span class="k" style="margin-right:6px">Sort</span><select id="sort"><option value="score">Deal score</option><option value="spread">Furthest below area</option><option value="days">Soonest sale</option><option value="filed">Newest filing</option><option value="bid">Lowest opening bid</option></select></label>
+              <button class="b3 ghost sm" type="button" id="save-list">Save list</button>
+              <button class="b3 ghost sm" type="button" id="export-csv">Export CSV</button>
               <div class="seg" role="group" aria-label="Layout">
                 <button id="lay-grid" aria-pressed="true" aria-label="Photo cards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></button>
                 <button id="lay-list" aria-pressed="false" aria-label="Compact list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
               </div>
             </div>
           </div>
+          <form class="savebar" id="savebar" hidden><div class="field"><label for="sl-name">Name this list</label><input id="sl-name" maxlength="120" required></div><p class="hint" id="sl-count" style="margin:0 0 12px"></p><button class="b3 sea" type="submit">Save</button><button class="b3 ghost" type="button" id="sl-cancel">Cancel</button></form>
           <div id="leads"></div>
         </div>
       </section>
@@ -571,7 +639,8 @@ dl.recs dd{margin:2px 0 0;font-size:14px;overflow-wrap:anywhere}
               <h3><span class="dot" style="background:var(--c1)"></span>Buying</h3>
               <div class="inputs">
                 <div class="field money"><label for="c-purchase">Purchase price</label><input id="c-purchase" inputmode="numeric"></div>
-                <div class="field money"><label for="c-arv">Sale price (ARV)</label><input id="c-arv" inputmode="numeric"></div>
+                <div class="field money"><label for="c-arv">After Repair Value (ARV)</label><input id="c-arv" inputmode="numeric" aria-describedby="arv-hint"></div>
+                <p class="hint" id="arv-hint" style="grid-column:1/-1;margin:0">ARV and purchase price start from the area value as placeholders. Replace them with your own comps and offer.</p>
                 <div class="field pct"><label for="c-bcp">Buying closing costs</label><input id="c-bcp" inputmode="decimal"></div>
                 <div class="field money"><label for="c-loan">Loan amount</label><input id="c-loan" inputmode="numeric"></div>
               </div>
@@ -584,7 +653,7 @@ dl.recs dd{margin:2px 0 0;font-size:14px;overflow-wrap:anywhere}
                 <table class="rehab" id="rehab">
                   <thead><tr><th scope="col">Item</th><th scope="col">Estimate</th><th scope="col">Actual</th><th scope="col">Diff</th></tr></thead>
                   <tbody></tbody>
-                  <tfoot><tr><td>Total</td><td id="t-est"></td><td id="t-act"></td><td id="t-var" class="var"></td></tr></tfoot>
+                  <tfoot><tr><td>Line items</td><td id="t-est"></td><td id="t-act"></td><td id="t-var" class="var"></td></tr><tr><td><label for="c-cont">Contingency</label> <select id="c-cont" style="min-height:32px;border:1px solid var(--blush);border-radius:8px;background:var(--sand)"><option value="10">10%</option><option value="15">15%</option><option value="20">20%</option></select></td><td id="t-cont"></td><td></td><td></td></tr><tr><td>Repairs total</td><td id="t-rep"></td><td></td><td></td></tr></tfoot>
                 </table>
               </div>
             </div>
@@ -655,10 +724,10 @@ dl.recs dd{margin:2px 0 0;font-size:14px;overflow-wrap:anywhere}
       </section>
       <!-- MAP -->
       <section id="map-view" hidden>
-        <header class="shore"><div class="shore-grid"><div><p class="eyebrow">Drive for dollars</p><h1>See every lead on the <b>map</b>.</h1><p class="sub">Absentee owners are often the most motivated sellers. Plan one drive that passes all of them.</p></div></div><canvas class="waves" aria-hidden="true"></canvas></header>
+        <header class="shore"><div class="shore-grid"><div><p class="eyebrow">Map areas</p><h1>Search by <b>map</b>.</h1><p class="sub">Click a county to search it, or draw an area. Only leads inside the shape count. Then save it as a list, export it, or plan a drive.</p></div></div><canvas class="waves" aria-hidden="true"></canvas></header>
         <div class="view-grid">
-          <div class="mapbox"><div id="map" role="region" aria-label="Street map of this week's leads"></div><div class="legend" id="map-legend"></div></div>
-          <div class="panel"><h3>Your drive route</h3><p class="hint">Starts downtown and visits the closest house next, every time.</p>
+          <div class="mapbox"><div class="maptools" role="toolbar" aria-label="Map tools"><button class="b3 ghost sm" type="button" data-draw="free" aria-pressed="false">Free draw</button><button class="b3 ghost sm" type="button" data-draw="rect" aria-pressed="false">Rectangle</button><button class="b3 ghost sm" type="button" data-draw="circle" aria-pressed="false">Circle</button><button class="b3 ghost sm" type="button" id="clear-area" hidden>Remove boundary</button><label class="k" for="heat">Shade counties by</label><select id="heat"><option value="">Nothing</option><option value="count">Number of leads</option><option value="val">Median est. value</option><option value="nbhd">Median area value</option><option value="days">Average days to sale</option><option value="eq">Median equity %</option></select></div><div id="map" role="region" aria-label="Map of leads and counties"></div><div class="legend" id="map-legend"></div></div>
+          <div class="panel"><div id="area-box"></div><h3 style="margin-top:14px">Your drive route</h3><p class="hint">Starts at the county courthouse and visits the closest house next, every time.</p>
             <label class="switch" style="margin-top:8px"><input type="checkbox" id="vac-only"> Absentee owners only</label>
             <button class="b3 coral" id="plan-route" style="width:100%;margin-top:8px"></button>
             <p class="hint" id="route-sum" style="margin-top:12px"></p><div class="stops" id="stops"></div></div>
@@ -692,28 +761,22 @@ dl.recs dd{margin:2px 0 0;font-size:14px;overflow-wrap:anywhere}
         <div class="panel" style="margin-top:20px"><h3>Calls this week</h3><div id="board" style="margin-top:10px"></div></div>
       </section>
 
+      <!-- SAVED LISTS -->
+      <section id="lists-view" hidden>
+        <header class="shore"><div class="shore-grid"><div><p class="eyebrow">Saved lists</p><h1>Your <b>lists</b>, ready to work.</h1><p class="sub">Save any filtered set or map area from the Leads page. Counts update as new filings arrive, and Alerts tell you what changed.</p></div></div><canvas class="waves" aria-hidden="true"></canvas></header>
+        <div class="lists-grid" id="lists"></div>
+      </section>
+
       <!-- ALERTS -->
       <section id="alerts-view" hidden>
         <header class="shore"><div class="shore-grid"><div><p class="eyebrow">New-lead alerts</p><h1>Be the <b>first</b> to call.</h1><p class="sub">Set your buy box once. When a matching lead is filed, you get a text right away, before the weekly list.</p></div></div><canvas class="waves" aria-hidden="true"></canvas></header>
-        <div class="view-grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)">
-          <form class="panel" id="alert-form">
-            <h3>Your buy box</h3>
-            <div class="field" style="margin-top:14px"><span style="font-size:13px;font-weight:800;color:var(--muted)">Counties</span><div class="checks"><label><input type="checkbox" id="al-harris"> Harris, TX</label><label><input type="checkbox" id="al-fulton"> Fulton, GA</label></div></div>
-            <div class="form-grid">
-              <div class="field money"><label for="al-bid">Max opening bid</label><input id="al-bid" inputmode="numeric"></div>
-              <div class="field"><label for="al-spread">Spread at least</label><select id="al-spread"><option value="0">Any</option><option value="50000">$50K</option><option value="100000">$100K</option></select></div>
-              <div class="field"><label for="al-days">Sale at least</label><select id="al-days"><option value="14">14 days away</option><option value="20">20 days away</option><option value="0">Any</option></select></div>
-              <div class="field"><label for="al-phone">Text alerts to</label><input id="al-phone" inputmode="tel" placeholder="(713) 555-0100"></div>
-            </div>
-            <label class="switch" style="margin-top:8px"><input type="checkbox" id="al-vac"> Absentee owners only</label>
-            <div style="border-top:1px solid var(--blush);margin-top:10px;padding-top:6px">
-              <label class="switch"><input type="checkbox" id="al-sms"> Text message</label>
-              <label class="switch"><input type="checkbox" id="al-push"> Phone notification</label>
-              <label class="switch"><input type="checkbox" id="al-email"> Email</label>
-            </div>
-            <button class="b3" type="submit" style="width:100%;margin-top:12px">Save my alerts</button>
-          </form>
-          <div class="panel"><h3>Alert history</h3><p class="hint" id="feed-sum"></p><div class="feed" id="feed"></div></div>
+        <div class="view-grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)">
+          <div class="panel"><h3>What you're alerted about</h3>
+            <p class="hint" style="margin-top:8px">Alerts watch your saved lists, like a lead automator:</p>
+            <ul class="hint" style="margin:8px 0 0 18px;display:grid;gap:6px"><li><b>New filing</b> that matches a saved list's county and filters.</li><li><b>Sale within 7 days</b> for a lead on a saved list.</li><li><b>Lead cured, sold or removed</b>: it was on a saved list and is no longer listed for sale.</li></ul>
+            <p class="hint" style="margin-top:10px">Alerts show here in the app. Save a list from the Leads page to start.</p>
+            <button class="b3 ghost" type="button" id="al-seen" style="margin-top:12px;width:100%">Mark all as seen</button></div>
+          <div class="panel"><h3>Alerts</h3><p class="hint" id="feed-sum"></p><div class="feed" id="feed"></div></div>
         </div>
       </section>
     </div>
@@ -737,6 +800,7 @@ dl.recs dd{margin:2px 0 0;font-size:14px;overflow-wrap:anywhere}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
 <div id="fl-gate"><div class="fl-card"><p class="fl-msg">Loading…</p></div></div>
 <script src="boot.js"></script>
 </body>
