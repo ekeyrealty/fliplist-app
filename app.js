@@ -154,7 +154,18 @@ function matches(l,f,st){const age=l.hasFiled===false||!l.filed?null:Math.round(
     &&(f.spread===0||(f.spread===1?(gp==null||gp>0):(gp!=null&&gp>=f.spread)))}
 function filtered(){return LEADS[county].filter(l=>matches(l,filters,county)&&inArea(l))}
 const inView=l=>view==='all'||(view==='todo'&&!S(l.id).called)||(view==='hot'&&isHot(l))||(view==='meeting'&&S(l.id).outcome==='meeting');
-const cover=l=>{const p=photos[l.id];return p&&p.length?p[0]:null};
+/* Shared team photos — MLS listing photos (Eric's flexmls), hosted by the MLS photo service so the same photo shows on every PC. A photo added on this device still wins for that lead. */
+const SHARED_PHOTOS={
+ '3132 Woodside Dr':'https://cdn.resize.sparkplatform.com/mu/1024x768/true/20210917114140741417000000-o.jpg',
+ '3342 Longwood Dr':'https://cdn.resize.sparkplatform.com/mu/1024x768/true/20230327203527451310000000-o.jpg',
+ '648 N Utica St':'https://cdn.resize.sparkplatform.com/mu/1024x768/true/20210917040931319866000000-o.jpg',
+ '415 W Hill Dr':'https://cdn.resize.sparkplatform.com/mu/1024x768/true/20210917105459106058000000-o.jpg',
+ '5941 Lake Trace Cir':'https://cdn.resize.sparkplatform.com/mu/1024x768/true/20210917110325815243000000-o.jpg',
+ '3815 Meadow Ln':'https://cdn.resize.sparkplatform.com/mu/1024x768/true/20210930095719479208000000-o.jpg',
+ '1292 Wooddell Dr':'https://cdn.resize.sparkplatform.com/mu/1024x768/true/20210916214247714800000000-o.jpg'};
+const sharedPhoto=l=>l.photo||SHARED_PHOTOS[l.addr]||null;
+const allPhotos=l=>{const p=photos[l.id]||[],s=sharedPhoto(l);return s?[...p,s]:p};
+const cover=l=>{const p=allPhotos(l);return p.length?p[0]:null};
 
 function renderNav(all){
   all=all||filtered();
@@ -191,7 +202,7 @@ const kOr=v=>v==null?'—':k(v);
 const venueLine=l=>{const v=venueOf(l);return `<p class="sale-line">${I.gavel}<span>${l.sale?`Sale ${longDate(l.sale)}${l.time?', '+esc(l.time):''} · ${v?esc(v):'Venue stated in the notice'}`:'No sale scheduled yet'+(v?' · '+esc(v):'')}</span></p>`};
 const asofLine=l=>`<p class="asof">Data as of ${asOf(l)||'—'} · ${esc(l.srcName||'County record')}</p>`;
 function card(l,i){
-  const st=S(l.id),n=daysTo(l.sale),gp=gapOf(l),sc=score(l),R=20,C=2*Math.PI*R,np=(photos[l.id]||[]).length,eq=eqOf(l),lt=ltvOf(l),ep=eqPct(l);
+  const st=S(l.id),n=daysTo(l.sale),gp=gapOf(l),sc=score(l),R=20,C=2*Math.PI*R,np=allPhotos(l).length,eq=eqOf(l),lt=ltvOf(l),ep=eqPct(l);
   return `<article class="card${st.called?' called':''}" style="--i:${i}" data-id="${l.id}" tabindex="0" aria-label="${esc(l.addr)}, ${STAGES[stageOf(l)][0]}, sale in ${n} days, deal score ${sc}">
    <div class="ph">${media(cover(l),l.id)}
      <span class="tl pill ${daysCls(n)}">${I.clock}${n==null?'No sale date yet':n+' days left · '+short(l.sale)}</span>
@@ -370,7 +381,7 @@ $('#lists').addEventListener('click',async e=>{const b=e.target.closest('button'
 let current=null,gi=0,lastId=null;
 function openLead(id){current=byId(id);if(!current)return;lastId=id;gi=0;paintDrawer();$('#drawer').classList.add('open');$('#drawer').setAttribute('aria-hidden','false');$('#scrim').classList.add('open');document.body.style.overflow='hidden';setTimeout(()=>{const x=$('#d-close');x&&x.focus()},60)}
 function paintDrawer(){
-  const l=current,id=l.id,st=S(id),n=daysTo(l.sale),ph=photos[id]||[],sc=score(l);
+  const l=current,id=l.id,st=S(id),n=daysTo(l.sale),ph=allPhotos(l),sharedIdx=sharedPhoto(l)?(photos[id]||[]).length:-1,sc=score(l);
   const todayPos=l.sale?Math.max(0,Math.min(100,(TODAY-d(l.filed))/Math.max(1,d(l.sale)-d(l.filed))*100)):0;
   const endCol={go:'var(--sea)',warn:'var(--coral)',stop:'var(--stop)'}[daysCls(n)];
   const shots=ph.length?ph:[null];gi=Math.min(gi,shots.length-1);
@@ -381,8 +392,8 @@ function paintDrawer(){
      <button class="b3 ghost icon x" id="d-close" aria-label="Close lead">${I.x}</button>
      <div class="cap"><h2 id="d-title">${esc(l.addr)}</h2><p>${esc(l.city)} · ${STAGES[stageOf(l)][0]} · Deal score ${sc} · Data as of ${asOf(l)||'—'}</p></div>
    </div>
-   <div class="thumbs">${ph.map((p,i)=>`<button data-gi="${i}" aria-current="${i===gi}" aria-label="Photo ${i+1}">${media(p)}<span class="del" data-del="${i}" role="button" aria-label="Remove photo ${i+1}">×</span></button>`).join('')}<button class="add" data-upload="${id}" aria-label="Add photos">${I.cam}Add</button></div>
-   <div class="drop" id="drop">${I.up}<span>Drop property photos here, or tap <b>Add</b>. Photos stay on this device in this preview.</span></div>
+   <div class="thumbs">${ph.map((p,i)=>`<button data-gi="${i}" aria-current="${i===gi}" aria-label="Photo ${i+1}">${media(p)}${i===sharedIdx?'':`<span class="del" data-del="${i}" role="button" aria-label="Remove photo ${i+1}">×</span>`}</button>`).join('')}<button class="add" data-upload="${id}" aria-label="Add photos">${I.cam}Add</button></div>
+   <div class="drop" id="drop">${I.up}<span>${sharedIdx>=0?'MLS photo above is shared with the team. Drop property photos here, or tap <b>Add</b> — photos you add stay on this device.':'Drop property photos here, or tap <b>Add</b>. Photos stay on this device in this preview.'}</span></div>
    <div class="d-body">
    <div class="d-sec"><h3>Sale</h3><div class="badges" style="margin-bottom:10px">${badges(l)}</div>
      ${!l.sale?`<p class="honest">No sale date yet.${l.filed?` ${l.fl} ${short(l.filed)}.`:''} A sale date appears once a notice of sale is filed.</p>`:`<div class="timeline" aria-label="${l.fl} ${short(l.filed)}, sale ${short(l.sale)}, ${n} days away">
@@ -457,7 +468,7 @@ function compsCore(l){
   return `<p class="honest"><b>Sold comps aren't connected yet.</b> Georgia sale prices are public in county deed records. Until FlipList pulls 3 to 5 nearby sales for each lead, there's no ARV here. Enter your own in the Flip Calculator.</p>`}
 function closeLead(){$('#drawer').classList.remove('open');$('#drawer').setAttribute('aria-hidden','true');$('#scrim').classList.remove('open');document.body.style.overflow='';current=null;if(['all','todo','hot','meeting'].includes(route())){renderLeads();const r=lastId&&document.querySelector(`[data-id="${lastId}"]`);r&&r.focus({preventScroll:true})}else if(route()!=='calc')renderCurrent()}
 $('#scrim').addEventListener('click',()=>{if($('#more').classList.contains('open'))closeMore();else closeLead()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#sheet').hidden){closeSheet();return}if($('#more').classList.contains('open')){closeMore();return}if(current)closeLead()}if(current&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&!e.target.matches('textarea,input')){const n=(photos[current.id]||[]).length;if(n>1){gi=(gi+(e.key==='ArrowRight'?1:-1)+n)%n;paintDrawer()}}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#sheet').hidden){closeSheet();return}if($('#more').classList.contains('open')){closeMore();return}if(current)closeLead()}if(current&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&!e.target.matches('textarea,input')){const n=allPhotos(current).length;if(n>1){gi=(gi+(e.key==='ArrowRight'?1:-1)+n)%n;paintDrawer()}}});
 let noteT;
 $('#d-scroll').addEventListener('input',e=>{if(!current||e.target.id!=='d-note')return;const st=S(current.id);st.note=e.target.value;$('#d-saved').textContent='Saving…';clearTimeout(noteT);noteT=setTimeout(()=>{save();$('#d-saved').textContent='Saved'},400)});
 $('#d-scroll').addEventListener('change',e=>{if(current&&e.target.name==='who'){S(current.id).who=e.target.value;save();toast('Assigned to '+member(e.target.value).name)}});
@@ -473,7 +484,7 @@ $('#d-scroll').addEventListener('click',e=>{
   if(e.target.closest('#d-close')){closeLead();return}
   const del=e.target.closest('[data-del]');if(del){e.stopPropagation();const arr=[...(photos[current.id]||[])];arr.splice(+del.dataset.del,1);setPhotos(current.id,arr);gi=0;paintDrawer();renderLeads();toast('Photo removed');return}
   const g=e.target.closest('[data-gi]');if(g){gi=+g.dataset.gi;paintDrawer();return}
-  const nv=e.target.closest('[data-g]');if(nv){const n=(photos[current.id]||[]).length;gi=(gi+(+nv.dataset.g)+n)%n;paintDrawer();return}
+  const nv=e.target.closest('[data-g]');if(nv){const n=allPhotos(current).length;gi=(gi+(+nv.dataset.g)+n)%n;paintDrawer();return}
   const u=e.target.closest('[data-upload]');if(u){uploadFor=u.dataset.upload;$('#up-lead').click();return}
   const cl=e.target.closest('[data-calc]');if(cl){calcId=cl.dataset.calc;const id=calcId;closeLead();calcId=id;return}
   const o=e.target.closest('[data-out]');
@@ -653,7 +664,7 @@ function aiEstimate(l0){const l={...l0,yr:l0.yr||1995,ba:l0.ba||2};
   const r=rng(l.id+'ai');return it.map(x=>[...x,Math.round(72+r()*20)]);
 }
 function aiResult(l){
-  const it=aiEstimate(l),tot=it.reduce((s,x)=>s+x[2],0),np=(photos[l.id]||[]).length;
+  const it=aiEstimate(l),tot=it.reduce((s,x)=>s+x[2],0),np=allPhotos(l).length;
   return `<div class="ai-box"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><b style="font-family:var(--f-display);font-size:22px">${fmt(tot)}</b><span class="hint" style="margin:0">${np?`Read ${np} photo${np>1?'s':''}`:'Used the street photo'}, ${l.sf.toLocaleString()} sq ft, built ${nv(l.yr)}</span></div>
    <div style="margin-top:8px">${it.filter(x=>x[2]>0).map(([,lab,v,why,c])=>`<div class="ai-row"><b>${lab}<span class="conf">${c}% sure</span></b><span class="mono">${fmt(v)}</span><small>${why}</small></div>`).join('')}</div>
    <button class="b3 coral" data-apply-ai style="width:100%;margin-top:10px">${I.calc}Use this in the Flip Calculator</button></div>`;
