@@ -512,6 +512,12 @@ details.script ol b{color:var(--navy)}
 .af-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .af-grid .wide{grid-column:1/-1}
 .af-grid{align-items:start}
+.inbox{display:grid;gap:14px;margin-top:18px}
+.ib{background:var(--surface);border:1px solid var(--blush);border-radius:8px;padding:16px 18px;display:grid;gap:8px}
+.ib h3{font-size:18px}
+.ib .meta{color:var(--muted);font-size:14px}
+.ib .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.ib .sum{max-width:70ch}
 @media (max-width:640px){.af-grid{grid-template-columns:1fr}}
 .field textarea{border:1px solid var(--blush);border-radius:8px;padding:10px 12px;background:var(--sand);width:100%;font:inherit}
 .af-msg{margin:0;font-weight:700;color:var(--deep);min-height:1.4em}
@@ -819,6 +825,12 @@ h3{font-weight:600;letter-spacing:0}
       </section>
 
       <div class="modal" id="add-modal" hidden role="dialog" aria-modal="true" aria-labelledby="af-title"><form class="panel" id="add-form" novalidate></form></div>
+
+      <!-- TO CHECK (staff) -->
+      <section id="inbox-view" hidden>
+        <header class="shore"><div class="shore-grid"><div><p class="eyebrow">Staff · To check</p><h1>Notices that need an <b>address</b>.</h1><p class="sub">These notices name a lot and subdivision, not a street address. Find the house on the county map, then add it as a lead or dismiss the notice.</p></div></div><canvas class="waves" aria-hidden="true"></canvas></header>
+        <div class="inbox" id="inbox"></div>
+      </section>
 
       <!-- SAVED LISTS -->
       <section id="lists-view" hidden>

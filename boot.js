@@ -210,6 +210,18 @@
       window.FL_ADMIN = {
         add: p => rpc('staff_add_lead', { p }),
         update: (id, p) => rpc('staff_update_lead', { p_id: id, p }),
+        // Notices that came in without a street address (lot and subdivision only), for staff to look up.
+        async inbox() {
+          const { data, error } = await db.from('notice_inbox').select('id,county_id,source_url,notice_type,address,city,zip,sale_on,sale_time,sale_venue,lender,published_on,raw,status').eq('status', 'new').order('sale_on', { nullsFirst: false });
+          if (error) throw error;
+          return data || [];
+        },
+        async setInbox(id, status, leadId) {
+          const row = { status, reviewed_by: session.user.id, reviewed_at: new Date().toISOString() };
+          if (leadId) row.lead_id = leadId;
+          const { error } = await db.from('notice_inbox').update(row).eq('id', id);
+          if (error) throw error;
+        },
         async fetchOne(id) {
           const { data, error } = await db.from('leads').select('*,lead_phones(phone,line_type,source_count,sources)').eq('id', id).single();
           if (error) throw error;

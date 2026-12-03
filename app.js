@@ -152,7 +152,7 @@ function renderNav(all){
   const c={all:all.length,todo:all.filter(l=>!S(l.id).called).length,hot:all.filter(isHot).length,meeting:all.filter(l=>S(l.id).outcome==='meeting').length};
   const cur=route(),a=(v,lab,ic,extra='')=>`<a class="nav-btn" href="#${v}" aria-current="${cur===v}">${ic}<span>${lab}</span>${extra}</a>`;
   const EX=[['map','Map areas and drive route',I.map],['pulse','Market pulse',I.pulse],['probate','Probate leads',I.estate,'<span class="new">Add-on</span>']];
-  const na=alertItems().length;const TL=[['lists','Saved lists',I.star,LISTS.length?`<span class="ct">${LISTS.length}</span>`:''],['alerts','Alerts',I.bell,na?`<span class="ct">${na}</span>`:''],['calc','Flip Calculator',I.calc],['portfolio','Flip portfolio',I.star],['team','Team',I.team]];
+  const na=alertItems().length;const TL=[['lists','Saved lists',I.star,LISTS.length?`<span class="ct">${LISTS.length}</span>`:''],['alerts','Alerts',I.bell,na?`<span class="ct">${na}</span>`:''],['calc','Flip Calculator',I.calc],['portfolio','Flip portfolio',I.star],['team','Team',I.team]];if(window.FL_ADMIN)TL.unshift(['inbox','To check',I.todo,INBOX.length?`<span class="ct">${INBOX.length}</span>`:'']);
   const week=VIEWS.map(([v,lab,ic])=>a(v,lab,ic,`<span class="ct">${c[v]}</span>`)).join('');
   const ex=EX.map(x=>a(...x)).join(''),tl=TL.map(x=>a(...x)).join('');
   $('#side-all').innerHTML=`<p class="navlabel">This week</p><div class="navgrp">${week}</div><p class="navlabel" style="margin-top:14px">Explore</p><div class="navgrp">${ex}</div><p class="navlabel" style="margin-top:14px">Tools</p><div class="navgrp">${tl}</div>`;
@@ -268,6 +268,19 @@ $('#query').addEventListener('submit',e=>{e.preventDefault();readQuery();fillPic
 
 /* ---------- Staff: add leads found by hand, update a lead's status ---------- */
 const ADMIN=window.FL_ADMIN||null;
+let INBOX=[],INBOX_PICK=null;
+function loadInbox(){if(!ADMIN||!ADMIN.inbox)return;ADMIN.inbox().then(r=>{INBOX=r||[];renderNav();if(route()==='inbox')renderInbox()}).catch(()=>{})}
+function renderInbox(){const box=$('#inbox');if(!box)return;
+  if(!INBOX.length){box.innerHTML=`<div class="panel"><p class="hint" style="margin:0">Nothing to check. Notices without a street address show up here.</p></div>`;return}
+  box.innerHTML=INBOX.map(n=>{const c=COUNTIES.find(x=>x.id===n.county_id);const sum=(n.raw&&n.raw.ai_summary)||'';
+    return `<article class="ib"><h3>${esc(c?c.name+' County, '+c.st:n.county_id)}${n.city?' · '+esc(n.city):''}</h3>
+      <p class="meta">${n.sale_on?'Sale '+longDate(n.sale_on):'No sale date'}${n.lender?' · '+esc(n.lender):''}${n.published_on?' · Published '+short(n.published_on):''}</p>
+      ${sum?`<p class="sum">${esc(sum)}</p>`:''}
+      <div class="row">${n.source_url?`<a class="b3 ghost sm" href="${esc(n.source_url)}" target="_blank" rel="noopener">Open notice</a>`:''}<button class="b3 sea sm" type="button" data-ib-add="${esc(n.id)}">Add as lead</button><button class="b3 ghost sm" type="button" data-ib-dis="${esc(n.id)}">Dismiss</button></div></article>`}).join('')}
+document.addEventListener('click',async e=>{const a=e.target.closest('[data-ib-add]'),d=e.target.closest('[data-ib-dis]');if(!a&&!d)return;
+  const n=INBOX.find(x=>x.id===(a||d).dataset[a?'ibAdd':'ibDis']);if(!n)return;
+  if(a){INBOX_PICK=n.id;openAdd({county_id:n.county_id,city:n.city,zip:n.zip,sale_on:n.sale_on,sale_time:n.sale_time,sale_venue:n.sale_venue,lender:n.lender,notice_type:n.notice_type,source:'NoticeRegistry',source_url:n.source_url,notes:(n.raw&&n.raw.ai_summary)||''});return}
+  d.disabled=true;try{await ADMIN.setInbox(n.id,'dismissed');INBOX=INBOX.filter(x=>x.id!==n.id);renderInbox();renderNav();toast('Notice dismissed.')}catch(err){d.disabled=false;toast('Not saved: '+(err.message||err))}});
 const realCounties=st=>countiesOf(st).filter(c=>!/^\d+$/.test(c.id));
 const AF=[['county_id','County','county',1],['address','Address','text',1,'Starts with the house number'],['city','City'],['zip','ZIP'],['sale_on','Sale date','date'],['sale_time','Sale time','text',0,'Blank uses the county default'],['sale_venue','Sale venue','text',0,'Blank uses the county default'],['opening_bid','Opening Bid','money'],['default_amount','Default Amount','money'],['notice_type','Notice type'],['filed_on','Filed on','date'],['lender','Lender'],['owner_name','Owner name'],['original_loan','Original loan','money'],['original_loan_date','Original loan date','date'],['vacant','Vacant','yn'],['vacant_source','How you know it is vacant'],['arv','ARV','money'],['arv_source','ARV source'],['source','Found on','text',0,'For example Auction.com'],['source_url','Link to the listing or notice','url'],['notes','Notes','area']];
 const STAGE_DB={pre:'pre_foreclosure',auction:'auction',postponed:'postponed',cancelled:'cancelled',cured:'cured_sold',reo:'reo',sold:'sold'};
@@ -280,10 +293,10 @@ function fieldHtml([key,lab,type='text',req,hint],val,pre){const id=pre+'-'+key,
   return `<div class="field${type==='area'?' wide':''}"><label for="${id}">${lab}${req?' *':''}</label>${input}${hint?`<small class="hint" style="margin:0">${hint}</small>`:''}</div>`}
 const readVal=el=>{const v=el.value.trim();if(el.name==='vacant')return v===''?'':v==='true';if(el.dataset.money)return v===''?'':Number(v.replace(/[^0-9.]/g,''));return v};
 function upsertLead(l,owner){for(const s of STATES){const i=LEADS[s].findIndex(x=>x.id===l.id);if(i>=0)LEADS[s].splice(i,1)}(LEADS[l.st]=LEADS[l.st]||[]).push(l);const j=ALL.findIndex(x=>x.id===l.id);j>=0?ALL.splice(j,1,l):ALL.push(l);OWNERS[l.id]=owner}
-function openAdd(){
+function openAdd(pre){if(!pre||pre instanceof Event){pre=null;INBOX_PICK=null}
   const def=(realCounties(county).find(c=>c.name===filters.cty)||realCounties(county)[0]||{}).id;
   $('#add-form').innerHTML=`<h3 id="af-title" style="font-size:22px">Add a lead found by hand</h3><p class="hint" style="margin:0">For houses found on auction or notice sites. If the same house is already open in that county, it's merged into that lead instead of added twice.</p>
-    <div class="af-grid">${AF.map(f=>fieldHtml(f,f[0]==='county_id'?def:'','af')).join('')}</div>
+    <div class="af-grid">${AF.map(f=>fieldHtml(f,pre&&pre[f[0]]!=null?pre[f[0]]:f[0]==='county_id'?def:'','af')).join('')}</div>
     <p class="af-msg" id="af-msg" role="status"></p><div class="checks"><button class="b3 sea" type="submit">Add lead</button><button class="b3 ghost" type="button" id="af-close">Close</button></div>`;
   $('#add-modal').hidden=false;document.body.style.overflow='hidden';$('#af-address').focus()}
 function closeAdd(){$('#add-modal').hidden=true;document.body.style.overflow=''}
@@ -296,6 +309,7 @@ $('#add-form').addEventListener('submit',async e=>{e.preventDefault();const f=e.
   btn.disabled=true;msg.className='af-msg';msg.textContent='Saving…';
   try{const r=await ADMIN.add(p);msg.textContent=r&&r.message?r.message:({added:'Lead added.',updated:'That house was already open, so it was updated.',already_there:'That house is already on the list.'}[r&&r.status]||'Saved.');
     if(r&&r.id){const {lead,owner}=await ADMIN.fetchOne(r.id);upsertLead(lead,owner);fillPicker();renderLeads()}
+    if(r&&r.id&&INBOX_PICK){const pick=INBOX_PICK;INBOX_PICK=null;try{await ADMIN.setInbox(pick,'added',r.id)}catch(_){}INBOX=INBOX.filter(x=>x.id!==pick);renderNav();if(route()==='inbox')renderInbox()}
     if(r&&r.status==='added'){f.querySelectorAll('[name]').forEach(el=>{if(el.name!=='county_id')el.value=''});btn.textContent='Add another';$('#af-address').focus()}}
   catch(err){msg.className='af-msg bad';msg.textContent='Not saved: '+(err.message||err)}finally{btn.disabled=false}});
 const UF=[['stage','Stage','stage'],['sale_on','Sale date','date'],['sale_time','Sale time'],['sale_venue','Sale venue'],['opening_bid','Opening Bid','money'],['default_amount','Default Amount','money'],['loan_balance','Loan balance (actual)','money'],['vacant','Vacant','yn'],['vacant_source','How you know it is vacant'],['arv','ARV','money'],['arv_source','ARV source'],['notes','Notes','area']];
@@ -889,9 +903,9 @@ document.addEventListener('click',e=>{if(e.target.closest('#more-btn')){$('#more
 document.addEventListener('input',e=>{if(e.target.matches('.ba input[type=range]'))e.target.parentElement.style.setProperty('--cut',e.target.value+'%')});
 
 /* ---------- Routing ---------- */
-const SECS={lists:'lists-view',all:'leads-view',todo:'leads-view',hot:'leads-view',meeting:'leads-view',calc:'calc-view',map:'map-view',pulse:'pulse-view',probate:'probate-view',portfolio:'portfolio-view',team:'team-view',alerts:'alerts-view'};
+const SECS={inbox:'inbox-view',lists:'lists-view',all:'leads-view',todo:'leads-view',hot:'leads-view',meeting:'leads-view',calc:'calc-view',map:'map-view',pulse:'pulse-view',probate:'probate-view',portfolio:'portfolio-view',team:'team-view',alerts:'alerts-view'};
 function route(){const h=location.hash.slice(1);return SECS[h]?h:'all'}
-function renderCurrent(){const r=route();({map:renderMap,pulse:renderPulse,probate:renderProbate,portfolio:renderPortfolio,team:renderTeam,lists:renderLists,alerts:renderAlerts}[r]||(()=>{}))();renderNav()}
+function renderCurrent(){const r=route();({map:renderMap,pulse:renderPulse,probate:renderProbate,portfolio:renderPortfolio,team:renderTeam,lists:renderLists,alerts:renderAlerts,inbox:renderInbox}[r]||(()=>{}))();renderNav()}
 function go(){
   const r=route();if(current)closeLead();if($('#more').classList.contains('open'))closeMore();if(!$('#sheet').hidden)closeSheet();
   Object.values(SECS).forEach(id=>document.getElementById(id).hidden=true);document.getElementById(SECS[r]).hidden=false;
@@ -901,7 +915,7 @@ function go(){
   sizeW();drawW();window.scrollTo(0,0);
 }
 addEventListener('hashchange',go);window.FL_APP={state:()=>state,go};
-if(ADMIN)$('#add-lead').hidden=false;fillPicker();loadShapes();listsApi.load().then(ls=>{LISTS=ls||[];renderNav();if(route()==='lists')renderLists();if(route()==='alerts')renderAlerts()}).catch(()=>{});
+if(ADMIN){$('#add-lead').hidden=false;loadInbox()}fillPicker();loadShapes();listsApi.load().then(ls=>{LISTS=ls||[];renderNav();if(route()==='lists')renderLists();if(route()==='alerts')renderAlerts()}).catch(()=>{});
 (async()=>{await idbOpen();await idbLoadAll();go();if(!reduce&&!wRaf)wLoop()})();
 go();
 })();
