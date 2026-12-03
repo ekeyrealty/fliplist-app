@@ -12,8 +12,6 @@ URL = "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_Count
 QUERIES = {
     "MS": "STATE='28'",
     "GA": "STATE='13'",
-    # Houston metro only
-    "TX": "GEOID IN ('48201','48157','48339','48039','48071','48167')",
 }
 
 
