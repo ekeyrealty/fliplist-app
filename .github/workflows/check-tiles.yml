@@ -1,0 +1,20 @@
+name: Check map tiles
+on:
+  push:
+    branches: [map-key-stamp]
+    paths: [.github/workflows/check-tiles.yml]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch one tile with and without the key
+        run: |
+          KEY=$(grep -o "key=[^'&]*" config.js | head -1 | cut -d= -f2)
+          echo "::add-mask::$KEY"
+          for s in a b; do
+            echo "with key ($s): $(curl -s -o /tmp/t.png -w '%{http_code} %{content_type} %{size_download}' "https://$s.basemaps.cartocdn.com/rastertiles/voyager/7/33/51.png?key=$KEY")"
+          done
+          echo "with key, retina: $(curl -s -o /dev/null -w '%{http_code} %{content_type}' "https://a.basemaps.cartocdn.com/rastertiles/voyager/7/33/51@2x.png?key=$KEY")"
+          echo "without key: $(curl -s -o /dev/null -w '%{http_code} %{content_type}' "https://a.basemaps.cartocdn.com/rastertiles/voyager/7/33/51.png")"
+          echo "with key, Referer github.io: $(curl -s -o /dev/null -w '%{http_code}' -H 'Referer: https://ekeyrealty.github.io/fliplist-app/' -H 'Origin: https://ekeyrealty.github.io' "https://a.basemaps.cartocdn.com/rastertiles/voyager/7/33/51.png?key=$KEY")"
