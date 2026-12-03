@@ -15,16 +15,24 @@ const LEADS=window.__LEADS,OWNERS=window.__OWNERS;
 const OUTCOMES=[['noanswer','No answer'],['hungup','Hung up'],['callback','Call back'],['notinterested','Not interested'],['interested','Interested'],['meeting','Meeting set']];
 const outLabel=Object.fromEntries(OUTCOMES);
 const COUNTY={MS:'Mississippi',GA:'Georgia'};
-const STATES=['MS','GA'];STATES.forEach(s=>LEADS[s]=LEADS[s]||[]);
+const STATES=['MS','GA'];STATES.forEach(s=>LEADS[s]=LEADS[s]||[]);COUNTY.ALL='Mississippi and Georgia';
+Object.defineProperty(LEADS,'ALL',{get:()=>STATES.flatMap(s=>LEADS[s]),enumerable:false,configurable:true});
+const inSt=(s,st)=>st==='ALL'?STATES.includes(s):s===st;
+const ctyName=v=>String(v||'').replace(/^[A-Z]{2}:/,'');
+const ctyKey=c=>county==='ALL'?c.st+':'+c.name:c.name;
+const ctyHit=(l,v)=>!v||l.cty===v||l.st+':'+l.cty===v;
+const cHit=(c,v)=>!!v&&(c.name===v||c.st+':'+c.name===v);
+const cSel=()=>filters.cty&&COUNTIES.find(x=>inSt(x.st,county)&&cHit(x,filters.cty));
 /* Counties: every county in each state, with coverage status. Hinds and Fulton first. */
 const FIRST={MS:'Hinds',GA:'Fulton'};
 const STATUS={live:['Live','Leads load automatically from the county'],partial:['Partial','Some notices load automatically; others are added by hand'],manual:['Manual','Leads are added by hand from listings'],not_yet:['Not yet','No free notice source connected yet']};
 let COUNTIES=(window.__COUNTIES||[]).slice();
 function addShapeCounties(fc){(fc.features||[]).forEach(f=>{const p=f.properties;let c=COUNTIES.find(x=>x.st===p.st&&(x.fips===p.fips||x.name===p.name));if(!c){c={id:p.fips,fips:p.fips,name:p.name,st:p.st,status:null};COUNTIES.push(c)}c.fips=c.fips||p.fips;c.c=p.c;c.shape=f})}
-const countiesOf=st=>COUNTIES.filter(c=>c.st===st).sort((a,b)=>(b.name===FIRST[st])-(a.name===FIRST[st])||a.name.localeCompare(b.name));
+const countiesOf=st=>COUNTIES.filter(c=>inSt(c.st,st)).sort((a,b)=>(b.name===FIRST[b.st])-(a.name===FIRST[a.st])||STATES.indexOf(a.st)-STATES.indexOf(b.st)||a.name.localeCompare(b.name));
 const countyOf=l=>COUNTIES.find(c=>c.st===l.st&&c.name===l.cty)||null;
 const statusOf=c=>c&&c.status&&STATUS[c.status]?c.status:'not_yet';
-const SALE_RULE={GA:'First Tuesday of the month, 10 AM to 4 PM, on the courthouse steps',MS:'Set by each notice, usually at the county courthouse door',TX:'First Tuesday of the month, 10 AM to 4 PM, at the place the county sets'};
+const SALE_RULE={GA:'First Tuesday of the month, 10 AM to 4 PM, on the courthouse steps',MS:'Set by each notice, usually at the county courthouse door'};
+SALE_RULE.ALL='Georgia sales are the first Tuesday of the month on the courthouse steps. Mississippi sale dates are set by each notice';
 const venueOf=l=>l.venue||(countyOf(l)||{}).venue||(l.st==='GA'?l.cty+' County Courthouse steps':null);
 /* Stages, using PropStream's definitions. A lead shows at its furthest stage only. */
 const STAGES={pre:['Pre-Foreclosure','pre','Default document filed (NOD, lis pendens, or notice of sale)'],auction:['Auction','auction','Trustee or sheriff sale notice filed, with a sale date'],reo:['Bank Owned / REO','reo','Lender-owned after a failed auction'],cured:['Cured / Sold','cured','Loan brought current, or sold before the sale'],postponed:['Postponed','auction','Sale date moved; still headed to auction'],cancelled:['Cancelled','cured','Sale cancelled'],sold:['Sold','cured','Sold at or after the sale']};
@@ -122,7 +130,7 @@ const VIEWS=[['all','All leads',I.all],['todo','To call',I.todo],['hot','Interes
 
 /* ---------- Leads ---------- */
 let q='';
-let county=window.FL_START_MARKET||'MS',filters={cty:'',place:'',filed:9999,days:14,spread:1,stage:'',from:'',to:'',equity:false,absentee:false,vacant:false},area=null,view='all',sortBy='score',layout=store.get('layout','grid');
+let county=window.FL_START_MARKET||'ALL',filters={cty:'',place:'',filed:9999,days:14,spread:1,stage:'',from:'',to:'',equity:false,absentee:false,vacant:false},area=null,view='all',sortBy='score',layout=store.get('layout','grid');
 const isHot=l=>['interested','meeting'].includes(S(l.id).outcome);
 const occTxt=l=>l.occ==='Absentee'?'Absentee owner':l.occ==='Occupied'?'Owner lives there':l.occ||'Occupancy not checked';
 const nv=v=>v==null?'—':v;
@@ -139,7 +147,7 @@ const scoreCol=s=>s>=70?'var(--sea)':s>=50?'var(--coral)':'#C4BFB6';
 function inArea(l){if(!area)return true;if(l.lat==null)return false;if(area.type==='circle')return miles(area.c,[l.lat,l.lng])*1609.34<=area.r;
   const p=area.pts,x=l.lng,y=l.lat;let inside=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const yi=p[i][0],xi=p[i][1],yj=p[j][0],xj=p[j][1];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))inside=!inside}return inside}
 function matches(l,f,st){const age=l.hasFiled===false||!l.filed?null:Math.round((TODAY-d(l.filed))/dayMs),gp=gapOf(l);
-  return l.st===st&&LISTED.includes(stageOf(l))&&(!f.cty||l.cty===f.cty)&&(!f.place||l.town===f.place||l.zip===f.place)
+  return inSt(l.st,st)&&LISTED.includes(stageOf(l))&&ctyHit(l,f.cty)&&(!f.place||l.town===f.place||l.zip===f.place)
     &&(f.filed>=9999||(age!=null&&age<=f.filed))&&(!f.days||l.sale==null||daysTo(l.sale)>=f.days)&&(!f.from||(l.sale&&l.sale>=f.from))&&(!f.to||(l.sale&&l.sale<=f.to))
     &&(!f.stage||stageOf(l)===f.stage)&&(!f.equity||isHighEq(l))&&(!f.absentee||isAbs(l))&&(!f.vacant||l.vacant===true)
     &&(f.spread===0||(f.spread===1?(gp==null||gp>0):(gp!=null&&gp>=f.spread)))}
@@ -163,7 +171,7 @@ function renderNav(all){
 }
 const counted={};
 function countUp(el,to,key,fmtFn=v=>Math.round(v)){const from=counted[key]??0;counted[key]=to;if(reduce||from===to){el.textContent=fmtFn(to);return}const t0=performance.now(),dur=700;(function f(t){const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);el.textContent=fmtFn(from+(to-from)*e);if(p<1)requestAnimationFrame(f)})(t0)}
-function emptyMsg(){const c=filters.cty&&COUNTIES.find(x=>x.st===county&&x.name===filters.cty),s=c?statusOf(c):null;
+function emptyMsg(){const c=filters.cty&&cSel(),s=c?statusOf(c):null;
   if(c&&s==='not_yet')return `${c.name} County is not covered yet: ${c.note||STATUS.not_yet[1].toLowerCase()}. Pick a Live county, or check back.`;
   if(!LEADS[county].length){const on=countiesOf(county).filter(x=>['live','partial'].includes(statusOf(x))).map(x=>x.name+' County');return on.length?`No ${COUNTY[county]} leads yet. ${on.join(', ')} ${on.length===1?'is':'are'} connected, and new filings show up here as they're found.`:`No ${COUNTY[county]} leads yet. No county here is connected to a notice source yet. Each county's status is shown under the picker.`}
   return 'No leads match these filters. Try a longer filing window, any sale date, or Show all.'}
@@ -171,7 +179,7 @@ function renderHeader(all,c){
   $('#syncrow').innerHTML=`<span class="glass-chip"><span class="live"></span>${ALL.length} real leads: county foreclosure notices and auction listings · Updated ${window.FL_UPDATED||'Tue, Dec 1'}</span><span class="glass-chip" data-tip="<b>County seats</b><br>Only 10 subscribers per county, so the same owners don't get called by everyone.">${I.seat}Your seat: ${SEATS[county][0]} of ${SEATS[county][1]} taken</span>`;
   const called=all.length-c.todo,pct=all.length?called/all.length:0;
   const dates=[...new Set(all.map(l=>l.sale).filter(Boolean))].sort();
-  $('#h-county').textContent=(area?area.label+' · ':'')+(filters.place?filters.place+', ':'')+(filters.cty?filters.cty+' County, '+county:COUNTY[county])+' · Week of '+(window.FL_WEEK||'Nov 30');
+  $('#h-county').textContent=(area?area.label+' · ':'')+(filters.place?filters.place+', ':'')+(filters.cty?ctyName(filters.cty)+' County, '+(cSel()||{st:county}).st:COUNTY[county])+' · Week of '+(window.FL_WEEK||'Nov 30');
   $('#h-title').innerHTML=c.todo?`<b id="hc">${c.todo}</b> ${c.todo===1?'owner':'owners'} left to call`:'Every owner on this list has been called';
   $('#h-sub').textContent=all.length?`${all.length} ${all.length===1?'lead':'leads'} ${dates.length>1?`with sales from ${short(dates[0])} to ${short(dates[dates.length-1])}`:dates.length?`selling at auction ${short(dates[0])}`:'with no sale date yet'}${filters.days&&dates.length?`, ${dates.length===all.map(l=>l.sale).filter(Boolean).length&&all.every(l=>l.sale)?'each':'dated ones'} at least ${filters.days} days out`:''}${filters.spread?', priced below their area value':''}.${filters.spread===1&&all.some(l=>gapOf(l)==null)?` ${all.filter(l=>gapOf(l)==null).length} still need a house value.`:''}`:emptyMsg();
   const R=17,C=2*Math.PI*R;
@@ -247,19 +255,19 @@ $('#up-lead').addEventListener('change',async e=>{
 
 function readQuery(){county=$('#q-state').value;filters={cty:$('#q-county').value,place:$('#q-place').value,filed:+$('#q-filed').value,days:+$('#q-days').value,spread:+$('#q-spread').value,stage:$('#q-stage').value,from:$('#q-from').value,to:$('#q-to').value,equity:$('#q-equity').checked,absentee:$('#q-absentee').checked,vacant:$('#q-vacant').checked};if(typeof lmap!=='undefined'&&lmap)lmap._fitted=false}
 function fillPicker(){
-  $('#q-state').innerHTML=STATES.map(s=>`<option value="${s}">${COUNTY[s]}${LEADS[s].length?` (${LEADS[s].length})`:''}</option>`).join('');$('#q-state').value=county;
-  const cs=countiesOf(county),cnt=nm=>LEADS[county].filter(l=>l.cty===nm).length;
-  $('#q-county').innerHTML=`<option value="">All ${cs.length} counties</option>`+cs.map(c=>`<option value="${esc(c.name)}">${esc(c.name)} County · ${STATUS[statusOf(c)][0]}${cnt(c.name)?` · ${cnt(c.name)}`:''}</option>`).join('');$('#q-county').value=filters.cty;
-  const pool=LEADS[county].filter(l=>!filters.cty||l.cty===filters.cty),towns=[...new Set(pool.map(l=>l.town).filter(Boolean))].sort(),zips=[...new Set(pool.map(l=>l.zip).filter(Boolean))].sort();
+  $('#q-state').innerHTML=['ALL',...STATES].map(s=>`<option value="${s}">${s==='ALL'?'Both states':COUNTY[s]}${LEADS[s].length?` (${LEADS[s].length})`:''}</option>`).join('');$('#q-state').value=county;
+  const cs=countiesOf(county),cnt=c=>LEADS[county].filter(l=>l.cty===c.name&&l.st===c.st).length;
+  $('#q-county').innerHTML=`<option value="">All ${cs.length} counties</option>`+cs.map(c=>`<option value="${esc(ctyKey(c))}">${esc(c.name)} County${county==='ALL'?', '+c.st:''} · ${STATUS[statusOf(c)][0]}${cnt(c)?` · ${cnt(c)}`:''}</option>`).join('');$('#q-county').value=filters.cty;
+  const pool=LEADS[county].filter(l=>ctyHit(l,filters.cty)),towns=[...new Set(pool.map(l=>l.town).filter(Boolean))].sort(),zips=[...new Set(pool.map(l=>l.zip).filter(Boolean))].sort();
   $('#q-place').innerHTML=`<option value="">Any city or ZIP</option>`+(towns.length?`<optgroup label="City">${towns.map(t=>`<option>${esc(t)}</option>`).join('')}</optgroup>`:'')+(zips.length?`<optgroup label="ZIP">${zips.map(z=>`<option>${esc(z)}</option>`).join('')}</optgroup>`:'');$('#q-place').value=filters.place;
   ['filed','days','spread','stage','from','to'].forEach(f=>$('#q-'+f).value=filters[f]);['equity','absentee','vacant'].forEach(f=>$('#q-'+f).checked=filters[f]);
   renderStatus();
 }
 function renderStatus(){
-  const c=filters.cty&&COUNTIES.find(x=>x.st===county&&x.name===filters.cty);
+  const c=filters.cty&&cSel();
   if(!c){const cs=countiesOf(county),by=s=>cs.filter(x=>statusOf(x)===s).length;$('#cstatus').innerHTML=`<span class="st-chip st-live"><i></i>${by('live')} Live</span><span class="st-chip st-partial"><i></i>${by('partial')} Partial</span><span class="st-chip st-not_yet"><i></i>${by('not_yet')} Not yet</span><span>${esc(SALE_RULE[county])}.</span>`;return}
   const s=statusOf(c);
-  $('#cstatus').innerHTML=`<span class="st-chip st-${s}" title="${esc(STATUS[s][1])}"><i></i>${STATUS[s][0]}</span><span>${esc(c.note||STATUS[s][1])}</span>${c.srcName?`<span>Source: ${c.srcUrl?`<a href="${esc(c.srcUrl)}" target="_blank" rel="noopener">${esc(c.srcName)} ↗</a>`:esc(c.srcName)}</span>`:''}${c.asof?`<span>Data as of ${new Date(c.asof).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</span>`:''}<span>Sale: ${esc(c.venue||c.rule||SALE_RULE[county])}${c.seat&&!(c.venue||'').includes(c.seat.split(' /')[0])?' ('+esc(c.seat)+')':''}</span>`;
+  $('#cstatus').innerHTML=`<span class="st-chip st-${s}" title="${esc(STATUS[s][1])}"><i></i>${STATUS[s][0]}</span><span>${esc(c.note||STATUS[s][1])}</span>${c.srcName?`<span>Source: ${c.srcUrl?`<a href="${esc(c.srcUrl)}" target="_blank" rel="noopener">${esc(c.srcName)} ↗</a>`:esc(c.srcName)}</span>`:''}${c.asof?`<span>Data as of ${new Date(c.asof).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</span>`:''}<span>Sale: ${esc(c.venue||c.rule||SALE_RULE[c.st])}${c.seat&&!(c.venue||'').includes(c.seat.split(' /')[0])?' ('+esc(c.seat)+')':''}</span>`;
 }
 $('#q-state').addEventListener('change',()=>{county=$('#q-state').value;filters.cty='';filters.place='';area=null;fillPicker()});
 $('#q-county').addEventListener('change',()=>{filters.cty=$('#q-county').value;filters.place='';fillPicker()});
@@ -292,9 +300,11 @@ function fieldHtml([key,lab,type='text',req,hint],val,pre){const id=pre+'-'+key,
   else input=`<input id="${id}" name="${key}" type="${type==='date'?'date':type==='url'?'url':'text'}" ${type==='money'?'inputmode="decimal" data-money="1"':''} ${req?'required':''} value="${esc(v)}" autocomplete="off">`;
   return `<div class="field${type==='area'?' wide':''}"><label for="${id}">${lab}${req?' *':''}</label>${input}${hint?`<small class="hint" style="margin:0">${hint}</small>`:''}</div>`}
 const readVal=el=>{const v=el.value.trim();if(el.name==='vacant')return v===''?'':v==='true';if(el.dataset.money)return v===''?'':Number(v.replace(/[^0-9.]/g,''));return v};
+function replaceLeads(by,owners){for(const s of STATES)LEADS[s].splice(0,LEADS[s].length,...(by[s]||[]));ALL.splice(0,ALL.length,...STATES.flatMap(s=>LEADS[s]));Object.assign(OWNERS,owners);fillPicker();go()}
+window.FL_REPLACE=replaceLeads;
 function upsertLead(l,owner){for(const s of STATES){const i=LEADS[s].findIndex(x=>x.id===l.id);if(i>=0)LEADS[s].splice(i,1)}(LEADS[l.st]=LEADS[l.st]||[]).push(l);const j=ALL.findIndex(x=>x.id===l.id);j>=0?ALL.splice(j,1,l):ALL.push(l);OWNERS[l.id]=owner}
 function openAdd(pre){if(!pre||pre instanceof Event){pre=null;INBOX_PICK=null}
-  const def=(realCounties(county).find(c=>c.name===filters.cty)||realCounties(county)[0]||{}).id;
+  const def=(realCounties(county).find(c=>cHit(c,filters.cty))||realCounties(county)[0]||{}).id;
   $('#add-form').innerHTML=`<h3 id="af-title" style="font-size:22px">Add a lead found by hand</h3><p class="hint" style="margin:0">For houses found on auction or notice sites. If the same house is already open in that county, it's merged into that lead instead of added twice.</p>
     <div class="af-grid">${AF.map(f=>fieldHtml(f,pre&&pre[f[0]]!=null?pre[f[0]]:f[0]==='county_id'?def:'','af')).join('')}</div>
     <p class="af-msg" id="af-msg" role="status"></p><div class="checks"><button class="b3 sea" type="submit">Add lead</button><button class="b3 ghost" type="button" id="af-close">Close</button></div>`;
@@ -330,7 +340,7 @@ const listsApi=window.FL_LISTS||{load:async()=>store.get('lists',[]),save:async 
 let LISTS=[];
 const listFilters=()=>({...filters,state:county,area:area?{type:area.type,pts:area.pts,c:area.c,r:area.r,label:area.label}:null});
 function leadsFor(li){const f=li.filters||{},st=f.state||'MS',prev=area;area=f.area||null;const out=(LEADS[st]||[]).filter(l=>matches(l,{days:0,spread:0,filed:9999,...f},st)&&inArea(l));area=prev;return out}
-function suggestName(){const parts=[filters.cty?filters.cty:COUNTY[county].split(' ·')[0],filters.place,area&&area.label];const ms=[...new Set(filtered().filter(l=>l.sale).map(l=>d(l.sale).toLocaleDateString('en-US',{month:'long'})))];return parts.filter(Boolean).join(', ')+(ms.length===1?` · ${ms[0]} sales`:'')}
+function suggestName(){const parts=[filters.cty?ctyName(filters.cty):COUNTY[county].split(' ·')[0],filters.place,area&&area.label];const ms=[...new Set(filtered().filter(l=>l.sale).map(l=>d(l.sale).toLocaleDateString('en-US',{month:'long'})))];return parts.filter(Boolean).join(', ')+(ms.length===1?` · ${ms[0]} sales`:'')}
 $('#save-list').addEventListener('click',()=>{const n=filtered().length;$('#sl-name').value=suggestName();$('#sl-count').textContent=`${n} ${n===1?'lead':'leads'} match right now.`;$('#savebar').hidden=false;$('#sl-name').focus();$('#sl-name').select()});
 $('#sl-cancel').addEventListener('click',()=>$('#savebar').hidden=true);
 $('#savebar').addEventListener('submit',async e=>{e.preventDefault();const ls=filtered(),li={name:$('#sl-name').value.trim(),filters:{...listFilters(),names:Object.fromEntries(ls.map(l=>[l.id,l.addr]))},ids:ls.map(l=>l.id),seen:ls.map(l=>l.id)};
@@ -344,7 +354,7 @@ function exportCsv(ls,name){
 $('#export-csv').addEventListener('click',()=>exportCsv(filtered().filter(inView),suggestName()));
 function renderLists(){
   $('#lists').innerHTML=LISTS.length?LISTS.map(li=>{const n=leadsFor(li).length,f=li.filters||{};return `<div class="list-card"><h3>${esc(li.name)}</h3><div class="cnt">${n}<small style="font-size:14px;color:var(--muted);font-weight:600"> ${n===1?'lead':'leads'} now</small></div>
-    <p class="hint" style="margin:0">${esc([f.cty?f.cty+' County':COUNTY[f.state||'MS'],f.place,f.area&&f.area.label,f.stage&&STAGES[f.stage][0],f.equity&&'High Equity',f.absentee&&'Absentee Owner',f.vacant&&'Vacant'].filter(Boolean).join(' · '))}</p>
+    <p class="hint" style="margin:0">${esc([f.cty?ctyName(f.cty)+' County':COUNTY[f.state||'MS'],f.place,f.area&&f.area.label,f.stage&&STAGES[f.stage][0],f.equity&&'High Equity',f.absentee&&'Absentee Owner',f.vacant&&'Vacant'].filter(Boolean).join(' · '))}</p>
     <div class="row"><button class="b3 sm" data-lopen="${li.id}">Open</button><button class="b3 ghost sm" data-lcsv="${li.id}">Export CSV</button><button class="b3 ghost sm" data-ldel="${li.id}">Delete</button></div></div>`}).join(''):`<div class="empty">${I.wave}<p>No saved lists yet. Filter the Leads page or draw an area on the map, then choose Save list.</p></div>`;
 }
 $('#lists').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const li=LISTS.find(x=>x.id===(b.dataset.lopen||b.dataset.lcsv||b.dataset.ldel));if(!li)return;
@@ -614,7 +624,7 @@ const member=id=>TEAM.find(t=>t.id===id)||TEAM[0];
 const whoOf=l=>S(l.id).who||(window.FL_TEAM?TEAM[0].id:(ALL.indexOf(l)%2?'mae':'mac'));
 const avatar=m=>`<span class="av" style="background:${m.col}" title="Assigned to ${m.name}">${m.name[0]}</span>`;
 const avatarOf=l=>avatar(member(whoOf(l)));
-const SEATS={MS:[1,10],GA:[0,10],TX:[7,10]};
+const SEATS={MS:[1,10],GA:[0,10]};SEATS.ALL=[SEATS.MS[0]+SEATS.GA[0],20];
 const ownerFirst=id=>OWNERS[id].startsWith('Estate')?'the family':OWNERS[id].split(' ')[0];
 const LOOKUPS=[['TruePeopleSearch','https://www.truepeoplesearch.com/'],['Whitepages','https://www.whitepages.com/']];
 const gmaps=l=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(l.addr+', '+l.city);
@@ -690,8 +700,8 @@ $('#sheet').addEventListener('click',e=>{
 $('#make-sheet').addEventListener('click',openSheet);
 
 /* ---------- Map + drive route (real street map: OpenStreetMap roads drawn on canvas with Leaflet) ---------- */
-const START={MS:{name:'Jackson, MS',ll:[32.2988,-90.1848]},GA:{name:'Atlanta, GA',ll:[33.749,-84.388]},TX:{name:'Downtown Houston',ll:[29.7604,-95.3698]}};
-function startOf(){const c=filters.cty&&COUNTIES.find(x=>x.st===county&&x.name===filters.cty);if(c&&c.court)return {name:c.seat?'County seat: '+c.seat:c.name+' County seat',ll:c.court};if(c&&c.c)return {name:c.name+' County',ll:c.c};return START[county]}
+const START={MS:{name:'Jackson, MS',ll:[32.2988,-90.1848]},GA:{name:'Atlanta, GA',ll:[33.749,-84.388]}};START.ALL={name:'Jackson, MS',ll:[33.0,-87.2]};
+function startOf(){const c=filters.cty&&cSel();if(c&&c.court)return {name:c.seat?'County seat: '+c.seat:c.name+' County seat',ll:c.court};if(c&&c.c)return {name:c.name+' County',ll:c.c};return START[county]}
 const PLACES=[['Houston',29.795,-95.385,1],['Katy',29.7858,-95.8245],['Spring',30.0799,-95.4172],['Humble',29.9988,-95.2622],['Pasadena',29.6911,-95.2091],['Baytown',29.7355,-94.9774],['Cypress',29.9691,-95.6972],['Tomball',30.0972,-95.6161],['Pearland',29.5636,-95.286],['Sugar Land',29.6197,-95.6349],['Kingwood',30.0499,-95.1844],['League City',29.5075,-95.095],['Conroe',30.3119,-95.4561],['Rosenberg',29.5572,-95.8086],['Fulshear',29.6936,-95.8996],['Manvel',29.4627,-95.3577],['Santa Fe',29.378,-95.1058],['Missouri City',29.6186,-95.5377]];
 const MAPC={land:'#F2F0EB',water:'#C1DBCC',river:'#AACFB9',minor:'#FFFFFF',major:'#FFFFFF',majorCase:'#E4E1DA',hwy:'#EBDFC5',hwyCase:'#D2BB8A'};
 const PINC=l=>isAbs(l)?'#BCA064':l.occ==='Occupied'||l.absentee===false?'#296040':'#8E8580';
@@ -737,20 +747,20 @@ function metricOf(m,ls){if(!ls.length)return null;if(m==='count')return ls.lengt
 function drawCounties(){
   if(!lmap||!countyLayer)return;countyLayer.clearLayers();
   const metric=$('#heat').value,cs=countiesOf(county).filter(c=>c.shape),vals={};
-  if(metric)cs.forEach(c=>{vals[c.name]=metricOf(metric,LEADS[county].filter(l=>l.cty===c.name&&['pre','auction'].includes(stageOf(l))))});
+  if(metric)cs.forEach(c=>{vals[c.st+c.name]=metricOf(metric,LEADS[county].filter(l=>l.cty===c.name&&l.st===c.st&&['pre','auction'].includes(stageOf(l))))});
   const nums=Object.values(vals).filter(v=>v!=null),lo=Math.min(...nums),hi=Math.max(...nums);
   const colOf=v=>v==null?null:RAMP[hi===lo?2:Math.min(4,Math.floor((v-lo)/(hi-lo)*5))];
-  cs.forEach(c=>{const sel=filters.cty===c.name,v=vals[c.name],fill=metric?colOf(v):null,n=LEADS[county].filter(l=>l.cty===c.name).length;
+  cs.forEach(c=>{const sel=cHit(c,filters.cty),v=vals[c.st+c.name],fill=metric?colOf(v):null,n=LEADS[county].filter(l=>l.cty===c.name&&l.st===c.st).length;
     const g=L.geoJSON(c.shape,{style:{color:sel?'#296040':'#7D7470',weight:sel?3:1,opacity:sel?1:.55,fillColor:fill||'#296040',fillOpacity:fill?.6:sel?.07:.02}});
-    g.bindTooltip(`<b>${esc(c.name)} County, ${c.st}</b>${c.seat?' · seat: '+esc(c.seat):''}<br>${STATUS[statusOf(c)][0]} · ${n} ${n===1?'lead':'leads'}${metric?'<br>'+HEAT[metric][0]+': '+(v==null?'no data':HEAT[metric][1](v)):''}<br><i>Click to ${sel?'show the whole state':'search this county'}</i>`,{sticky:true,className:'pin-tip'});
-    g.on('click',()=>{if(drawMode)return;filters.cty=sel?'':c.name;filters.place='';area=null;fillPicker();lmap._fitted=false;renderMap();toast(sel?'Showing all of '+COUNTY[county]:`Searching ${c.name} County`)});
+    g.bindTooltip(`<b>${esc(c.name)} County, ${c.st}</b>${c.seat?' · seat: '+esc(c.seat):''}<br>${STATUS[statusOf(c)][0]} · ${n} ${n===1?'lead':'leads'}${metric?'<br>'+HEAT[metric][0]+': '+(v==null?'no data':HEAT[metric][1](v)):''}<br><i>Click to ${sel?'show every county':'search this county'}</i>`,{sticky:true,className:'pin-tip'});
+    g.on('click',()=>{if(drawMode)return;filters.cty=sel?'':ctyKey(c);filters.place='';area=null;fillPicker();lmap._fitted=false;renderMap();toast(sel?'Showing all of '+COUNTY[county]:`Searching ${c.name} County`)});
     g.addTo(countyLayer)});
   $('#heat-key')&&$('#heat-key').remove();
   if(metric){const el=document.createElement('div');el.id='heat-key';el.className='heat-key';el.innerHTML=nums.length?`<span>${HEAT[metric][0]}</span><span>${HEAT[metric][1](lo)}</span><span class="ramp">${RAMP.map(c=>`<i style="background:${c}"></i>`).join('')}</span><span>${HEAT[metric][1](hi)}</span><span>· Unshaded: no data</span>`:`<span>${HEAT[metric][0]}: no data in ${COUNTY[county]} yet.</span>`;$('#map-legend').after(el)}
 }
 function drawCourts(){
   if(!courtLayer)return;courtLayer.clearLayers();
-  countiesOf(county).filter(c=>c.court&&(filters.cty?c.name===filters.cty:county==='TX')).forEach(c=>
+  countiesOf(county).filter(c=>c.court&&(filters.cty?cHit(c,filters.cty):false)).forEach(c=>
     L.marker(c.court,{keyboard:false,zIndexOffset:900,icon:L.divIcon({className:'',html:`<span class="court-ic">${I.gavel}</span>`,iconSize:[26,26],iconAnchor:[13,13]})})
      .bindTooltip(`<b>${c.seat?'County seat: '+esc(c.seat):esc(c.name)+' County seat'}</b><br>${esc(c.name)} County, ${c.st}<br><i>Pin marks the town center, not the courthouse door.</i><br>Sale venue: ${esc(c.venue||'County courthouse')}<br>${esc(c.rule||SALE_RULE[c.st])}`,{direction:'top',className:'pin-tip'}).addTo(courtLayer));
 }
@@ -789,7 +799,7 @@ function ensureMap(){
   if(window.FL_TILES){const T=window.FL_TILES;L.tileLayer(T.url,{attribution:T.attribution,subdomains:T.subdomains,maxZoom:19,detectRetina:true}).addTo(lmap)}else loadMapData();
 }
 function renderAreaBox(list){
-  const label=area?area.label+(filters.cty?' in '+filters.cty+' County':''):filters.cty?filters.cty+' County, '+county:COUNTY[county];
+  const label=area?area.label+(filters.cty?' in '+ctyName(filters.cty)+' County':''):filters.cty?ctyName(filters.cty)+' County, '+(cSel()||{st:county}).st:COUNTY[county];
   $('#area-box').innerHTML=`<h3>${esc(label)}</h3><div class="areabox"><b style="font-family:var(--f-display);font-size:28px;color:var(--navy);line-height:1">${list.length} ${list.length===1?'lead':'leads'}</b><span class="hint" style="margin:0">${area?'Only leads inside the shape count.':'Click a county, or draw an area to narrow the search.'} Your filters from the Leads page apply too.</span><div class="checks"><button class="b3 sm" type="button" id="area-save" ${list.length?'':'disabled'}>Save as list</button><button class="b3 ghost sm" type="button" id="area-csv" ${list.length?'':'disabled'}>Export this map area</button></div></div>`;
 }
 document.addEventListener('click',e=>{if(e.target.closest('#area-csv'))exportCsv(filtered(),suggestName());if(e.target.closest('#area-save')){location.hash='all';setTimeout(()=>$('#save-list').click(),80)}});
@@ -809,7 +819,7 @@ function renderMap(){
       m.bindTooltip(`<b>${esc(l.addr)}</b><br>${STAGES[stageOf(l)][0]} · ${esc(l.town||l.city.split(',')[0])}<br>${l.val!=null?'Est. value '+k(l.val)+' · ':''}${gapOf(l)==null?'':gapOf(l)>0?k(gapOf(l))+' below area':'Above area value'}${eqPct(l)!=null?' · Equity '+Math.round(eqPct(l)*100)+'%':''}<br>${l.sale?`Sale ${short(l.sale)}, in ${daysTo(l.sale)} days`:'No sale date yet'}${l.approx?'<br><i>Approximate location</i>':''}`,{direction:'top',className:'pin-tip'});
       m.on('click',()=>openLead(l.id));m.on('keypress',e=>{if(e.originalEvent.key==='Enter')openLead(l.id)});pinLayer.addLayer(m)});
     if(!lmap._fitted){
-      const c=filters.cty&&COUNTIES.find(x=>x.st===county&&x.name===filters.cty);let b=null;
+      const c=filters.cty&&cSel();let b=null;
       if(area)b=area.type==='circle'?L.latLng(area.c).toBounds(area.r*2):L.latLngBounds(area.pts);
       else if(c&&c.shape)b=L.geoJSON(c.shape).getBounds();
       else if(pts.length)b=L.latLngBounds([start,...pts.map(x=>x.p)]);
@@ -834,7 +844,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[d
 
 /* ---------- Market pulse ---------- */
 function renderPulse(){
-  const zips={};LEADS[county].filter(l=>l.val!=null&&(!filters.cty||l.cty===filters.cty)).forEach(l=>{const z=l.city.split(' ').pop(),c=l.city.split(',')[0];(zips[z]=zips[z]||{z,c,vals:[]}).vals.push(l.val)});
+  const zips={};LEADS[county].filter(l=>l.val!=null&&(ctyHit(l,filters.cty))).forEach(l=>{const z=l.city.split(' ').pop(),c=l.city.split(',')[0];(zips[z]=zips[z]||{z,c,vals:[]}).vals.push(l.val)});
   const rows=Object.values(zips).map(o=>{const r=rng(o.z+'pulse');const med=Math.round(o.vals.reduce((a,b)=>a+b,0)/o.vals.length*(.95+r()*.1)/1000)*1000;const chg=+((r()-.35)*9).toFixed(1);const dom=Math.round(18+r()*42);
     const pts=[];let v=100;for(let i=0;i<12;i++){v+=(r()-.5)*2.2+chg/12;pts.push(v)}return {...o,med,chg,dom,pts}}).sort((a,b)=>b.chg-a.chg);
   const up=rows[0],slow=[...rows].sort((a,b)=>b.dom-a.dom)[0];

@@ -189,21 +189,31 @@
     const today = new Date(); const t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
     const monday = new Date(t0); monday.setDate(t0.getDate() - ((t0.getDay() + 6) % 7));
     const nextMon = new Date(monday); nextMon.setDate(monday.getDate() + 7);
+    // Leads with a sale from today on, or no sale date yet. Fetched again on a timer so new leads and changed dates show up.
+    const fetchLeads = () => {
+      const d = new Date(); const day = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      return all(() => db.from('leads').select('*,lead_phones(phone,line_type,source_count,sources)').or('sale_on.gte.' + iso(day) + ',sale_on.is.null').order('sale_on', { nullsFirst: false }).order('address'));
+    };
     const [{ data: cs }, leads, acts] = await Promise.all([
       db.from('counties').select('*').order('state').order('name'),
-      all(() => db.from('leads').select('*,lead_phones(phone,line_type,source_count,sources)').or('sale_on.gte.' + iso(t0) + ',sale_on.is.null').order('sale_on', { nullsFirst: false }).order('address')),
+      fetchLeads(),
       all(() => db.from('lead_activity').select('lead_id,called,outcome,note,assigned_to').eq('team_id', ws.team_id))
     ]);
     const counties = Object.fromEntries((cs || []).map(c => [c.id, c]));
-    const byState = Object.fromEntries(STATES.map(k => [k, []]));
-    for (const r of leads) {
-      const st = (counties[r.county_id] || {}).state;
-      if (!STATES.includes(st)) continue; // Mississippi and Georgia only
-      byState[st].push(toLead(r, counties));
-    }
-    window.__LEADS = byState;
+    const group = rows => {
+      const byState = Object.fromEntries(STATES.map(k => [k, []]));
+      for (const r of rows) {
+        const st = (counties[r.county_id] || {}).state;
+        if (!STATES.includes(st)) continue; // Mississippi and Georgia only
+        byState[st].push(toLead(r, counties));
+      }
+      return byState;
+    };
+    const owners = rows => Object.fromEntries(rows.map(r => [r.id, r.owner_name || 'Owner of record']));
+    let leadsSeen = JSON.stringify(leads);
+    window.__LEADS = group(leads);
     window.__COUNTIES = (cs || []).filter(c => STATES.includes(c.state)).map(toCounty);
-    window.FL_START_MARKET = 'MS';
+    window.FL_START_MARKET = 'ALL';
     window.FL_LISTS = listsApi(ws.team_id, session.user.id);
     if (ws.is_staff) {
       // Staff can add leads found by hand and update a lead's status. The database checks staff rights again.
@@ -230,7 +240,7 @@
         }
       };
     }
-    window.__OWNERS = Object.fromEntries(leads.map(r => [r.id, r.owner_name || 'Owner of record']));
+    window.__OWNERS = owners(leads);
     window.FL_TEAM = (ws.members || []).map((m, i) => ({ id: m.id, name: m.name, role: m.role === 'owner' ? 'Owner' : 'Caller', col: COLORS[i % COLORS.length] }));
     window.FL_WEEK = md(monday);
     window.FL_UPDATED = today.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
@@ -264,6 +274,19 @@
         if (data && applyActivity(data, window.FL_APP.state())) window.FL_APP.go();
       };
       addEventListener('focus', refresh); setInterval(refresh, 120000);
+      // New leads, filled-in values and changed sale dates: check every three minutes and when you come back to the tab.
+      let busy = false;
+      const reloadLeads = async () => {
+        if (busy || document.hidden || !window.FL_REPLACE) return;
+        busy = true;
+        try {
+          const rows = await fetchLeads();
+          const seen = JSON.stringify(rows);
+          if (seen !== leadsSeen) { leadsSeen = seen; window.FL_REPLACE(group(rows), owners(rows)); }
+        } catch (e) { console.warn('Could not refresh leads', e); }
+        busy = false;
+      };
+      addEventListener('focus', reloadLeads); setInterval(reloadLeads, 180000);
     };
     document.body.appendChild(s);
   }
