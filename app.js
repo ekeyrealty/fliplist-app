@@ -73,7 +73,8 @@ function shrink(file,max=1400){return new Promise((res,rej)=>{const fr=new FileR
 /* ---------- Illustrated house "photos" (placeholders until real photos are added) ---------- */
 let uid=0;
 function rng(seed){let h=2166136261;for(const c of seed)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
-function house(seed,mode='normal'){
+function house(seed,mode='normal'){if(mode==='before'||mode==='after')return `<div class="stage-ph" style="--ph:url(assets/photos/${mode==='before'?'brick-forest':'brick-porch'}.webp)"></div>`;return `<div class="nophoto" role="img" aria-label="No photo of this house yet"><span>${I.cam}No photo of this house yet</span></div>`}
+function houseArt(seed,mode='normal'){
   const r=rng(seed),id='g'+(++uid),pick=a=>a[Math.floor(r()*a.length)];
   const before=mode==='before',after=mode==='after';
   const skies=[['#EBDFC5','#F9F6F0'],['#C7DFD1','#F4F9F6'],['#E6E2DA','#F9F7F3'],['#ACD6BD','#ECF5F0']];
