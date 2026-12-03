@@ -223,7 +223,7 @@ function row(l){
 }
 function renderLeads(){
   const all=filtered(),c=renderNav(all);renderHeader(all,c);
-  const items=all.filter(inView).filter(l=>!q||(l.addr+' '+l.city).toLowerCase().includes(q)).sort((a,b)=>sortBy==='days'?(daysTo(a.sale)??1e9)-(daysTo(b.sale)??1e9):sortBy==='bid'?(a.open??1e12)-(b.open??1e12):sortBy==='filed'?d(b.filed)-d(a.filed):sortBy==='spread'?(gapOf(b)??-1e12)-(gapOf(a)??-1e12):score(b)-score(a));
+  const items=all.filter(inView).filter(l=>!q||(l.addr+' '+l.city+' '+l.cty+' County').toLowerCase().includes(q)).sort((a,b)=>sortBy==='days'?(daysTo(a.sale)??1e9)-(daysTo(b.sale)??1e9):sortBy==='bid'?(a.open??1e12)-(b.open??1e12):sortBy==='filed'?d(b.filed)-d(a.filed):sortBy==='spread'?(gapOf(b)??-1e12)-(gapOf(a)??-1e12):score(b)-score(a));
   $('#view-title').textContent=VIEWS.find(v=>v[0]===view)[1];
   $('#lay-grid').setAttribute('aria-pressed',layout==='grid');$('#lay-list').setAttribute('aria-pressed',layout==='list');
   let h;
@@ -272,7 +272,10 @@ function renderStatus(){
 }
 $('#q-state').addEventListener('change',()=>{county=$('#q-state').value;filters.cty='';filters.place='';area=null;fillPicker()});
 $('#q-county').addEventListener('change',()=>{filters.cty=$('#q-county').value;filters.place='';fillPicker()});
-$('#query').addEventListener('submit',e=>{e.preventDefault();readQuery();fillPicker();renderLeads();toast('Your list is ready');buildDealPick()});
+$('#query').addEventListener('submit',e=>{e.preventDefault();applyNow()});
+function applyNow(){readQuery();fillPicker();renderLeads();buildDealPick()}
+['#q-state','#q-county','#q-place','#q-stage','#q-filed','#q-days','#q-from','#q-to','#q-spread','#q-equity','#q-absentee','#q-vacant'].forEach(s=>$(s).addEventListener('change',applyNow));
+$('#q-clear').addEventListener('click',()=>{county=window.FL_START_MARKET||'ALL';filters={cty:'',place:'',filed:9999,days:14,spread:1,stage:'',from:'',to:'',equity:false,absentee:false,vacant:false};area=null;q='';$('#q-search').value='';fillPicker();renderLeads();buildDealPick();$('#q-search').focus()});
 
 
 /* ---------- Staff: add leads found by hand, update a lead's status ---------- */
