@@ -606,6 +606,48 @@ h3{font-weight:600;letter-spacing:0}
 .field label{font-weight:600}
 .cbody h3{font-family:var(--f-serif);font-size:19px}
 @media (prefers-reduced-motion:reduce){.card{animation:none}}
+
+/* PRO2 · photography and the full palette */
+:root{--green:#14532D;--green-dk:#0F3F22;--bronze:#997C3E;--bronze-lt:#C2A76A;--taupe:#CCC3B2;--burgundy:#7A404B;--cream:#F9F7F2;
+  --g-hero:linear-gradient(100deg,rgba(15,63,34,.96) 0%,rgba(20,83,45,.86) 34%,rgba(20,83,45,.40) 62%,rgba(122,64,75,.34) 100%);
+  --g-bronze:linear-gradient(90deg,#7E6532 0%,#997C3E 45%,#C2A76A 100%);
+  --g-page:linear-gradient(180deg,#F9F7F2 0%,#F4F0E8 100%);
+  --g-side:linear-gradient(180deg,#F9F7F2 0%,#F1ECE2 100%)}
+body{background:var(--g-page) fixed}
+.side{background:var(--g-side);border-right:1px solid var(--taupe)}
+.side .nav-btn[aria-current="true"]{background:linear-gradient(90deg,var(--green-dk),var(--green));box-shadow:inset 3px 0 0 var(--bronze-lt)}
+.shore{background:var(--g-hero),var(--ph,none) var(--pp,50% 50%)/cover no-repeat,var(--green);border:0;border-radius:14px;padding:40px 36px 44px;min-height:270px;box-shadow:0 18px 40px rgba(15,63,34,.22)}
+.shore::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--g-bronze)}
+.shore::before{content:var(--cr,"");position:absolute;right:16px;bottom:14px;font-size:11px;letter-spacing:.02em;color:rgba(249,247,242,.78);z-index:1}
+.shore .eyebrow{color:var(--bronze-lt);letter-spacing:.14em}
+.shore h1{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.shore h1 b{color:var(--bronze-lt)}
+.shore .stat{background:rgba(249,247,242,.96);border-top:3px solid var(--bronze);border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.18)}
+.shore .glass-chip{background:rgba(15,63,34,.55);border:1px solid rgba(204,195,178,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.card{border:1px solid var(--taupe);background:#FFFEFB}
+.card:hover,.card:focus-visible{border-color:var(--bronze);box-shadow:0 14px 30px rgba(20,83,45,.12)}
+.nophoto{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,rgba(20,83,45,.30) 0%,rgba(20,83,45,.62) 70%,rgba(122,64,75,.55) 100%),url(assets/photos/aerial-soft.webp) 50% 50%/cover no-repeat,var(--green)}
+.nophoto span{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:rgba(249,247,242,.92);color:var(--green);font-size:12px;font-weight:700;letter-spacing:.01em}
+.nophoto svg{width:14px;height:14px}
+.stage-ph{position:absolute;inset:0;background:var(--g-hero),var(--ph) 50% 50%/cover no-repeat}
+.b3.coral,.b3.bronze{background:var(--g-bronze);color:#fff;border:0}
+.photo-credits{font-size:11px;color:#6B6460;line-height:1.5;padding:0 4px}
+.photo-credits a{color:inherit}
+#fl-gate{background:linear-gradient(115deg,rgba(15,63,34,.95) 0%,rgba(20,83,45,.80) 45%,rgba(122,64,75,.55) 100%),url(assets/photos/green-shutters.webp) 55% 45%/cover no-repeat,#14532D}
+#fl-gate::after{content:"Photo: Roger Starnes Sr · Unsplash";position:absolute;right:16px;bottom:12px;font-size:11px;color:rgba(249,247,242,.75)}
+#fl-gate .fl-card{background:rgba(249,247,242,.97);border-top:4px solid var(--bronze);box-shadow:0 30px 70px rgba(0,0,0,.35)}
+#fl-gate .fl-card::before{content:"Pre-foreclosure leads priced below their neighborhood · Mississippi and Georgia";font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--bronze);font-weight:700}
+@media (max-width:640px){.shore{padding:26px 20px 34px;min-height:0}.shore::before{bottom:10px;right:12px}}
+#leads-view .shore{--ph:url(assets/photos/brick-porch.webp);--pp:78% 40%;--cr:"Photo: Roger Starnes Sr · Unsplash"}
+#map-view .shore{--ph:url(assets/photos/aerial.webp);--pp:50% 50%;--cr:"Photo: Sophie N · Unsplash"}
+#pulse-view .shore{--ph:url(assets/photos/aerial.webp);--pp:50% 70%;--cr:"Photo: Sophie N · Unsplash"}
+#calc-view .shore{--ph:url(assets/photos/green-shutters.webp);--pp:60% 45%;--cr:"Photo: Roger Starnes Sr · Unsplash"}
+#portfolio-view .shore{--ph:url(assets/photos/flag-porch.webp);--pp:50% 40%;--cr:"Photo: Thomas Park · Unsplash"}
+#probate-view .shore{--ph:url(assets/photos/brick-forest.webp);--pp:55% 50%;--cr:"Photo: Roger Starnes Sr · Unsplash"}
+#team-view .shore{--ph:url(assets/photos/flag-porch.webp);--pp:30% 50%;--cr:"Photo: Thomas Park · Unsplash"}
+#inbox-view .shore{--ph:url(assets/photos/green-shutters.webp);--pp:60% 45%;--cr:"Photo: Roger Starnes Sr · Unsplash"}
+#lists-view .shore{--ph:url(assets/photos/key-door.webp);--pp:70% 40%;--cr:"Photo: Jakub Żerdzicki · Unsplash"}
+#alerts-view .shore{--ph:url(assets/photos/key-door.webp);--pp:70% 40%;--cr:"Photo: Jakub Żerdzicki · Unsplash"}
 </style>
 </head>
 <body>
@@ -623,7 +665,7 @@ h3{font-weight:600;letter-spacing:0}
       <div class="next"><span class="k">Next list</span><b>Mon, Dec 7</b><div class="bar"><i></i></div><small>New pre-foreclosures drop every Monday.</small></div>
       <span class="sample" title="County foreclosure notices for Mississippi and Georgia, checked against county records">Real leads · Dec 1</span>
     </div>
-  </aside>
+  <p class="photo-credits">Photos: <a href="https://unsplash.com/@rstar50?utm_source=fliplist&amp;utm_medium=referral" target="_blank" rel="noopener">Roger Starnes Sr</a>, <a href="https://unsplash.com/@sophienito?utm_source=fliplist&amp;utm_medium=referral" target="_blank" rel="noopener">Sophie N</a>, <a href="https://unsplash.com/@jakubzerdzicki?utm_source=fliplist&amp;utm_medium=referral" target="_blank" rel="noopener">Jakub Żerdzicki</a>, <a href="https://unsplash.com/@thomascpark?utm_source=fliplist&amp;utm_medium=referral" target="_blank" rel="noopener">Thomas Park</a> on <a href="https://unsplash.com/?utm_source=fliplist&amp;utm_medium=referral" target="_blank" rel="noopener">Unsplash</a></p></aside>
 
   <main class="main">
     <div class="inner">
