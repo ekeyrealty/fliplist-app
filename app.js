@@ -14,8 +14,8 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const LEADS=window.__LEADS,OWNERS=window.__OWNERS;
 const OUTCOMES=[['noanswer','No answer'],['hungup','Hung up'],['callback','Call back'],['notinterested','Not interested'],['interested','Interested'],['meeting','Meeting set']];
 const outLabel=Object.fromEntries(OUTCOMES);
-const COUNTY={MS:'Mississippi',GA:'Georgia',TX:'Texas · Houston metro'};
-const STATES=['MS','GA','TX'];STATES.forEach(s=>LEADS[s]=LEADS[s]||[]);
+const COUNTY={MS:'Mississippi',GA:'Georgia'};
+const STATES=['MS','GA'];STATES.forEach(s=>LEADS[s]=LEADS[s]||[]);
 /* Counties: every county in each state, with coverage status. Hinds and Fulton first. */
 const FIRST={MS:'Hinds',GA:'Fulton'};
 const STATUS={live:['Live','Leads load automatically from the county'],partial:['Partial','Some notices load automatically; others are added by hand'],manual:['Manual','Leads are added by hand from listings'],not_yet:['Not yet','No free notice source connected yet']};
@@ -257,7 +257,7 @@ function fillPicker(){
 }
 function renderStatus(){
   const c=filters.cty&&COUNTIES.find(x=>x.st===county&&x.name===filters.cty);
-  if(!c){const cs=countiesOf(county),by=s=>cs.filter(x=>statusOf(x)===s).length;$('#cstatus').innerHTML=`<span class="st-chip st-live"><i></i>${by('live')} Live</span><span class="st-chip st-partial"><i></i>${by('partial')} Partial</span><span class="st-chip st-manual"><i></i>${by('manual')} Manual</span><span class="st-chip st-not_yet"><i></i>${by('not_yet')} Not yet</span><span>${esc(SALE_RULE[county])}.</span>`;return}
+  if(!c){const cs=countiesOf(county),by=s=>cs.filter(x=>statusOf(x)===s).length;$('#cstatus').innerHTML=`<span class="st-chip st-live"><i></i>${by('live')} Live</span><span class="st-chip st-partial"><i></i>${by('partial')} Partial</span><span class="st-chip st-not_yet"><i></i>${by('not_yet')} Not yet</span><span>${esc(SALE_RULE[county])}.</span>`;return}
   const s=statusOf(c);
   $('#cstatus').innerHTML=`<span class="st-chip st-${s}" title="${esc(STATUS[s][1])}"><i></i>${STATUS[s][0]}</span><span>${esc(c.note||STATUS[s][1])}</span>${c.srcName?`<span>Source: ${c.srcUrl?`<a href="${esc(c.srcUrl)}" target="_blank" rel="noopener">${esc(c.srcName)} ↗</a>`:esc(c.srcName)}</span>`:''}${c.asof?`<span>Data as of ${new Date(c.asof).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</span>`:''}<span>Sale: ${esc(c.venue||c.rule||SALE_RULE[county])}${c.seat&&!(c.venue||'').includes(c.seat.split(' /')[0])?' ('+esc(c.seat)+')':''}</span>`;
 }
@@ -846,7 +846,7 @@ function renderPulse(){
 }
 
 /* ---------- Portfolio ---------- */
-const PF=[{id:'pf1',addr:'2410 Bramble Cove Dr',city:'Houston, TX 77084',buy:158000,rehab:46500,sale:289000,days:112,note:'Full kitchen and both baths. Under contract in 9 days.'},{id:'pf2',addr:'915 Sorrel Ridge Ln',city:'Spring, TX 77373',buy:121000,rehab:38200,sale:229500,days:97,note:'Sat vacant 8 months. New roof, vinyl plank floors, paint.'},{id:'pf3',addr:'3307 Kestrel Park Way',city:'Katy, TX 77449',buy:204000,rehab:52800,sale:339000,days:141,note:'Opened up the kitchen wall. Got multiple offers.'}];
+const PF=[{id:'pf1',addr:'2410 Bramble Cove Dr',city:'Jackson, MS 39211',buy:158000,rehab:46500,sale:289000,days:112,note:'Full kitchen and both baths. Under contract in 9 days.'},{id:'pf2',addr:'915 Sorrel Ridge Ln',city:'Brandon, MS 39047',buy:121000,rehab:38200,sale:229500,days:97,note:'Sat vacant 8 months. New roof, vinyl plank floors, paint.'},{id:'pf3',addr:'3307 Kestrel Park Way',city:'Marietta, GA 30062',buy:204000,rehab:52800,sale:339000,days:141,note:'Opened up the kitchen wall. Got multiple offers.'}];
 function renderPortfolio(){
   const rows=PF.map(p=>{const other=Math.round(p.sale*.08+6500);const profit=p.sale-p.buy-p.rehab-other;return {...p,other,profit,roi:profit/(p.buy+p.rehab+other)*100}});
   const tp=rows.reduce((a,b)=>a+b.profit,0),ad=Math.round(rows.reduce((a,b)=>a+b.days,0)/rows.length),ar=rows.reduce((a,b)=>a+b.roi,0)/rows.length;
@@ -887,7 +887,7 @@ $('#feed').addEventListener('click',e=>{const f=e.target.closest('[data-id-alert
 $('#feed').addEventListener('keydown',e=>{const f=e.target.closest('[data-id-alert]');if(f&&e.key==='Enter')openLead(f.dataset.idAlert)});
 
 /* ---------- Probate add-on ---------- */
-const PROBATE=[{id:'p1',addr:'5108 Heron Bend Dr',city:'Houston, TX 77096',estate:'Estate of L. Moreno',filed:'2026-11-16',val:268000,bd:3,ba:2,sf:1690,occ:'Vacant'},{id:'p2',addr:'1225 Glenmarsh Ct',city:'Pasadena, TX 77503',estate:'Estate of W. Hartley',filed:'2026-11-19',val:204000,bd:3,ba:1.5,sf:1380,occ:'Vacant'},{id:'p3',addr:'7741 Old Mill Crossing',city:'Spring, TX 77379',estate:'Estate of G. Abernathy',filed:'2026-11-23',val:331000,bd:4,ba:2.5,sf:2410,occ:'Unknown'},{id:'p4',addr:'360 Dovetail Ln',city:'Humble, TX 77338',estate:'Estate of R. Okafor',filed:'2026-11-25',val:236000,bd:3,ba:2,sf:1560,occ:'Occupied'}];
+const PROBATE=[{id:'p1',addr:'5108 Heron Bend Dr',city:'Atlanta, GA 30318',estate:'Estate of L. Moreno',filed:'2026-11-16',val:268000,bd:3,ba:2,sf:1690,occ:'Vacant'},{id:'p2',addr:'1225 Glenmarsh Ct',city:'Southaven, MS 38671',estate:'Estate of W. Hartley',filed:'2026-11-19',val:204000,bd:3,ba:1.5,sf:1380,occ:'Vacant'},{id:'p3',addr:'7741 Old Mill Crossing',city:'Decatur, GA 30032',estate:'Estate of G. Abernathy',filed:'2026-11-23',val:331000,bd:4,ba:2.5,sf:2410,occ:'Unknown'},{id:'p4',addr:'360 Dovetail Ln',city:'Madison, MS 39110',estate:'Estate of R. Okafor',filed:'2026-11-25',val:236000,bd:3,ba:2,sf:1560,occ:'Occupied'}];
 function renderProbate(){
   const on=store.get('probateWait',false);
   $('#probate').innerHTML=PROBATE.map((p,i)=>`<article class="card" style="--i:${i};cursor:default"><div class="ph">${house(p.id)}<span class="ribbon">Add-on</span><span class="tl pill glass">Case filed ${short(p.filed)}</span></div>

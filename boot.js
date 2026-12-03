@@ -78,7 +78,7 @@
   }
 
   // States the app knows, in picker order. Leads are grouped by the county's state.
-  const STATES = ['MS', 'GA', 'TX'];
+  const STATES = ['MS', 'GA'];
   const shortName = c => (c.name || c.id).replace(/ County$/i, '');
   const STAGE = { preforeclosure: 'pre', pre_foreclosure: 'pre', auction: 'auction', postponed: 'postponed', cancelled: 'cancelled', cured_sold: 'cured', reo: 'reo', sold: 'sold' };
 
@@ -197,8 +197,9 @@
     const counties = Object.fromEntries((cs || []).map(c => [c.id, c]));
     const byState = Object.fromEntries(STATES.map(k => [k, []]));
     for (const r of leads) {
-      const st = (counties[r.county_id] || {}).state || 'TX';
-      (byState[st] = byState[st] || []).push(toLead(r, counties));
+      const st = (counties[r.county_id] || {}).state;
+      if (!STATES.includes(st)) continue; // Mississippi and Georgia only
+      byState[st].push(toLead(r, counties));
     }
     window.__LEADS = byState;
     window.__COUNTIES = (cs || []).filter(c => STATES.includes(c.state)).map(toCounty);
