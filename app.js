@@ -494,7 +494,7 @@ function paintDrawer(){
        </div></details></section>
      <section class="pp-sec"><h3>Comps and ARV</h3>${compsBlock(l)}</section>
      <section class="pp-sec"><h3>Source</h3><p class="hint" style="margin:0">${esc(l.srcName||'County record')}${l.ref?` · <span class="mono">${esc(l.ref)}</span>`:''} · Data as of ${asOf(l)||'—'}${l.firstSeen?` · First seen ${short(String(l.firstSeen).slice(0,10))}`:''}${l.statusAt?` · Status updated ${new Date(l.statusAt).toLocaleDateString('en-US',{month:'short',day:'numeric'})}`:''}${l.addedBy?` · Added by ${esc((TEAM.find(m=>m.id===l.addedBy)||{}).name||'staff')}`:''}${l.nsrc?`<br>Area value: ${esc(l.nsrc)}${/Zillow/.test(l.nsrc)?'. Data provided by Zillow Group.':''}`:''}</p>
-     ${l.notes?`<p class="rnote${l.dnc?' dnc':''}"><b>Research notes:</b> ${esc(l.notes)}</p>`:''}</section>
+     ${l.notes?`<p class="rnote${l.dnc?' dnc':''}"><b>Research notes:</b> <span style="white-space:pre-line;flex:1 1 100%">${esc(l.notes)}</span></p>`:''}</section>
      ${ADMIN?staffBox(l):''}
     </div>
     <aside class="pp-side">
