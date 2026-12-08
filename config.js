@@ -7,6 +7,8 @@ window.FLIPLIST_CONFIG = {
   // Google Cloud restrict it to the website ekeyrealty.github.io/* and to the Street View Static API only, and set a daily cap.
   // Leave it empty to turn street photos off.
   streetViewKey: 'AIzaSyATiRaE_rf0fre83fBLqF3Je30ilwg7dVM',
+  // Optional: a key with the Maps Embed API turned on, for the map on each lead's page. Empty uses Google's plain embedded map.
+  googleEmbedKey: '',
   tiles: {
     url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=cb1_5kkp_1_172ad3e9e9bc5f12e6fddc22',
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>',
