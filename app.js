@@ -187,7 +187,13 @@ function renderNav(all){
   const na=alertItems().length;const TL=[['lists','Saved lists',I.star,LISTS.length?`<span class="ct">${LISTS.length}</span>`:''],['alerts','Alerts',I.bell,na?`<span class="ct">${na}</span>`:''],['calc','Flip Calculator',I.calc],['portfolio','Flip portfolio',I.star],['team','Team',I.team]];if(window.FL_ADMIN)TL.unshift(['inbox','To check',I.todo,INBOX.length?`<span class="ct">${INBOX.length}</span>`:'']);
   const week=VIEWS.map(([v,lab,ic])=>a(v,lab,ic,`<span class="ct">${c[v]}</span>`)).join('');
   const ex=EX.map(x=>a(...x)).join(''),tl=TL.map(x=>a(...x)).join('');
-  $('#side-all').innerHTML=`<p class="navlabel">This week</p><div class="navgrp">${week}</div><p class="navlabel" style="margin-top:14px">Explore</p><div class="navgrp">${ex}</div><p class="navlabel" style="margin-top:14px">Tools</p><div class="navgrp">${tl}</div>`;
+  // Desktop: a website-style top menu. The main pages sit in the bar; the rest open from "More".
+  const tb=(v,lab,extra='')=>`<a class="nav-btn" href="#${v}" aria-current="${cur===v}"><span>${lab}</span>${extra}</a>`;
+  const top=[['all','Leads',`<span class="ct">${c.all}</span>`],['todo','To call',`<span class="ct">${c.todo}</span>`],['map','Map'],['calc','Calculator'],['lists','Saved lists'],['alerts','Alerts',na?`<span class="ct">${na}</span>`:'']];
+  if(window.FL_ADMIN)top.push(['inbox','To check',INBOX.length?`<span class="ct">${INBOX.length}</span>`:'']);
+  const rest=[['hot','Interested',`<span class="ct">${c.hot}</span>`],['meeting','Meetings',`<span class="ct">${c.meeting}</span>`],['pulse','Market pulse'],['probate','Probate leads','<span class="new">Add-on</span>'],['portfolio','Flip portfolio'],['team','Team']];
+  const moreOn=rest.some(r=>r[0]===cur),wasOpen=!!document.querySelector('#side-all details[open]');
+  $('#side-all').innerHTML=`<div class="topnav">${top.map(x=>tb(...x)).join('')}<details class="menu"${wasOpen?' open':''}><summary class="nav-btn" aria-current="${moreOn}"><span>More</span>${I.down||'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'}</summary><div class="menu-pop">${rest.map(x=>tb(...x)).join('')}</div></details></div>`;
   const inMore=!['all','map','calc','alerts'].includes(cur);
   $('#tabs').innerHTML=a('all','Leads',I.all,`<span class="ct">${c.all}</span>`)+a('map','Map',I.map)+a('calc','Calculator',I.calc)+a('alerts','Alerts',I.bell)+`<button class="nav-btn" id="more-btn" aria-current="${inMore}">${I.more}<span>More</span></button>`;
   $('#more').innerHTML=`<span class="grab"></span><p class="navlabel">This week</p>${week}<p class="navlabel">Explore</p>${ex}<p class="navlabel">Tools</p>${tl}`;
@@ -936,7 +942,7 @@ $('#probate-cta').addEventListener('click',e=>{const on=!store.get('probateWait'
 
 /* ---------- More sheet (phone) ---------- */
 function closeMore(){$('#more').classList.remove('open');$('#more').setAttribute('aria-hidden','true');if(!current)$('#scrim').classList.remove('open')}
-document.addEventListener('click',e=>{if(e.target.closest('#more-btn')){$('#more').classList.add('open');$('#more').setAttribute('aria-hidden','false');$('#scrim').classList.add('open')}else if(e.target.closest('#more a'))closeMore()});
+document.addEventListener('click',e=>{const dm=document.querySelector('#side-all details[open]');if(dm&&(!e.target.closest('#side-all details')||e.target.closest('.menu-pop a')))dm.open=false;if(e.target.closest('#more-btn')){$('#more').classList.add('open');$('#more').setAttribute('aria-hidden','false');$('#scrim').classList.add('open')}else if(e.target.closest('#more a'))closeMore()});
 document.addEventListener('input',e=>{if(e.target.matches('.ba input[type=range]'))e.target.parentElement.style.setProperty('--cut',e.target.value+'%')});
 
 /* ---------- Banner photos ----------
