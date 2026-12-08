@@ -1,0 +1,31 @@
+name: Banner photos
+
+# Picks fresh banner photos from Unsplash every Monday and saves the list in data/banner-photos.json.
+# Needs the repository secret UNSPLASH_ACCESS_KEY (Settings > Secrets and variables > Actions). Until it exists, the job does nothing.
+on:
+  schedule:
+    - cron: '0 13 * * 1'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [tools/banner_photos.py]
+
+permissions:
+  contents: write
+
+jobs:
+  photos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python tools/banner_photos.py
+        env:
+          UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
+      - name: Commit if changed
+        run: |
+          git add data/banner-photos.json 2>/dev/null || exit 0
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh banner photos from Unsplash"
+          git push
