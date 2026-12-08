@@ -38,8 +38,12 @@ const venueOf=l=>l.venue||(countyOf(l)||{}).venue||(l.st==='GA'?l.cty+' County C
 const STAGES={pre:['Pre-Foreclosure','pre','Default document filed (NOD, lis pendens, or notice of sale)'],auction:['Auction','auction','Trustee or sheriff sale notice filed, with a sale date'],reo:['Bank Owned / REO','reo','Lender-owned after a failed auction'],cured:['Cured / Sold','cured','Loan brought current, or sold before the sale'],postponed:['Postponed','auction','Sale date moved; still headed to auction'],cancelled:['Cancelled','cured','Sale cancelled'],sold:['Sold','cured','Sold at or after the sale']};
 const LISTED=['pre','auction','postponed'];
 const stageOf=l=>l.stage||(l.sale?'auction':'pre');
-const ltvOf=l=>{if(l.ltv!=null)return l.ltv>3?l.ltv/100:l.ltv;return l.bal!=null&&l.val?l.bal/l.val:null};
-const eqOf=l=>l.eq!=null?l.eq:(l.bal!=null&&l.val!=null?l.val-l.bal:null);
+/* Balance: the lender's figure when public, else the database's estimate from the original loan amount and date.
+   Equity and LTV worked out from an estimate are marked ≈ wherever they show. */
+const balOf=l=>l.bal!=null?l.bal:l.estBal;
+const eqIsEst=l=>l.eq==null&&l.bal==null&&l.estBal!=null,ltvIsEst=l=>l.ltv==null&&l.bal==null&&l.estBal!=null;
+const ltvOf=l=>{if(l.ltv!=null)return l.ltv>3?l.ltv/100:l.ltv;const b=balOf(l);return b!=null&&l.val?b/l.val:null};
+const eqOf=l=>{if(l.eq!=null)return l.eq;const b=balOf(l);return b!=null&&l.val!=null?l.val-b:null};
 const eqPct=l=>{const e=eqOf(l);return e==null||!l.val?null:e/l.val};
 const isHighEq=l=>{const p=eqPct(l),t=ltvOf(l),e=eqOf(l);return (p!=null&&p>=.5)||(t!=null&&t<.5)||(e!=null&&e>=100000)};
 const isUpside=l=>{const e=eqOf(l);return e!=null&&e<0};
@@ -231,7 +235,7 @@ function card(l,i){
      <div class="badges">${badges(l)}</div>
      <div><h3>${esc(l.addr)}</h3><p class="meta">${esc(l.city)} · ${esc(l.cty)} County · ${bdba(l)}${l.sf?' · '+l.sf.toLocaleString()+' sq ft':''}</p>${venueLine(l)}</div>
      <div class="trio"><div><div class="k">Area value</div><div class="v">${kOr(l.nbhd)}</div></div><div><div class="k">Est. value</div><div class="v">${kOr(l.val)}${l.val!=null&&l.valSrc?`<span class="est">${esc(l.valSrc)}</span>`:""}</div></div><div><div class="k">Below area</div><div class="v" style="color:${gp==null?'var(--muted)':gp>0?'var(--sea-ink)':'var(--stop)'}">${gapTxt(gp)}</div></div></div>
-     <div class="trio sm"><div><div class="k">Loan balance</div><div class="v"${l.bal==null&&l.estBal!=null?` title="${esc(l.estBalNote||'Estimate')}"`:''}>${l.bal!=null?k(l.bal):l.estBal!=null?'≈'+k(l.estBal)+'<span class="est">Estimate, see note</span>':'—'}</div></div><div><div class="k">Equity</div><div class="v">${eq==null?'—':k(eq)+(ep!=null?' · '+Math.round(ep*100)+'%':'')}</div></div><div><div class="k">LTV</div><div class="v">${lt==null?'—':Math.round(lt*100)+'%'}</div></div></div>
+     <div class="trio sm"><div><div class="k">Loan balance</div><div class="v"${l.bal==null&&l.estBal!=null?` title="${esc(l.estBalNote||'Estimate')}"`:''}>${l.bal!=null?k(l.bal):l.estBal!=null?'≈'+k(l.estBal)+'<span class="est">Estimate, see note</span>':'—'}</div></div><div><div class="k">Equity</div><div class="v">${eq==null?'—':(eqIsEst(l)?'≈':'')+k(eq)+(ep!=null?' · '+Math.round(ep*100)+'%':'')}</div></div><div><div class="k">LTV</div><div class="v">${lt==null?'—':(ltvIsEst(l)?'≈':'')+Math.round(lt*100)+'%'}</div></div></div>
      <div class="spread-track" title="How far below the area value"><i style="width:${Math.min(100,Math.max(0,gapPct(l)||0)/.6*100)}%"></i></div>
      ${asofLine(l)}
      <div class="cfoot"><span class="status ${st.outcome?'s-'+st.outcome:''}">${l.dnc&&!st.outcome?'Do not call':st.outcome?outLabel[st.outcome]:'Not called'}</span>
@@ -452,7 +456,7 @@ function paintDrawer(){
      <section class="pp-sec"><h3>Value insights</h3>
      <div class="dealbox"><div><div class="k">Area value</div><div class="v">${fmt(l.nbhd)}</div></div><div><div class="k">Est. value</div><div class="v">${fmt(l.val)}${l.val!=null&&l.valSrc?`<span class="est">${esc(l.valSrc)}</span>`:""}</div></div><div><div class="k">Below area</div><div class="v">${gapTxt(gapOf(l))}</div></div></div>${gapLine(l)}
      <p class="d-sub">Loan and equity</p>
-     ${facts([['Loan balance',l.bal==null?null:fmt(l.bal),'Not in public records'],['Estimated balance',l.estBal==null?null:'≈'+fmt(l.estBal),'No original loan date'],['Equity',eqOf(l)==null?null:fmt(eqOf(l))+(eqPct(l)!=null?` (${Math.round(eqPct(l)*100)}%)`:''),'Needs loan balance'],['LTV',ltvOf(l)==null?null:Math.round(ltvOf(l)*100)+'%','Needs loan balance'],['Original loan',l.bid==null?null:fmt(l.bid),'Not stated'],['Lender',l.lender,'Not named'],['High Equity',isHighEq(l)?'Yes':eqOf(l)==null&&ltvOf(l)==null?null:'No','Unknown']])}
+     ${facts([['Loan balance',l.bal==null?null:fmt(l.bal),'Not in public records'],['Estimated balance',l.estBal==null?null:'≈'+fmt(l.estBal),'Needs the original loan amount and date'],['Equity',eqOf(l)==null?null:(eqIsEst(l)?'≈':'')+fmt(eqOf(l))+(eqPct(l)!=null?` (${Math.round(eqPct(l)*100)}%)`:''),'Needs loan balance'],['LTV',ltvOf(l)==null?null:(ltvIsEst(l)?'≈':'')+Math.round(ltvOf(l)*100)+'%','Needs loan balance'],['Original loan',l.bid==null?null:fmt(l.bid),'Not stated'],['Lender',l.lender,'Not named'],['High Equity',isHighEq(l)?'Yes':eqOf(l)==null&&ltvOf(l)==null?null:'No','Unknown']])}
      ${l.estBal!=null?`<p class="honest"><b>Estimated balance:</b> ${esc(l.estBalNote||'An estimate, not the lender\'s payoff figure.')}</p>`:''}
      <p class="honest">Equity and LTV show only when a source gives the actual loan balance. FlipList never fills them with a guess.</p>
      <a class="b3 coral" href="#calc" data-calc="${id}" style="margin-top:12px;width:100%">${I.calc}Run the numbers: rehab, MAO and profit</a></section>
