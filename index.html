@@ -842,6 +842,68 @@ textarea.note{background:var(--cream);border-color:var(--taupe);border-radius:va
   .list-head h2{font-size:28px}
   .gallery{gap:24px}
 }
+
+/* ---------- Signed-in pages as a website (Dec 8): top menu, centered page, real footer ---------- */
+@media (min-width:901px){
+  .shell{display:block}
+  .side{position:sticky;top:0;z-index:30;height:auto;flex-direction:row;align-items:center;gap:28px;padding:0 max(40px,calc((100vw - 1320px)/2));min-height:84px;border-right:0;border-bottom:1px solid var(--hair);background:rgba(255,255,255,.97);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);overflow:visible}
+  .side .brand{padding:0;flex:none}
+  .side .brand .icon{width:36px}
+  #side-all{flex:1;display:flex;justify-content:center;min-width:0}
+  .topnav{display:flex;align-items:center;gap:2px;flex-wrap:wrap;justify-content:center}
+  .topnav .nav-btn{min-height:84px;padding:0 14px;gap:6px;font:500 12.5px/1 var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--ink);background:none!important;box-shadow:none!important;border-radius:0;position:relative;white-space:nowrap}
+  .topnav .nav-btn::after{content:"";position:absolute;left:14px;right:14px;bottom:24px;height:1px;background:var(--bronze);transform:scaleX(0);transition:transform .2s}
+  .topnav .nav-btn:hover{color:var(--green)}
+  .topnav .nav-btn:hover::after,.topnav .nav-btn[aria-current="true"]::after{transform:scaleX(1)}
+  .topnav .nav-btn[aria-current="true"]{color:var(--green);font-weight:600}
+  .topnav .nav-btn .ct{font-size:11px;letter-spacing:0;color:var(--bronze);margin-left:0}
+  .topnav .nav-btn svg{width:14px;height:14px;color:currentColor}
+  .menu{position:relative}
+  .menu summary{list-style:none;cursor:pointer}
+  .menu summary::-webkit-details-marker{display:none}
+  .menu[open] summary svg{transform:rotate(180deg)}
+  .menu-pop{position:absolute;top:calc(100% - 12px);right:0;min-width:230px;background:#fff;border:1px solid var(--hair);border-top:2px solid var(--bronze);box-shadow:0 24px 48px -24px rgba(20,40,28,.35);padding:8px 0;display:grid}
+  .menu-pop .nav-btn{min-height:46px;padding:0 20px;justify-content:space-between;letter-spacing:.1em}
+  .menu-pop .nav-btn::after{display:none}
+  .menu-pop .nav-btn:hover,.menu-pop .nav-btn[aria-current="true"]{background:var(--cream)!important}
+  .side-foot{margin:0;flex:none;display:flex;align-items:center;gap:14px}
+  .side-foot .next{border:0;padding:0;display:grid;gap:2px;text-align:right}
+  .side-foot .next .k{font-size:10.5px}
+  .side-foot .next b{font-size:16px;margin:0}
+  .side-foot .next .bar,.side-foot .next small,.side-foot .sample{display:none}
+  .side .fl-acct{width:auto;margin:0;border:0;padding:6px 0;font-size:10.5px;flex:none;background:none}
+  .side .fl-acct:hover{color:var(--green)}
+  .main{padding:40px max(40px,calc((100vw - 1320px)/2)) 0!important}
+  .inner{max-width:none}
+  .shore{min-height:400px;padding:80px 64px 52px}
+}
+@media (min-width:901px) and (max-width:1280px){
+  .side{gap:16px;padding:0 24px}
+  .topnav .nav-btn{padding:0 9px;letter-spacing:.08em;font-size:12px}
+  .topnav .nav-btn::after{left:9px;right:9px}
+  .side-foot .next{display:none}
+}
+
+/* Cards read like property listings: fewer marks on the photo, numbers set calmly */
+.card .spread-track{display:none}
+.ph .bl .av{width:28px;height:28px;font-size:12px;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+.score{width:48px;height:48px}
+.score svg{inset:2px;width:44px;height:44px}
+.pill.cam{font-size:12px}
+.badges .bdg{font-size:11px;text-transform:uppercase;letter-spacing:.1em;padding:4px 8px}
+.cbody .asof{font-size:12px}
+.cfoot{padding-top:4px}
+
+/* Footer, like a real company site */
+.site-foot{margin:96px calc(-1 * max(40px,calc((100vw - 1320px)/2))) 0;padding:56px max(40px,calc((100vw - 1320px)/2)) 40px;background:#0F2A1A;color:rgba(249,247,242,.78);display:grid;gap:12px;border-top:3px solid var(--bronze)}
+.site-foot .sf-brand{display:flex;gap:10px;align-items:center}
+.site-foot .sf-brand img:last-child{filter:brightness(0) invert(1);opacity:.92}
+.site-foot .sf-line{font-family:var(--f-serif);font-weight:300;font-size:22px;color:#fff;max-width:30em}
+.site-foot .sf-src{font-size:13.5px;max-width:62em;line-height:1.6}
+.site-foot .photo-credits{color:rgba(249,247,242,.7);font-size:12.5px;padding:0}
+.site-foot .sf-copy{margin-top:18px;padding-top:18px;border-top:1px solid rgba(249,247,242,.15);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:rgba(249,247,242,.55)}
+@media (max-width:900px){.site-foot{margin:64px -16px 0;padding:40px 20px 32px}.site-foot .sf-line{font-size:19px}}
+.drawer:not(.open){box-shadow:none}
 </style>
 </head>
 <body>
@@ -859,7 +921,7 @@ textarea.note{background:var(--cream);border-color:var(--taupe);border-radius:va
       <div class="next"><span class="k">Next list</span><b>Mon, Dec 7</b><div class="bar"><i></i></div><small>New pre-foreclosures drop every Monday.</small></div>
       <span class="sample" title="County foreclosure notices for Mississippi and Georgia, checked against county records">Real leads · Dec 1</span>
     </div>
-  <p class="photo-credits">Photos: <a href="https://unsplash.com/@rstar50?utm_source=fliplist&amp;utm_medium=referral" target="_blank" rel="noopener">Roger Starnes Sr</a>, <a href="https://unsplash.com/@sophienito?utm_source=fliplist&amp;utm_medium=referral" target="_blank" rel="noopener">Sophie N</a>, <a href="https://unsplash.com/@jakubzerdzicki?utm_source=fliplist&amp;utm_medium=referral" target="_blank" rel="noopener">Jakub Żerdzicki</a>, <a href="https://unsplash.com/@thomascpark?utm_source=fliplist&amp;utm_medium=referral" target="_blank" rel="noopener">Thomas Park</a> on <a href="https://unsplash.com/?utm_source=fliplist&amp;utm_medium=referral" target="_blank" rel="noopener">Unsplash</a></p></aside>
+  </aside>
 
   <main class="main">
     <div class="inner">
@@ -1091,6 +1153,13 @@ textarea.note{background:var(--cream);border-color:var(--taupe);border-radius:va
         </div>
       </section>
     </div>
+    <footer class="site-foot">
+      <div class="sf-brand"><img src="logo-icon.png" alt="" width="34"><img src="logo-word.png" alt="FlipList" height="20"></div>
+      <p class="sf-line">Pre-foreclosure leads priced below their neighborhood value · Mississippi and Georgia</p>
+      <p class="sf-src">Leads come from county foreclosure notices and county property records. Area values: county appraisal, or ZIP home values (Data provided by Zillow Group). Fields with no source are left blank.</p>
+      <p class="photo-credits">Photos: <a href="https://unsplash.com/@rstar50?utm_source=fliplist&amp;utm_medium=referral" target="_blank" rel="noopener">Roger Starnes Sr</a>, <a href="https://unsplash.com/@sophienito?utm_source=fliplist&amp;utm_medium=referral" target="_blank" rel="noopener">Sophie N</a>, <a href="https://unsplash.com/@jakubzerdzicki?utm_source=fliplist&amp;utm_medium=referral" target="_blank" rel="noopener">Jakub Żerdzicki</a>, <a href="https://unsplash.com/@thomascpark?utm_source=fliplist&amp;utm_medium=referral" target="_blank" rel="noopener">Thomas Park</a> on <a href="https://unsplash.com/?utm_source=fliplist&amp;utm_medium=referral" target="_blank" rel="noopener">Unsplash</a></p>
+      <p class="sf-copy">© 2026 FlipList · For licensed real estate professionals and investors</p>
+    </footer>
   </main>
 </div>
 
@@ -1109,7 +1178,7 @@ textarea.note{background:var(--cream);border-color:var(--taupe);border-radius:va
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script>window.FLIPLIST_VERSION='8958bd5f26'</script>
+<script>window.FLIPLIST_VERSION='5ffafba695'</script>
 <script src="config.js?v=44b2b7a2e7"></script>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
