@@ -100,7 +100,7 @@
       val: n(r.est_value), valSrc: r.est_value_source || null, nbhd: n(r.neighborhood_value),
       vacant: r.vacant == null ? null : !!r.vacant, absentee: r.absentee == null ? null : !!r.absentee, oos: r.out_of_state_owner == null ? null : !!r.out_of_state_owner,
       lender: r.lender || null,
-      phones: (r.lead_phones || []).map(p => [p.phone, p.source_count, `${p.line_type ? p.line_type[0].toUpperCase() + p.line_type.slice(1) : 'Phone'} · ${(p.sources || []).join(' + ')}`]),
+      phones: (r.lead_phones || []).map(p => [p.phone, p.source_count, `${p.line_type ? (p.line_type === 'voip' ? 'VoIP' : p.line_type[0].toUpperCase() + p.line_type.slice(1)) : 'Phone'} · ${(p.sources || []).join(' + ')}${p.verified_at ? '' : ' · not verified'}`]),
       ref: r.source_ref, src: clerk ? 'clerk' : /listing/i.test(r.source || '') ? 'listing' : 'notice',
       srcName: (r.source || '').replace(' auction listing', ' listing'), url: r.source_url || r.notice_url,
       asof: r.data_as_of || r.created_at,
@@ -192,7 +192,7 @@
     // Leads with a sale from today on, or no sale date yet. Fetched again on a timer so new leads and changed dates show up.
     const fetchLeads = () => {
       const d = new Date(); const day = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-      return all(() => db.from('leads').select('*,lead_phones(phone,line_type,source_count,sources)').or('sale_on.gte.' + iso(day) + ',sale_on.is.null').order('sale_on', { nullsFirst: false }).order('address'));
+      return all(() => db.from('leads').select('*,lead_phones(phone,line_type,source_count,sources,verified_at)').or('sale_on.gte.' + iso(day) + ',sale_on.is.null').order('sale_on', { nullsFirst: false }).order('address'));
     };
     const [{ data: cs }, leads, acts] = await Promise.all([
       db.from('counties').select('*').order('state').order('name'),
@@ -234,7 +234,7 @@
           if (error) throw error;
         },
         async fetchOne(id) {
-          const { data, error } = await db.from('leads').select('*,lead_phones(phone,line_type,source_count,sources)').eq('id', id).single();
+          const { data, error } = await db.from('leads').select('*,lead_phones(phone,line_type,source_count,sources,verified_at)').eq('id', id).single();
           if (error) throw error;
           return { lead: toLead(data, counties), owner: data.owner_name || 'Owner of record' };
         }
