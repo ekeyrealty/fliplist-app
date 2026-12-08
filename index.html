@@ -652,6 +652,10 @@ body{background:var(--g-page) fixed}
 .pickers select{font-size:17px;min-height:50px}
 @media (max-width:640px){.pickers{grid-template-columns:1fr}.bs-row input{font-size:17px}.bs-row .b3{padding-inline:10px}}
 @media (max-width:640px){.shore{padding:26px 20px 34px;min-height:0}.shore::before{bottom:10px;right:12px}}
+.shore.has-cr::before{content:none}
+.shore-cr{position:absolute;right:16px;bottom:14px;margin:0;font-size:11px;letter-spacing:.02em;color:rgba(249,247,242,.85);z-index:2}
+.shore-cr a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+@media (max-width:640px){.shore-cr{bottom:10px;right:12px}}
 #leads-view .shore{--ph:url(assets/photos/brick-porch.webp);--pp:78% 40%;--cr:"Photo: Roger Starnes Sr · Unsplash"}
 #map-view .shore{--ph:url(assets/photos/aerial.webp);--pp:50% 50%;--cr:"Photo: Sophie N · Unsplash"}
 #pulse-view .shore{--ph:url(assets/photos/aerial.webp);--pp:50% 70%;--cr:"Photo: Sophie N · Unsplash"}
@@ -929,8 +933,8 @@ body{background:var(--g-page) fixed}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script>window.FLIPLIST_VERSION='de37460ff0'</script>
-<script src="config.js?v=24b1e4fd3a"></script>
+<script>window.FLIPLIST_VERSION='8958bd5f26'</script>
+<script src="config.js?v=067d42b966"></script>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
 <div id="fl-gate"><div class="fl-card"><p class="fl-msg">Loading…</p></div></div>

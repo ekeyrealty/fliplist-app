@@ -7,6 +7,10 @@ The member website for FlipList: sign in, see this week's pre-foreclosure leads,
 - **Sign-in:** email sign-in link (Supabase Auth). The site's address must be listed in Supabase under Authentication > URL Configuration.
 - **Map:** street map tiles from CARTO, using OpenStreetMap data. Each lead also links to Google Maps, Street View and Google turn-by-turn directions.
 
+- **Photos that update on their own:**
+  - *Lead cards:* each lead shows Google's Street View photo of its address, loaded live from Google (Google's terms don't allow saving copies). Turn it on by putting a Google Maps browser key in `config.js` (`streetViewKey`), restricted to `ekeyrealty.github.io/*` and the Street View Static API, with a daily cap. Where Google has no street photo, the card says "No photo of this house yet". Photos from the MLS or added by hand come first.
+  - *Page banners:* `.github/workflows/banner-photos.yml` picks new Unsplash photos every Monday into `data/banner-photos.json` (needs the repo secret `UNSPLASH_ACCESS_KEY`). Photos load from Unsplash, change daily per page, and credit the photographer. Until the secret exists, the built-in photos stay.
+
 Files:
 
 - `index.html` holds the screens and styles.

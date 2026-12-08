@@ -105,7 +105,7 @@ function houseArt(seed,mode='normal'){
   if(before)s+=`<rect x="${W-80}" y="${yB-24}" width="3" height="36" fill="#6E6A66"/><rect x="${W-100}" y="${yB-30}" width="44" height="18" rx="2" fill="#E5E2DD"/><text x="${W-78}" y="${yB-17}" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="8" fill="#6E6A66">NOTICE</text>`;
   return s+`</svg>`;
 }
-const media=(src,seed,mode)=>src?`<img src="${src}" alt="" loading="lazy">`:house(seed,mode);
+const media=(src,seed,mode)=>src?`<img src="${esc(src)}" alt="${isSv(src)?'Google Street View of this address':''}" loading="lazy">`:house(seed,mode);
 
 /* ---------- Icons ---------- */
 const sv=(p,w=2)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -163,8 +163,20 @@ const SHARED_PHOTOS={
  '5941 Lake Trace Cir':'https://cdn.resize.sparkplatform.com/mu/1024x768/true/20210917110325815243000000-o.jpg',
  '3815 Meadow Ln':'https://cdn.resize.sparkplatform.com/mu/1024x768/true/20210930095719479208000000-o.jpg',
  '1292 Wooddell Dr':'https://cdn.resize.sparkplatform.com/mu/1024x768/true/20210916214247714800000000-o.jpg'};
+/* Google Street View: a real street photo of each lead's address, loaded live from Google every time (Google's terms don't allow saving copies).
+   Off until config.js has streetViewKey. Google answers "not found" when it has no street photo there, and the card then shows "No photo". */
+const SV_KEY=((window.FLIPLIST_CONFIG||{}).streetViewKey||'').trim(),svBad=new Set();
+const isSv=src=>typeof src==='string'&&src.startsWith('https://maps.googleapis.com/maps/api/streetview');
+function streetView(l){if(!SV_KEY)return null;
+  const where=l.addr&&/^\d/.test(l.addr)?`${l.addr}, ${l.city}`:(l.lat!=null&&l.lng!=null?`${l.lat},${l.lng}`:null);if(!where)return null;
+  const u='https://maps.googleapis.com/maps/api/streetview?size=640x400&source=outdoor&return_error_code=true&location='+encodeURIComponent(where)+'&key='+encodeURIComponent(SV_KEY);
+  return svBad.has(u)?null:u}
+document.addEventListener('error',e=>{const t=e.target;if(!(t instanceof HTMLImageElement)||!isSv(t.getAttribute('src')))return;svBad.add(t.getAttribute('src'));
+  const box=t.parentElement;t.remove();if(box&&!box.querySelector(':scope>img,:scope>svg,:scope>.nophoto'))box.insertAdjacentHTML('afterbegin',house());const c=box&&box.querySelector('.svcap');c&&c.remove();
+  clearTimeout(svT);svT=setTimeout(()=>{if(!$('#leads-view').hidden)renderLeads();if(current)paintDrawer()},400)},true);let svT=0;
 const sharedPhoto=l=>l.photo||SHARED_PHOTOS[l.addr]||null;
-const allPhotos=l=>{const p=photos[l.id]||[],s=sharedPhoto(l);return s?[...p,s]:p};
+const sharedList=l=>[sharedPhoto(l),streetView(l)].filter(Boolean);
+const allPhotos=l=>[...(photos[l.id]||[]),...sharedList(l)];
 const cover=l=>{const p=allPhotos(l);return p.length?p[0]:null};
 
 function renderNav(all){
@@ -381,19 +393,19 @@ $('#lists').addEventListener('click',async e=>{const b=e.target.closest('button'
 let current=null,gi=0,lastId=null;
 function openLead(id){current=byId(id);if(!current)return;lastId=id;gi=0;paintDrawer();$('#drawer').classList.add('open');$('#drawer').setAttribute('aria-hidden','false');$('#scrim').classList.add('open');document.body.style.overflow='hidden';setTimeout(()=>{const x=$('#d-close');x&&x.focus()},60)}
 function paintDrawer(){
-  const l=current,id=l.id,st=S(id),n=daysTo(l.sale),ph=allPhotos(l),sharedIdx=sharedPhoto(l)?(photos[id]||[]).length:-1,sc=score(l);
+  const l=current,id=l.id,st=S(id),n=daysTo(l.sale),ph=allPhotos(l),ownN=(photos[id]||[]).length,sc=score(l);
   const todayPos=l.sale?Math.max(0,Math.min(100,(TODAY-d(l.filed))/Math.max(1,d(l.sale)-d(l.filed))*100)):0;
   const endCol={go:'var(--sea)',warn:'var(--coral)',stop:'var(--stop)'}[daysCls(n)];
   const shots=ph.length?ph:[null];gi=Math.min(gi,shots.length-1);
   $('#d-scroll').innerHTML=`
    <div class="d-hero">${media(shots[gi],id)}
-     ${ph.length?'':'<span class="illus pill glass">Illustration · add real photos</span>'}
+     ${isSv(shots[gi])?'<span class="illus pill glass svcap">Google Street View · may show the house next door</span>':''}
      ${shots.length>1?`<button class="nav prev" data-g="-1" aria-label="Previous photo">${I.l}</button><button class="nav next" data-g="1" aria-label="Next photo">${I.r}</button>`:''}
      <button class="b3 ghost icon x" id="d-close" aria-label="Close lead">${I.x}</button>
      <div class="cap"><h2 id="d-title">${esc(l.addr)}</h2><p>${esc(l.city)} · ${STAGES[stageOf(l)][0]} · Deal score ${sc} · Data as of ${asOf(l)||'—'}</p></div>
    </div>
-   <div class="thumbs">${ph.map((p,i)=>`<button data-gi="${i}" aria-current="${i===gi}" aria-label="Photo ${i+1}">${media(p)}${i===sharedIdx?'':`<span class="del" data-del="${i}" role="button" aria-label="Remove photo ${i+1}">×</span>`}</button>`).join('')}<button class="add" data-upload="${id}" aria-label="Add photos">${I.cam}Add</button></div>
-   <div class="drop" id="drop">${I.up}<span>${sharedIdx>=0?'MLS photo above is shared with the team. Drop property photos here, or tap <b>Add</b> — photos you add stay on this device.':'Drop property photos here, or tap <b>Add</b>. Photos stay on this device in this preview.'}</span></div>
+   <div class="thumbs">${ph.map((p,i)=>`<button data-gi="${i}" aria-current="${i===gi}" aria-label="Photo ${i+1}">${media(p)}${i>=ownN?'':`<span class="del" data-del="${i}" role="button" aria-label="Remove photo ${i+1}">×</span>`}</button>`).join('')}<button class="add" data-upload="${id}" aria-label="Add photos">${I.cam}Add</button></div>
+   <div class="drop" id="drop">${I.up}<span>${ph.length>ownN?'MLS and Google Street View photos show for the whole team. Drop property photos here, or tap <b>Add</b>. Photos you add stay on this device.':'Drop property photos here, or tap <b>Add</b>. Photos you add stay on this device.'}</span></div>
    <div class="d-body">
    <div class="d-sec"><h3>Sale</h3><div class="badges" style="margin-bottom:10px">${badges(l)}</div>
      ${!l.sale?`<p class="honest">No sale date yet.${l.filed?` ${l.fl} ${short(l.filed)}.`:''} A sale date appears once a notice of sale is filed.</p>`:`<div class="timeline" aria-label="${l.fl} ${short(l.filed)}, sale ${short(l.sale)}, ${n} days away">
@@ -926,6 +938,25 @@ $('#probate-cta').addEventListener('click',e=>{const on=!store.get('probateWait'
 function closeMore(){$('#more').classList.remove('open');$('#more').setAttribute('aria-hidden','true');if(!current)$('#scrim').classList.remove('open')}
 document.addEventListener('click',e=>{if(e.target.closest('#more-btn')){$('#more').classList.add('open');$('#more').setAttribute('aria-hidden','false');$('#scrim').classList.add('open')}else if(e.target.closest('#more a'))closeMore()});
 document.addEventListener('input',e=>{if(e.target.matches('.ba input[type=range]'))e.target.parentElement.style.setProperty('--cut',e.target.value+'%')});
+
+/* ---------- Banner photos ----------
+   data/banner-photos.json is refreshed every week by a GitHub Action (.github/workflows/banner-photos.yml) from Unsplash.
+   Photos load straight from Unsplash (hotlinked, as Unsplash's API rules require) and each banner credits and links its photographer.
+   A different photo shows on each page, and they change every day. Until the file has photos, the built-in credited photos stay. */
+const UTM='utm_source=fliplist&utm_medium=referral',withUtm=u=>u+(u.includes('?')?'&':'?')+UTM;
+async function loadBanners(){
+  let data;try{const r=await fetch('data/banner-photos.json?d='+new Date().toISOString().slice(0,10),{cache:'no-cache'});if(!r.ok)return;data=await r.json()}catch(e){return}
+  const pool=(data&&data.photos||[]).filter(p=>p&&/^https:\/\/images\.unsplash\.com\//.test(p.src)&&p.name&&p.user&&p.page);if(!pool.length)return;
+  const day=Math.floor(Date.now()/864e5);
+  document.querySelectorAll('.shore').forEach((el,i)=>{const p=pool[(day+i*5)%pool.length];
+    el.style.setProperty('--ph',`url("${p.src.replace(/"/g,'%22')}")`);el.style.setProperty('--pp','50% 50%');el.classList.add('has-cr');
+    let a=el.querySelector(':scope>.shore-cr');if(!a){a=document.createElement('p');a.className='shore-cr';el.appendChild(a)}
+    a.innerHTML=`Photo: <a href="${esc(withUtm(p.user))}" target="_blank" rel="noopener">${esc(p.name)}</a> on <a href="${esc(withUtm('https://unsplash.com/'))}" target="_blank" rel="noopener">Unsplash</a>`});
+  const cr=document.querySelector('.photo-credits');if(cr){const seen=new Set([...cr.querySelectorAll('a')].map(a=>a.textContent));
+    const add=pool.filter(p=>!seen.has(p.name)&&seen.add(p.name)).map(p=>`<a href="${esc(withUtm(p.user))}" target="_blank" rel="noopener">${esc(p.name)}</a>`);
+    const as=[...cr.querySelectorAll('a')],at=as[as.length-2];if(add.length&&at)at.insertAdjacentHTML('afterend',', '+add.join(', '))}
+}
+loadBanners();
 
 /* ---------- Routing ---------- */
 const SECS={inbox:'inbox-view',lists:'lists-view',all:'leads-view',todo:'leads-view',hot:'leads-view',meeting:'leads-view',calc:'calc-view',map:'map-view',pulse:'pulse-view',probate:'probate-view',portfolio:'portfolio-view',team:'team-view',alerts:'alerts-view'};
