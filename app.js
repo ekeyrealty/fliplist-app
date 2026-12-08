@@ -423,15 +423,8 @@ function flags(l){const out=[];
 function similarTo(l){const same=ALL.filter(x=>x.id!==l.id&&x.st===l.st&&x.cty===l.cty);
   return same.sort((a,b)=>(b.zip===l.zip)-(a.zip===l.zip)||(gapOf(b)||0)-(gapOf(a)||0)).slice(0,8)}
 const simCard=x=>`<button class="pp-sim" type="button" data-sim="${x.id}"><span class="ph">${media(cover(x),x.id)}</span><span class="pp-sim-b"><b>${gapOf(x)==null?'Value not matched':gapTxt(gapOf(x))+' below area'}</b><span>${esc(x.addr)}</span><small>${esc(x.city)} · ${bdba(x)}${x.sf?' · '+x.sf.toLocaleString()+' sq ft':''}</small><small>${x.sale?'Sale '+short(x.sale):'No sale date yet'}</small></span></button>`;
-let ppm=null;
-function ppMap(l,court){const el=document.getElementById('pp-map');if(!el||!window.L)return;if(ppm){ppm.remove();ppm=null}
-  const at=l.lat!=null&&l.lng!=null?[+l.lat,+l.lng]:court;if(!at){el.innerHTML='<p class="hint" style="padding:16px">No location for this address yet.</p>';return}
-  ppm=L.map(el,{scrollWheelZoom:false,attributionControl:true}).setView(at,court&&l.lat!=null?11:13);
-  const T=window.FL_TILES;if(T)L.tileLayer(T.url,{attribution:T.attribution,subdomains:T.subdomains,maxZoom:19,detectRetina:true}).addTo(ppm);
-  const pin=c=>L.divIcon({className:'pp-pin',html:`<span style="background:${c}"></span>`,iconSize:[22,22],iconAnchor:[11,11]});
-  L.marker(at,{icon:pin('#14532D'),title:l.addr}).addTo(ppm);
-  if(court&&l.lat!=null){L.marker(court,{icon:pin('#1E2420'),title:'Sale location'}).addTo(ppm);ppm.fitBounds([at,court],{padding:[40,40],maxZoom:13})}
-  setTimeout(()=>ppm&&ppm.invalidateSize(),350)}
+// Google map of the house. With a Maps Embed API key in config.js (googleEmbedKey) it uses Google's keyed embed; otherwise Google's plain embed link.
+const gEmbed=l=>{const q=encodeURIComponent(l.addr+', '+l.city),K=((window.FLIPLIST_CONFIG||{}).googleEmbedKey||"").trim();return K?'https://www.google.com/maps/embed/v1/place?key='+encodeURIComponent(K)+'&q='+q+'&zoom=15':'https://www.google.com/maps?q='+q+'&z=15&output=embed'};
 
 let current=null,gi=0,lastId=null;
 function openLead(id){current=byId(id);if(!current)return;lastId=id;gi=0;paintDrawer();$('#drawer').classList.add('open');$('#drawer').setAttribute('aria-hidden','false');$('#scrim').classList.add('open');document.body.style.overflow='hidden';setTimeout(()=>{const x=$('#d-close');x&&x.focus()},60)}
@@ -542,9 +535,8 @@ function paintDrawer(){
      ${facts([['Stage',STAGES[stageOf(l)][0]],['Notice type',l.ntype,'Not stated'],['Filed',l.hasFiled===false||!l.filed?null:longDate(l.filed),'Not stated'],['Sale date',l.sale?longDate(l.sale)+(l.time?', '+l.time:''):null,'Not scheduled yet'],['Days left',n==null?null:n+' days','No sale date'],['Sale venue',venueOf(l),'In the notice'],['Opening Bid',l.open==null?null:fmt(l.open),'Not stated in the notice'],['Default Amount',l.def==null?null:fmt(l.def),'Not stated in the notice'],['Sale rule',SALE_RULE[l.st]]])}
    </section>
    ${sims.length?`<section class="pp-sec pp-wide"><h3>Similar leads nearby</h3><p class="hint" style="margin:0 0 14px">Other houses on this week's list in ${esc(l.cty)} County.</p><div class="pp-sims">${sims.map(simCard).join('')}</div></section>`:''}
-   <section class="pp-sec pp-wide"><h3>Map</h3>${l.approx?'<p class="hint" style="margin:0 0 10px">No exact location for this address yet, so the pin is approximate.</p>':''}<div id="pp-map" class="pp-map"></div><p class="hint" style="margin-top:8px">${court?'Green pin: the house. Dark pin: where the sale is held (center of the county seat).':'Green pin: the house.'}</p></section>
+   <section class="pp-sec pp-wide"><h3>Map</h3><iframe class="pp-map" title="Google map of ${esc(l.addr)}" src="${gEmbed(l)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe><p class="hint" style="margin-top:8px"><a href="${gmaps(l)}" target="_blank" rel="noopener">Open in Google Maps ↗</a>${venUrl?` · <a href="${venUrl}" target="_blank" rel="noopener">Directions to the sale ↗</a>`:''}</p></section>
   </div>`;
-  setTimeout(()=>ppMap(l,court),30);
   const dz=$('#drop');
   ['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('over')}));
   ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('over')}));
