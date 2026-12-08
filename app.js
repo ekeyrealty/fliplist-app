@@ -417,7 +417,11 @@ const simCard=x=>`<button class="pp-sim" type="button" data-sim="${x.id}"><span 
 const gEmbed=l=>{const q=encodeURIComponent(l.addr+', '+l.city),K=((window.FLIPLIST_CONFIG||{}).googleEmbedKey||"").trim();return K?'https://www.google.com/maps/embed/v1/place?key='+encodeURIComponent(K)+'&q='+q+'&zoom=15':'https://www.google.com/maps?q='+q+'&z=15&output=embed'};
 
 let current=null,gi=0,lastId=null;
-function openLead(id){current=byId(id);if(!current)return;lastId=id;gi=0;paintDrawer();$('#drawer').classList.add('open');$('#drawer').setAttribute('aria-hidden','false');$('#scrim').classList.add('open');document.body.style.overflow='hidden';setTimeout(()=>{const x=$('#d-close');x&&x.focus()},60)}
+// Each house has its own address (#lead/<id>): the back button closes it, and the link can be shared with the team.
+let leadFrom='all',leadPushed=false,baseTitle=document.title;
+const leadHash=()=>{const m=location.hash.match(/^#lead\/(.+)$/);return m?decodeURIComponent(m[1]):null};
+function openLead(id){if(!byId(id))return;if(leadHash()===id){showLead(id);return}if(!leadHash())leadFrom=route();leadPushed=true;location.hash='lead/'+encodeURIComponent(id)}
+function showLead(id){current=byId(id);if(!current)return;lastId=id;gi=0;paintDrawer();$('#d-scroll').scrollTop=0;document.title=current.addr+' · FlipList';$('#drawer').classList.add('open');$('#drawer').setAttribute('aria-hidden','false');$('#scrim').classList.add('open');document.body.style.overflow='hidden';setTimeout(()=>{const x=$('#d-close');x&&x.focus()},60)}
 function paintDrawer(){
   const l=current,id=l.id,st=S(id),n=daysTo(l.sale),ph=allPhotos(l),ownN=(photos[id]||[]).length,sc=score(l);
   const todayPos=l.sale?Math.max(0,Math.min(100,(TODAY-d(l.filed))/Math.max(1,d(l.sale)-d(l.filed))*100)):0;
@@ -539,7 +543,8 @@ function compsBlock(l){
 function compsCore(l){
   if(l.st==='MS'||l.st==='TX')return `<p class="honest"><b>Sold comps aren't available here.</b> ${l.st==='MS'?'Mississippi':'Texas'} doesn't make home sale prices public, and MLS sold data needs a broker license. So FlipList shows no ARV rather than a guess. Get comps from a local agent, then enter the ARV in the Flip Calculator.</p>`;
   return `<p class="honest"><b>Sold comps aren't connected yet.</b> Georgia sale prices are public in county deed records. Until FlipList pulls 3 to 5 nearby sales for each lead, there's no ARV here. Enter your own in the Flip Calculator.</p>`}
-function closeLead(){$('#drawer').classList.remove('open');$('#drawer').setAttribute('aria-hidden','true');$('#scrim').classList.remove('open');document.body.style.overflow='';current=null;if(['all','todo','hot','meeting'].includes(route())){renderLeads();const r=lastId&&document.querySelector(`[data-id="${lastId}"]`);r&&r.focus({preventScroll:true})}else if(route()!=='calc')renderCurrent()}
+function closeLead(){if(!leadHash()){hideLead();return}if(leadPushed&&history.length>1){leadPushed=false;history.back()}else location.hash=leadFrom}
+function hideLead(){document.title=baseTitle;$('#drawer').classList.remove('open');$('#drawer').setAttribute('aria-hidden','true');$('#scrim').classList.remove('open');document.body.style.overflow='';current=null;if(['all','todo','hot','meeting'].includes(route())){renderLeads();const r=lastId&&document.querySelector(`[data-id="${lastId}"]`);r&&r.focus({preventScroll:true})}else if(route()!=='calc')renderCurrent()}
 $('#scrim').addEventListener('click',()=>{if($('#more').classList.contains('open'))closeMore();else closeLead()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#sheet').hidden){closeSheet();return}if($('#more').classList.contains('open')){closeMore();return}if(current)closeLead()}if(current&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&!e.target.matches('textarea,input')){const n=allPhotos(current).length;if(n>1){gi=(gi+(e.key==='ArrowRight'?1:-1)+n)%n;paintDrawer()}}});
 let noteT;
@@ -548,7 +553,7 @@ $('#d-scroll').addEventListener('change',e=>{if(current&&e.target.name==='who'){
 $('#d-scroll').addEventListener('click',e=>{
   if(!current)return;
   if(e.target.closest('[data-ai]')){const l=current,hero=document.querySelector('.d-hero');const sc=document.createElement('span');sc.className='scan';hero.appendChild(sc);$('#ai-slot').innerHTML=`<p class="hint" style="display:flex;gap:8px;align-items:center">${I.spin}Reading photos and pricing each room…</p>`;setTimeout(()=>{sc.remove();if(current!==l)return;$('#ai-slot').innerHTML=aiResult(l);toast('Rehab estimate ready')},reduce?100:1700);return}
-  if(e.target.closest('[data-apply-ai]')){const l=current;applyAi(l);closeLead();location.hash='calc';setTimeout(()=>toast('AI estimate added to the calculator'),300);return}
+  if(e.target.closest('[data-apply-ai]')){const l=current;applyAi(l);hideLead();location.hash='calc';setTimeout(()=>toast('AI estimate added to the calculator'),300);return}
   if(e.target.closest('[data-rec]')){const l=current;$('#coach-slot').innerHTML=`<div style="display:flex;align-items:center;gap:14px"><span class="wavebar">${Array.from({length:18},(_,i)=>`<i style="animation-delay:${(i%6)*.1}s"></i>`).join('')}</span><span class="hint">Listening… (this demo plays a sample note)</span></div>`;setTimeout(()=>{if(current!==l)return;$('#coach-slot').innerHTML=coachResult(l)},reduce?100:2200);return}
   if(e.target.closest('[data-add-phone]')){const num=$('#ph-num').value.trim(),digits=num.replace(/\D/g,'');if(digits.length<10){toast('Enter a 10-digit phone number');$('#ph-num').focus();return}
     const f=digits.slice(-10),pretty=`(${f.slice(0,3)}) ${f.slice(3,6)}-${f.slice(6)}`;const src=[...document.querySelectorAll('.ph-src:checked')].length||1;const by=(document.querySelector('input[name=ph-by]:checked')||{}).value||'';
@@ -556,12 +561,12 @@ $('#d-scroll').addEventListener('click',e=>{
   if(e.target.closest('[data-save-coach]')){const st=S(current.id);st.note=((st.note?st.note+'\n\n':'')+'Dec 1 call: About 5 months behind, lender not negotiating. Open to a cash offer if they can stay through the holidays (ask about a leaseback). Call back Fri, Dec 4.');st.outcome='callback';st.called=true;save();paintDrawer();toast('Saved to notepad');return}
   if(e.target.closest('#d-close')){closeLead();return}
   const ck=e.target.closest('[data-check]');if(ck){const s2=S(ck.dataset.check);s2.called=!s2.called;save();paintDrawer();toast(s2.called?'Checked off':'Back on the list');return}
-  const sm=e.target.closest('[data-sim]');if(sm){current=byId(sm.dataset.sim);lastId=sm.dataset.sim;gi=0;paintDrawer();$('#d-scroll').scrollTop=0;return}
+  const sm=e.target.closest('[data-sim]');if(sm){openLead(sm.dataset.sim);return}
   const del=e.target.closest('[data-del]');if(del){e.stopPropagation();const arr=[...(photos[current.id]||[])];arr.splice(+del.dataset.del,1);setPhotos(current.id,arr);gi=0;paintDrawer();renderLeads();toast('Photo removed');return}
   const g=e.target.closest('[data-gi]');if(g){gi=+g.dataset.gi;paintDrawer();return}
   const nv=e.target.closest('[data-g]');if(nv){const n=allPhotos(current).length;gi=(gi+(+nv.dataset.g)+n)%n;paintDrawer();return}
   const u=e.target.closest('[data-upload]');if(u){uploadFor=u.dataset.upload;$('#up-lead').click();return}
-  const cl=e.target.closest('[data-calc]');if(cl){calcId=cl.dataset.calc;const id=calcId;closeLead();calcId=id;return}
+  const cl=e.target.closest('[data-calc]');if(cl){calcId=cl.dataset.calc;const id=calcId;hideLead();calcId=id;return}
   const o=e.target.closest('[data-out]');
   if(o){const st=S(current.id);st.outcome=st.outcome===o.dataset.out?null:o.dataset.out;if(st.outcome)st.called=true;save();document.querySelectorAll('[data-out]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.out===st.outcome));toast(st.outcome?'Marked '+outLabel[st.outcome]:'Cleared');if(st.outcome==='meeting'||st.outcome==='interested'){const b=o.getBoundingClientRect();burst(b.left+b.width/2,b.top,st.outcome==='meeting'?80:40)}}
   const c=e.target.closest('[data-copy]');
@@ -1023,10 +1028,16 @@ loadBanners();
 
 /* ---------- Routing ---------- */
 const SECS={inbox:'inbox-view',lists:'lists-view',all:'leads-view',todo:'leads-view',hot:'leads-view',meeting:'leads-view',calc:'calc-view',map:'map-view',pulse:'pulse-view',probate:'probate-view',portfolio:'portfolio-view',team:'team-view',alerts:'alerts-view'};
-function route(){const h=location.hash.slice(1);return SECS[h]?h:'all'}
+function route(){const h=location.hash.slice(1);if(h.startsWith('lead/'))return leadFrom;return SECS[h]?h:'all'}
 function renderCurrent(){const r=route();({map:renderMap,pulse:renderPulse,probate:renderProbate,portfolio:renderPortfolio,team:renderTeam,lists:renderLists,alerts:renderAlerts,inbox:renderInbox}[r]||(()=>{}))();renderNav()}
+let baseShown=null;
 function go(){
-  const r=route();if(current)closeLead();if($('#more').classList.contains('open'))closeMore();if(!$('#sheet').hidden)closeSheet();
+  const lid=leadHash();
+  if(lid){if(!byId(lid)){toast('That house is no longer on the list');location.replace('#'+leadFrom);return}
+    if(baseShown!==route())showBase();if(!(current&&current.id===lid&&$('#drawer').classList.contains('open')))showLead(lid);return}
+  if(current){hideLead();if(baseShown===route())return}showBase()}
+function showBase(){
+  const r=route();baseShown=r;if($('#more').classList.contains('open'))closeMore();if(!$('#sheet').hidden)closeSheet();
   Object.values(SECS).forEach(id=>document.getElementById(id).hidden=true);document.getElementById(SECS[r]).hidden=false;
   if(r==='calc'){store.set('calcId6',calcId);buildDealPick();calcId=$('#deal-pick').value;fillCalc(true);renderNav()}
   else if(SECS[r]==='leads-view'){view=r;renderLeads()}
