@@ -400,6 +400,29 @@ $('#lists').addEventListener('click',async e=>{const b=e.target.closest('button'
   else if(b.dataset.ldel){if(b.dataset.confirm!=='1'){b.dataset.confirm='1';b.textContent='Tap again to delete';return}try{await listsApi.remove(li.id);LISTS=LISTS.filter(x=>x!==li);renderLists();renderNav();toast('List deleted')}catch(err){toast('Could not delete: '+(err.message||err))}}});
 
 /* ---------- Lead drawer ---------- */
+/* Property page helpers */
+const iso8=v=>{const x=d(v);x.setDate(x.getDate()+1);return x.getFullYear()+String(x.getMonth()+1).padStart(2,'0')+String(x.getDate()).padStart(2,'0')};
+function ptable(rows){return `<table class="pp-table"><tbody>${rows.reduce((a,r,i)=>{if(i%2===0)a.push([]);a[a.length-1].push(r);return a},[]).map(pair=>`<tr>${pair.map(([k2,v,blank])=>`<th scope="row">${k2}</th><td${v==null||v===''?' class="blank"':''}>${v==null||v===''?esc(blank||'—'):esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`}
+function flags(l){const out=[];
+  if(l.dnc)out.push(['stop','Do not call','Contact the estate instead. See the research notes.']);
+  if(isAbs(l))out.push(['info','Absentee owner','The owner\'s mailing address is somewhere else.']);
+  else if(l.absentee===false||l.occ==='Occupied')out.push(['warn','Owner lives there','Treat it as occupied. Don\'t disturb the people living there; trespassing is a crime.']);
+  if(l.vacant===true)out.push(['info','Vacant',l.vacSrc?'Source: '+l.vacSrc:'Marked vacant by staff.']);
+  out.push(['warn','Title and liens not checked','Other liens may survive the sale. Run a title search before you bid.']);
+  return `<ul class="pp-flags">${out.map(([t,h,p])=>`<li class="${t}">${t==='stop'||t==='warn'?I.warn:I.ok}<div><b>${esc(h)}</b><span>${esc(p)}</span></div></li>`).join('')}</ul>`}
+function similarTo(l){const same=ALL.filter(x=>x.id!==l.id&&x.st===l.st&&x.cty===l.cty);
+  return same.sort((a,b)=>(b.zip===l.zip)-(a.zip===l.zip)||(gapOf(b)||0)-(gapOf(a)||0)).slice(0,8)}
+const simCard=x=>`<button class="pp-sim" type="button" data-sim="${x.id}"><span class="ph">${media(cover(x),x.id)}</span><span class="pp-sim-b"><b>${gapOf(x)==null?'Value not matched':gapTxt(gapOf(x))+' below area'}</b><span>${esc(x.addr)}</span><small>${esc(x.city)} · ${bdba(x)}${x.sf?' · '+x.sf.toLocaleString()+' sq ft':''}</small><small>${x.sale?'Sale '+short(x.sale):'No sale date yet'}</small></span></button>`;
+let ppm=null;
+function ppMap(l,court){const el=document.getElementById('pp-map');if(!el||!window.L)return;if(ppm){ppm.remove();ppm=null}
+  const at=l.lat!=null&&l.lng!=null?[+l.lat,+l.lng]:court;if(!at){el.innerHTML='<p class="hint" style="padding:16px">No location for this address yet.</p>';return}
+  ppm=L.map(el,{scrollWheelZoom:false,attributionControl:true}).setView(at,court&&l.lat!=null?11:13);
+  const T=window.FL_TILES;if(T)L.tileLayer(T.url,{attribution:T.attribution,subdomains:T.subdomains,maxZoom:19,detectRetina:true}).addTo(ppm);
+  const pin=c=>L.divIcon({className:'pp-pin',html:`<span style="background:${c}"></span>`,iconSize:[22,22],iconAnchor:[11,11]});
+  L.marker(at,{icon:pin('#14532D'),title:l.addr}).addTo(ppm);
+  if(court&&l.lat!=null){L.marker(court,{icon:pin('#1E2420'),title:'Sale location'}).addTo(ppm);ppm.fitBounds([at,court],{padding:[40,40],maxZoom:13})}
+  setTimeout(()=>ppm&&ppm.invalidateSize(),350)}
+
 let current=null,gi=0,lastId=null;
 function openLead(id){current=byId(id);if(!current)return;lastId=id;gi=0;paintDrawer();$('#drawer').classList.add('open');$('#drawer').setAttribute('aria-hidden','false');$('#scrim').classList.add('open');document.body.style.overflow='hidden';setTimeout(()=>{const x=$('#d-close');x&&x.focus()},60)}
 function paintDrawer(){
@@ -407,34 +430,48 @@ function paintDrawer(){
   const todayPos=l.sale?Math.max(0,Math.min(100,(TODAY-d(l.filed))/Math.max(1,d(l.sale)-d(l.filed))*100)):0;
   const endCol={go:'var(--sea)',warn:'var(--coral)',stop:'var(--stop)'}[daysCls(n)];
   const shots=ph.length?ph:[null];gi=Math.min(gi,shots.length-1);
+  const cty=countyOf(l),court=cty&&cty.court,ven=venueOf(l);
+  const crumbs=[l.st==='MS'?'Mississippi':l.st==='GA'?'Georgia':l.st,l.cty+' County',l.town,l.zip].filter(Boolean);
+  const stageName={pre:'Pre-foreclosure',auction:'Foreclosure sale',postponed:'Sale postponed',cancelled:'Sale cancelled',cured:'Cured or sold',reo:'Bank-owned (REO)',sold:'Sold at auction'}[stageOf(l)]||STAGES[stageOf(l)][0];
+  const calUrl=l.sale?'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Foreclosure sale: '+l.addr)+'&dates='+l.sale.replace(/-/g,'')+'/'+iso8(l.sale)+'&details='+encodeURIComponent((l.time?'Sale time: '+l.time+'\n':'')+(ven?'Where: '+ven+'\n':'')+(l.url?'Notice: '+l.url:''))+'&location='+encodeURIComponent(ven||''):null;
+  const venUrl=ven?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(ven+(cty&&cty.seat?', '+cty.seat:'')+', '+l.st):null;
+  const sims=similarTo(l);
   $('#d-scroll').innerHTML=`
+  <div class="pp">
+   <nav class="pp-crumbs" aria-label="Where this house is"><button class="pp-back" id="d-close" type="button">${I.l}<span>Back to leads</span></button><ol><li>Leads</li>${crumbs.map(c=>`<li>${esc(c)}</li>`).join('')}<li aria-current="page">${esc(l.addr)}</li></ol></nav>
+   <header class="pp-head">
+     <div><p class="pp-stage"><i class="pp-dot ${stageOf(l)}"></i>${esc(stageName)}</p><h2 id="d-title">${esc(l.addr)}</h2><p class="pp-city">${esc(l.city)} · ${esc(l.cty)} County</p></div>
+     <dl class="pp-spec"><div><dt>Beds</dt><dd>${l.bd==null?'—':l.bd}</dd></div><div><dt>Baths</dt><dd>${l.ba==null?'—':l.ba}</dd></div><div><dt>Sq ft</dt><dd>${l.sf?l.sf.toLocaleString():'—'}</dd></div></dl>
+   </header>
+   <div class="pp-grid">
+    <div class="pp-main">
    <div class="d-hero">${media(shots[gi],id)}
      ${isSv(shots[gi])?'<span class="illus pill glass svcap">Google Street View · may show the house next door</span>':''}
      ${shots.length>1?`<button class="nav prev" data-g="-1" aria-label="Previous photo">${I.l}</button><button class="nav next" data-g="1" aria-label="Next photo">${I.r}</button>`:''}
-     <button class="b3 ghost icon x" id="d-close" aria-label="Close lead">${I.x}</button>
-     <div class="cap"><h2 id="d-title">${esc(l.addr)}</h2><p>${esc(l.city)} · ${STAGES[stageOf(l)][0]} · Deal score ${sc} · Data as of ${asOf(l)||'—'}</p></div>
+     <div class="cap"><p>${esc(l.city)} · ${STAGES[stageOf(l)][0]} · Deal score ${sc} · Data as of ${asOf(l)||'—'}</p></div>
    </div>
    <div class="thumbs">${ph.map((p,i)=>`<button data-gi="${i}" aria-current="${i===gi}" aria-label="Photo ${i+1}">${media(p)}${i>=ownN?'':`<span class="del" data-del="${i}" role="button" aria-label="Remove photo ${i+1}">×</span>`}</button>`).join('')}<button class="add" data-upload="${id}" aria-label="Add photos">${I.cam}Add</button></div>
    <div class="drop" id="drop">${I.up}<span>${ph.length>ownN?'MLS and Google Street View photos show for the whole team. Drop property photos here, or tap <b>Add</b>. Photos you add stay on this device.':'Drop property photos here, or tap <b>Add</b>. Photos you add stay on this device.'}</span></div>
-   <div class="d-body">
-   <div class="d-sec"><h3>Sale</h3><div class="badges" style="margin-bottom:10px">${badges(l)}</div>
-     ${!l.sale?`<p class="honest">No sale date yet.${l.filed?` ${l.fl} ${short(l.filed)}.`:''} A sale date appears once a notice of sale is filed.</p>`:`<div class="timeline" aria-label="${l.fl} ${short(l.filed)}, sale ${short(l.sale)}, ${n} days away">
-       <span class="rail"></span><span class="past" style="width:${todayPos}%"></span>
-       <span class="pt" style="left:0;background:var(--deep)"></span><span class="lbl l" style="left:0">${l.fl} ${short(l.filed)}</span>
-       <span class="pt" style="left:${todayPos}%;background:var(--sea)"></span><span class="lbl t" style="left:${Math.min(Math.max(todayPos,8),92)}%">Today</span>
-       <span class="pt" style="left:100%;background:${endCol}"></span><span class="lbl r" style="left:100%"><b>Sale ${short(l.sale)}${l.time?', '+l.time:''}</b> · ${n} days</span>
-     </div>`}${n!=null&&n<14?'<p style="color:var(--stop);font-size:14px;margin-top:8px">Under two weeks. Probably not enough time to close.</p>':''}
-     ${facts([['Stage',STAGES[stageOf(l)][0]],['Notice type',l.ntype,'Not stated'],['Filed',l.hasFiled===false||!l.filed?null:longDate(l.filed),'Not stated'],['Sale date',l.sale?longDate(l.sale)+(l.time?', '+l.time:''):null,'Not scheduled yet'],['Days left',n==null?null:n+' days','No sale date'],['Sale venue',venueOf(l),'In the notice'],['Opening Bid',l.open==null?null:fmt(l.open),'Not stated in the notice'],['Default Amount',l.def==null?null:fmt(l.def),'Not stated in the notice'],['Sale rule',SALE_RULE[l.st]]])}</div>
-   <div class="d-sec"><h3>The deal</h3>
+
+     <section class="pp-sec"><h3>Value insights</h3>
      <div class="dealbox"><div><div class="k">Area value</div><div class="v">${fmt(l.nbhd)}</div></div><div><div class="k">Est. value</div><div class="v">${fmt(l.val)}${l.val!=null&&l.valSrc?`<span class="est">${esc(l.valSrc)}</span>`:""}</div></div><div><div class="k">Below area</div><div class="v">${gapTxt(gapOf(l))}</div></div></div>${gapLine(l)}
      <p class="d-sub">Loan and equity</p>
      ${facts([['Loan balance',l.bal==null?null:fmt(l.bal),'Not in public records'],['Estimated balance',l.estBal==null?null:'≈'+fmt(l.estBal),'Needs the original loan amount and date'],['Equity',eqOf(l)==null?null:(eqIsEst(l)?'≈':'')+fmt(eqOf(l))+(eqPct(l)!=null?` (${Math.round(eqPct(l)*100)}%)`:''),'Needs loan balance'],['LTV',ltvOf(l)==null?null:(ltvIsEst(l)?'≈':'')+Math.round(ltvOf(l)*100)+'%','Needs loan balance'],['Original loan',l.bid==null?null:fmt(l.bid),'Not stated'],['Lender',l.lender,'Not named'],['High Equity',isHighEq(l)?'Yes':eqOf(l)==null&&ltvOf(l)==null?null:'No','Unknown']])}
      ${l.estBal!=null?`<p class="honest"><b>Estimated balance:</b> ${esc(l.estBalNote||'An estimate, not the lender\'s payoff figure.')}</p>`:''}
      <p class="honest">Equity and LTV show only when a source gives the actual loan balance. FlipList never fills them with a guess.</p>
-     <a class="b3 coral" href="#calc" data-calc="${id}" style="margin-top:12px;width:100%">${I.calc}Run the numbers: rehab, MAO and profit</a></div>
-   <div class="d-sec"><h3>Comps and ARV</h3>${compsBlock(l)}</div>
-   <div class="d-sec"><h3>Assigned to</h3><div class="checks">${TEAM.map(m=>`<label><input type="radio" name="who" value="${m.id}" ${whoOf(l)===m.id?'checked':''}>${avatar(m)}${m.name}</label>`).join('')}</div></div>
-   <div class="d-sec"><h3>Owner and contact</h3>
+     <a class="b3 coral" href="#calc" data-calc="${id}" style="margin-top:12px;width:100%">${I.calc}Run the numbers: rehab, MAO and profit</a></section>
+     <section class="pp-sec"><h3>Property details</h3>
+     <p class="d-sub" style="margin-top:0">Characteristics</p>
+     ${ptable([['Beds',l.bd,'Not listed'],['Baths',l.ba,'Not listed'],['Square footage',l.sf?l.sf.toLocaleString():null,'Not listed'],['Year built',l.yr,'Not listed'],['Parcel number (APN)',l.parcel,'Not matched yet'],['County',l.cty+' County, '+l.st],['Owner occupancy',isAbs(l)?'Absentee owner':l.absentee===false||l.occ==='Occupied'?'Owner lives there':null,'Not checked'],['Vacant',l.vacant===true?'Yes':l.vacant===false?'No':null,'Not checked']])}
+     ${l.legal?`<p class="hint" style="margin-top:8px"><b>Legal description:</b> ${esc(l.legal)}</p>`:''}
+     <p class="d-sub">Tax and liens</p>
+     ${facts([['Tax assessed value',l.val==null?null:fmt(l.val),'Not matched yet'],['Tax delinquent',null,'Not checked'],['Other liens',null,'Not checked']])}
+     <p class="d-sub">Sales history</p>
+     ${facts([['Last sale date',null,'Not in our data'],['Last sale price',null,l.st==='GA'?'Not in our data':'Not public in '+l.st]])}
+     <div class="checks" style="margin-top:12px"><a class="b3 ghost sm" href="${gmaps(l)}" target="_blank" rel="noopener">${I.route}Google Maps ↗</a>${l.approx?'':`<a class="b3 ghost sm" href="${street(l)}" target="_blank" rel="noopener">${I.cam}Open in Google Street View ↗</a>`}${l.url?`<a class="b3 ghost sm" href="${esc(l.url)}" target="_blank" rel="noopener">${I.todo}${l.src==='listing'?'View the listing':'View the notice'} ↗</a>`:''}</div>
+     ${l.approx?'<p class="hint" style="margin-top:8px">New street. The map pin is approximate.</p>':''}
+       ${flags(l)}</section>
+     <section class="pp-sec"><h3>Owner and contact</h3>
      ${facts([['Owner on title',OWNERS[id]],['Owner mailing address',l.mail,'Not in the record'],['Absentee Owner',isAbs(l)?'Yes':l.absentee===false||l.occ==='Occupied'?'No, lives there':null,'Not checked'],['Out-of-state owner',isOOS(l)?'Yes':l.mail?'No':null,'Not checked'],['Vacant',l.vacant===true?'Yes'+(l.vacSrc?' ('+l.vacSrc+')':''):l.vacant===false?'No'+(l.vacSrc?' ('+l.vacSrc+')':''):null,'Not checked']])}
      ${l.dnc?`<p class="rnote dnc" style="margin:10px 0 0">${I.warn}<b>Do not call this owner.</b> Contact the estate instead. See the research notes below.</p>`:''}
      <p class="d-sub">Phones</p>
@@ -451,31 +488,53 @@ function paintDrawer(){
          <div class="field"><span style="font-size:13px;font-weight:800;color:var(--muted)">Found it on</span><div class="checks">${LOOKUPS.map(([n],i)=>`<label><input type="checkbox" class="ph-src" value="${n}" ${i===0?'checked':''}>${n}</label>`).join('')}</div></div>
          <div class="field"><span style="font-size:13px;font-weight:800;color:var(--muted)">Added by</span><div class="checks">${TEAM.map((m,i)=>`<label><input type="radio" name="ph-by" value="${m.name}" ${m.id===whoOf(l)?'checked':''}>${avatar(m)}${m.name}</label>`).join('')}</div></div>
          <button class="b3 sea" type="button" data-add-phone>${I.ok}Save number</button>
-       </div></details></div>
-   <div class="d-sec"><h3>Property detail</h3>
-     <p class="d-sub" style="margin-top:0">Characteristics</p>
-     ${facts([['Beds',nv(l.bd)],['Baths',nv(l.ba)],['Sq ft',l.sf?l.sf.toLocaleString():null,'Not listed'],['Year built',l.yr,'Not listed'],['APN',l.parcel,'Not matched yet'],['County',l.cty+' County, '+l.st]])}
-     ${l.legal?`<p class="hint" style="margin-top:8px"><b>Legal description:</b> ${esc(l.legal)}</p>`:''}
-     <p class="d-sub">Tax and liens</p>
-     ${facts([['Tax assessed value',l.val==null?null:fmt(l.val),'Not matched yet'],['Tax delinquent',null,'Not checked'],['Other liens',null,'Not checked']])}
-     <p class="d-sub">Sales history</p>
-     ${facts([['Last sale date',null,'Not in our data'],['Last sale price',null,l.st==='GA'?'Not in our data':'Not public in '+l.st]])}
-     <div class="checks" style="margin-top:12px"><a class="b3 ghost sm" href="${gmaps(l)}" target="_blank" rel="noopener">${I.route}Google Maps ↗</a>${l.approx?'':`<a class="b3 ghost sm" href="${street(l)}" target="_blank" rel="noopener">${I.cam}Open in Google Street View ↗</a>`}${l.url?`<a class="b3 ghost sm" href="${esc(l.url)}" target="_blank" rel="noopener">${I.todo}${l.src==='listing'?'View the listing':'View the notice'} ↗</a>`:''}</div>
-     ${l.approx?'<p class="hint" style="margin-top:8px">New street. The map pin is approximate.</p>':''}</div>
-   <div class="d-sec"><h3>Source</h3><p class="hint" style="margin:0">${esc(l.srcName||'County record')}${l.ref?` · <span class="mono">${esc(l.ref)}</span>`:''} · Data as of ${asOf(l)||'—'}${l.firstSeen?` · First seen ${short(String(l.firstSeen).slice(0,10))}`:''}${l.statusAt?` · Status updated ${new Date(l.statusAt).toLocaleDateString('en-US',{month:'short',day:'numeric'})}`:''}${l.addedBy?` · Added by ${esc((TEAM.find(m=>m.id===l.addedBy)||{}).name||'staff')}`:''}${l.nsrc?`<br>Area value: ${esc(l.nsrc)}${/Zillow/.test(l.nsrc)?'. Data provided by Zillow Group.':''}`:''}</p>
-     ${l.notes?`<p class="rnote${l.dnc?' dnc':''}"><b>Research notes:</b> ${esc(l.notes)}</p>`:''}</div>
-   ${ADMIN?staffBox(l):''}
-   <div class="d-sec"><h3>How did the call go?</h3>
+       </div></details></section>
+     <section class="pp-sec"><h3>Comps and ARV</h3>${compsBlock(l)}</section>
+     <section class="pp-sec"><h3>Source</h3><p class="hint" style="margin:0">${esc(l.srcName||'County record')}${l.ref?` · <span class="mono">${esc(l.ref)}</span>`:''} · Data as of ${asOf(l)||'—'}${l.firstSeen?` · First seen ${short(String(l.firstSeen).slice(0,10))}`:''}${l.statusAt?` · Status updated ${new Date(l.statusAt).toLocaleDateString('en-US',{month:'short',day:'numeric'})}`:''}${l.addedBy?` · Added by ${esc((TEAM.find(m=>m.id===l.addedBy)||{}).name||'staff')}`:''}${l.nsrc?`<br>Area value: ${esc(l.nsrc)}${/Zillow/.test(l.nsrc)?'. Data provided by Zillow Group.':''}`:''}</p>
+     ${l.notes?`<p class="rnote${l.dnc?' dnc':''}"><b>Research notes:</b> ${esc(l.notes)}</p>`:''}</section>
+     ${ADMIN?staffBox(l):''}
+    </div>
+    <aside class="pp-side">
+     <div class="pp-card">
+       <p class="pp-kicker">${l.sale?'Auction':'No sale scheduled yet'}</p>
+       ${l.sale?`<dl class="pp-sale"><div><dt>Date</dt><dd>${longDate(l.sale)}</dd></div><div><dt>Days left</dt><dd>${n} days</dd></div><div><dt>Start time</dt><dd>${l.time?esc(l.time):'<span class="blank">In the notice</span>'}</dd></div><div><dt>Location</dt><dd>${ven?esc(ven):'<span class="blank">In the notice</span>'}</dd></div><div><dt>Opening bid</dt><dd>${l.open==null?'<span class="blank">Not stated</span>':fmt(l.open)}</dd></div></dl>`:`<p class="hint" style="margin:0">A sale date appears once a notice of sale is filed.</p>`}
+       ${n!=null&&n<14?'<p class="pp-warn">Under two weeks. Probably not enough time to close.</p>':''}
+       <div class="pp-actions">
+         ${calUrl?`<a class="b3" href="${calUrl}" target="_blank" rel="noopener">${I.clock}Add sale to calendar</a>`:''}
+         ${venUrl?`<a class="b3 ghost" href="${venUrl}" target="_blank" rel="noopener">${I.route}Directions to the sale</a>`:''}
+         ${l.url?`<a class="b3 ghost" href="${esc(l.url)}" target="_blank" rel="noopener">${I.todo}${l.src==='listing'?'View the listing':'View the notice'}</a>`:''}
+         <button class="b3 ${st.called?'':'ghost'} callbtn" data-check="${id}" aria-pressed="${!!st.called}">${st.called?I.ok+'Called':I.todo+'Mark called'}</button>
+       </div>
+     </div>
+     <div class="pp-card">
+       <div class="d-sec"><h3>How did the call go?</h3>
      <div class="outcomes">${OUTCOMES.map(([v,lab])=>`<button class="b3 ghost sm" data-out="${v}" aria-pressed="${st.outcome===v}">${lab}</button>`).join('')}</div></div>
-   <div class="d-sec"><h3>Call coach<span class="demo">DEMO</span></h3><div id="coach-slot"><p class="hint">Record a quick voice note after the call. AI writes it up and suggests the next step.</p><button class="b3 coral" data-rec style="margin-top:10px;width:100%">${I.mic}Record a voice note</button></div></div>
-   <div class="d-sec"><h3><label for="d-note">Notepad</label></h3>
+       <div class="d-sec"><h3>Call coach<span class="demo">DEMO</span></h3><div id="coach-slot"><p class="hint">Record a quick voice note after the call. AI writes it up and suggests the next step.</p><button class="b3 coral" data-rec style="margin-top:10px;width:100%">${I.mic}Record a voice note</button></div></div>
+       <div class="d-sec"><h3><label for="d-note">Notepad</label></h3>
      <textarea class="note" id="d-note" placeholder="Who you talked to, what they said, when to call back…">${esc(st.note||'')}</textarea><p class="saved" id="d-saved">${st.note?'Saved':''}</p></div>
    <details class="script"><summary>Talking points ${I.down}</summary><ol>
      <li><b>Open like a neighbor.</b> "Hi, ${OWNERS[id].startsWith('Estate')?'is this the family of '+OWNERS[id].replace('Estate of ',''):'is this '+OWNERS[id].split(' ')[0]}? My name is ___, I buy homes here in town. I saw your house on ${esc(l.addr.split(' ').slice(1).join(' '))} might be going to auction on ${short(l.sale)}, and I wanted to reach out before then."</li>
      <li><b>Make the offer simple.</b> "Would a cash offer help? I can close in about two weeks, before the sale date."</li>
      <li><b>If they're open:</b> "Could I come by this week and take a look?" Then mark it Meeting set.</li>
      <li><b>If not:</b> thank them, leave your number, and note it below.</li></ol></details>
-   </div>`;
+       <div class="d-sec"><h3>Assigned to</h3><div class="checks">${TEAM.map(m=>`<label><input type="radio" name="who" value="${m.id}" ${whoOf(l)===m.id?'checked':''}>${avatar(m)}${m.name}</label>`).join('')}</div></div>
+
+     </div>
+    </aside>
+   </div>
+   <section class="pp-sec pp-wide"><h3>Sale timeline</h3>
+     ${!l.sale?`<p class="honest">No sale date yet.${l.filed?` ${l.fl} ${short(l.filed)}.`:''} A sale date appears once a notice of sale is filed.</p>`:`<div class="timeline" aria-label="${l.fl} ${short(l.filed)}, sale ${short(l.sale)}, ${n} days away">
+       <span class="rail"></span><span class="past" style="width:${todayPos}%"></span>
+       <span class="pt" style="left:0;background:var(--deep)"></span><span class="lbl l" style="left:0">${l.fl} ${short(l.filed)}</span>
+       <span class="pt" style="left:${todayPos}%;background:var(--sea)"></span><span class="lbl t" style="left:${Math.min(Math.max(todayPos,8),92)}%">Today</span>
+       <span class="pt" style="left:100%;background:${endCol}"></span><span class="lbl r" style="left:100%"><b>Sale ${short(l.sale)}${l.time?', '+l.time:''}</b> · ${n} days</span>
+     </div>`}${n!=null&&n<14?'<p style="color:var(--stop);font-size:14px;margin-top:8px">Under two weeks. Probably not enough time to close.</p>':''}
+     ${facts([['Stage',STAGES[stageOf(l)][0]],['Notice type',l.ntype,'Not stated'],['Filed',l.hasFiled===false||!l.filed?null:longDate(l.filed),'Not stated'],['Sale date',l.sale?longDate(l.sale)+(l.time?', '+l.time:''):null,'Not scheduled yet'],['Days left',n==null?null:n+' days','No sale date'],['Sale venue',venueOf(l),'In the notice'],['Opening Bid',l.open==null?null:fmt(l.open),'Not stated in the notice'],['Default Amount',l.def==null?null:fmt(l.def),'Not stated in the notice'],['Sale rule',SALE_RULE[l.st]]])}
+   </section>
+   ${sims.length?`<section class="pp-sec pp-wide"><h3>Similar leads nearby</h3><p class="hint" style="margin:0 0 14px">Other houses on this week's list in ${esc(l.cty)} County.</p><div class="pp-sims">${sims.map(simCard).join('')}</div></section>`:''}
+   <section class="pp-sec pp-wide"><h3>Map</h3>${l.approx?'<p class="hint" style="margin:0 0 10px">No exact location for this address yet, so the pin is approximate.</p>':''}<div id="pp-map" class="pp-map"></div><p class="hint" style="margin-top:8px">${court?'Green pin: the house. Dark pin: where the sale is held (center of the county seat).':'Green pin: the house.'}</p></section>
+  </div>`;
+  setTimeout(()=>ppMap(l,court),30);
   const dz=$('#drop');
   ['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('over')}));
   ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('over')}));
@@ -504,6 +563,8 @@ $('#d-scroll').addEventListener('click',e=>{
     const st=S(current.id);st.phones=st.phones||[];const ex=st.phones.find(p=>p.num===pretty);if(ex){ex.src=Math.max(ex.src,src)}else st.phones.push({num:pretty,src,type:$('#ph-type').value,by});save();paintDrawer();toast(src>1?'Saved. Matched on '+src+' sites':'Saved. Check one more site to confirm');return}
   if(e.target.closest('[data-save-coach]')){const st=S(current.id);st.note=((st.note?st.note+'\n\n':'')+'Dec 1 call: About 5 months behind, lender not negotiating. Open to a cash offer if they can stay through the holidays (ask about a leaseback). Call back Fri, Dec 4.');st.outcome='callback';st.called=true;save();paintDrawer();toast('Saved to notepad');return}
   if(e.target.closest('#d-close')){closeLead();return}
+  const ck=e.target.closest('[data-check]');if(ck){const s2=S(ck.dataset.check);s2.called=!s2.called;save();paintDrawer();toast(s2.called?'Checked off':'Back on the list');return}
+  const sm=e.target.closest('[data-sim]');if(sm){current=byId(sm.dataset.sim);lastId=sm.dataset.sim;gi=0;paintDrawer();$('#d-scroll').scrollTop=0;return}
   const del=e.target.closest('[data-del]');if(del){e.stopPropagation();const arr=[...(photos[current.id]||[])];arr.splice(+del.dataset.del,1);setPhotos(current.id,arr);gi=0;paintDrawer();renderLeads();toast('Photo removed');return}
   const g=e.target.closest('[data-gi]');if(g){gi=+g.dataset.gi;paintDrawer();return}
   const nv=e.target.closest('[data-g]');if(nv){const n=allPhotos(current).length;gi=(gi+(+nv.dataset.g)+n)%n;paintDrawer();return}
