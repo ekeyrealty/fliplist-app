@@ -1192,6 +1192,124 @@ body.fp-lock{overflow:hidden}
 @media (prefers-reduced-motion:reduce){#fl-gate #fl-panel{animation:none}}
 #fl-gate{overflow-y:auto;overscroll-behavior:contain}
 @media (min-width:861px){#fl-gate{grid-template-rows:100%;overflow:hidden}#fl-gate .fl-card{min-height:0;overflow-y:auto;align-content:safe center}}
+
+/* ---------- Eric's revisions (Dec 10): side menu, right-side checkboxes, full width, darker hero ---------- */
+@media (min-width:901px){
+  .shell{display:grid!important;grid-template-columns:220px minmax(0,1fr)}
+  .side,.side.slim{position:sticky;top:0;z-index:30;height:100vh;height:100dvh;min-height:0;flex-direction:column;align-items:stretch;gap:14px;padding:22px 12px 18px;border-right:1px solid var(--hair);border-bottom:0;background:#fff;box-shadow:none;overflow-y:auto;backdrop-filter:none}
+  .side .brand,.side.slim .brand{padding:0 10px 6px}
+  .side .brand .icon,.side.slim .brand .icon{width:36px}
+  .side .brand .word,.side.slim .brand .word{opacity:1;width:auto;height:21px}
+  #side-all{display:block;flex:none}
+  .sidenav{display:grid;gap:2px}
+  .sidenav .navlabel{margin:14px 12px 4px;font:800 11.5px/1.3 var(--f-body)!important;letter-spacing:.16em;text-transform:uppercase;color:var(--bronze)}
+  .sidenav .navlabel:first-child{margin-top:4px}
+  .sidenav .nav-btn{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 12px;border-radius:10px;font:800 15.5px/1.2 var(--f-body)!important;letter-spacing:0!important;text-transform:none;color:var(--ink);background:none;box-shadow:none;text-decoration:none;transition:background-color .15s,color .15s}
+  .sidenav .nav-btn svg{width:20px;height:20px;flex:none;color:var(--green)}
+  .sidenav .nav-btn:hover{background:var(--cream);color:var(--green)}
+  .sidenav .nav-btn[aria-current="true"]{background:var(--green)!important;color:#fff!important;box-shadow:none!important}
+  .sidenav .nav-btn[aria-current="true"] svg{color:#fff}
+  .sidenav .nav-btn .ct{margin-left:auto;min-width:28px;padding:3px 8px;border-radius:999px;background:var(--cream);color:var(--green);font:800 13px/1.2 var(--f-body);text-align:center}
+  .sidenav .nav-btn[aria-current="true"] .ct{background:rgba(255,255,255,.2);color:#fff}
+  .sidenav .nav-btn .new{margin-left:auto;font:800 10.5px/1 var(--f-body);letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:999px;background:rgba(153,124,62,.15);color:#6E5726}
+  .side-foot{margin-top:auto;flex-direction:column;align-items:stretch;gap:8px;padding:12px 10px 0;border-top:1px solid var(--hair)}
+  .side-foot .next{display:grid!important;text-align:left;gap:2px}
+  .side-foot .next .k{font-size:11px}
+  .side-foot .next b{font-size:17px}
+  .side .fl-acct{text-align:left;font-size:12px!important;padding:6px 0!important}
+  .main{padding:28px 28px 0!important}
+  .shore{min-height:340px;padding:56px 48px 44px}
+}
+/* darker photo so the white words stand out */
+.shore{background:linear-gradient(100deg,rgba(5,16,9,.90) 0%,rgba(5,16,9,.76) 45%,rgba(5,16,9,.55) 100%),var(--ph,none) var(--pp,50% 50%)/cover no-repeat,var(--green)!important}
+.shore h1,.shore .sub,.shore .eyebrow{text-shadow:0 2px 14px rgba(0,0,0,.45)}
+/* search box: a clear white box with a green border */
+.bs-row{border:2px solid var(--green)!important;border-radius:14px!important;background:#fff!important;padding:0 8px 0 18px!important;min-height:64px;box-shadow:0 6px 18px rgba(20,40,28,.10)!important}
+.bs-row:focus-within{box-shadow:0 0 0 4px rgba(20,83,45,.18),0 6px 18px rgba(20,40,28,.10)!important}
+.bs-row svg{color:var(--green)!important}
+.bs-row input{color:var(--ink)!important}
+.bs-row input::placeholder{color:#5E6259!important}
+.bigsearch>label{color:var(--green)!important;font-size:14px!important}
+/* leads page body: list on the left, checkboxes on the right */
+.lv-body{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:24px;align-items:start;margin-top:8px}
+.lv-main{min-width:0}
+.rail{position:sticky;top:20px;display:grid;gap:18px;padding-top:28px}
+.rail-card{background:#fff;border-radius:14px;box-shadow:0 2px 12px rgba(20,40,28,.09);padding:20px;display:grid;gap:12px;border-top:4px solid var(--green)}
+.rail-card + .rail-card{border-top-color:var(--bronze)}
+.rail-card h3{margin:0;font:500 24px/1 var(--f-head)!important;text-transform:uppercase;color:var(--green)}
+.rail-card .field{margin:0}
+.rail-card .field select{width:100%}
+.rchk{display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:center;padding:12px;border-radius:12px;border:2px solid var(--hair);cursor:pointer;position:relative;transition:border-color .15s,background-color .15s}
+.rchk:hover{border-color:var(--bronze)}
+.rchk input{position:absolute;opacity:0;width:1px;height:1px}
+.rchk .bx{width:28px;height:28px;border-radius:7px;border:2.5px solid var(--taupe);background:#fff;display:grid;place-items:center;transition:background-color .15s,border-color .15s}
+.rchk .bx::after{content:"";width:12px;height:7px;border-left:3px solid #fff;border-bottom:3px solid #fff;transform:rotate(-45deg) translate(1px,-1px);opacity:0}
+.rchk input:checked + .bx{background:var(--green);border-color:var(--green)}
+.rchk input:checked + .bx::after{opacity:1}
+.rchk input:checked ~ .tx b{color:var(--green)}
+.rchk:has(input:checked){border-color:var(--green);background:rgba(20,83,45,.05)}
+.rchk input:focus-visible + .bx{outline:3px solid rgba(20,83,45,.35);outline-offset:2px}
+.rchk .tx b{display:block;font:800 17px/1.25 var(--f-body);color:var(--ink)}
+.rchk .tx small{display:block;font-size:14px;color:var(--soft);margin-top:2px}
+.rail-key{display:flex;gap:14px;flex-wrap:wrap;margin:0;font-size:13.5px;color:var(--soft)}
+.lv-main .gallery{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))!important;gap:20px!important}
+.lc-kind{display:flex;align-items:center;gap:6px;margin:0 0 6px;font:800 11.5px/1 var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--burgundy)}
+.lc-kind svg{width:13px;height:13px}
+.lc-price{flex-wrap:wrap;row-gap:2px}
+.lc .cfoot{flex-wrap:wrap;gap:8px}
+.card.lc{min-width:0}
+@media (max-width:1199px){
+  .lv-body{display:flex;flex-direction:column;gap:0}
+  .lv-main{display:contents}
+  .lv-main > .query{order:1}.rail{order:2}.lv-main > .loading{order:3}.lv-main > #results{order:4}
+  .rail{position:static;padding-top:0;grid-template-columns:1fr 1fr;margin:8px 0 4px}
+}
+@media (max-width:1199px){.lv-body > *,.lv-main > *{width:100%}}
+@media (max-width:700px){.rail{grid-template-columns:1fr}}
+/* cards: save checkbox, bold values, Call button */
+.lc-pick{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 7px;border-radius:999px;background:rgba(255,255,255,.95);color:var(--ink);font:800 13.5px/1 var(--f-body);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18);z-index:2}
+.lc-pick input{position:absolute;opacity:0;width:1px;height:1px}
+.lc-pick .pk-box{width:22px;height:22px;border-radius:6px;border:2.5px solid var(--green);background:#fff;display:grid;place-items:center}
+.lc-pick .pk-box::after{content:"";width:9px;height:5px;border-left:2.5px solid #fff;border-bottom:2.5px solid #fff;transform:rotate(-45deg) translate(1px,-1px);opacity:0}
+.lc-pick input:checked + .pk-box{background:var(--green)}
+.lc-pick input:checked + .pk-box::after{opacity:1}
+.lc-pick:has(input:checked){background:var(--green);color:#fff}
+.lc-pick:has(input:checked) .pk-box{border-color:#fff}
+.lc-pick input:focus-visible + .pk-box{outline:3px solid #fff;outline-offset:2px}
+.card .ph .lc-tag2{position:absolute;left:12px;top:52px;display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:rgba(10,24,15,.78);color:#fff;font:700 11.5px/1 var(--f-body);letter-spacing:.06em;text-transform:uppercase}
+.card .ph .lc-tag2 svg{width:13px;height:13px}
+.lc-vals{color:var(--ink)!important;font-size:15.5px!important}
+.lc-vals b{font-weight:800;color:var(--green)}
+.lc-vals b + b,.lc-vals b:last-child{color:var(--ink)}
+.callbtn{min-height:44px!important;padding:0 22px!important;gap:8px}
+.callbtn svg{width:17px;height:17px}
+/* Call sheet */
+.callsheet{position:fixed;inset:0;z-index:400;display:grid;place-items:center;padding:16px}
+.callsheet[hidden]{display:none}
+.cs-scrim{position:absolute;inset:0;background:rgba(10,22,14,.5);opacity:0;transition:opacity .2s}
+.cs-panel{position:relative;width:min(520px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:#fff;border-radius:18px;padding:28px;box-shadow:0 30px 70px rgba(0,0,0,.3);border-top:5px solid var(--green);transform:translateY(16px);opacity:0;transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .2s}
+.callsheet.open .cs-scrim{opacity:1}.callsheet.open .cs-panel{transform:none;opacity:1}
+.cs-x{position:absolute;right:14px;top:14px;width:44px;height:44px;border-radius:50%;border:0;background:var(--cream);font-size:26px;line-height:1;cursor:pointer;color:var(--ink)}
+.cs-kicker{margin:0;font:800 12.5px/1.3 var(--f-body);letter-spacing:.16em;text-transform:uppercase;color:var(--bronze)}
+.cs-panel h2{margin:6px 48px 4px 0;font:500 30px/1.1 var(--f-head);text-transform:uppercase;color:var(--green)}
+.cs-addr{margin:0 0 14px;color:var(--soft)}
+.cs-h{display:block;margin:18px 0 8px;font:800 12.5px/1.3 var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
+.cs-nums{display:grid;gap:10px}
+.cs-num{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:14px 16px;border-radius:14px;border:2px solid var(--hair);text-decoration:none;color:var(--ink);transition:border-color .15s,background-color .15s}
+.cs-num:hover,.cs-num:focus-visible{border-color:var(--green);background:rgba(20,83,45,.05)}
+.cs-num .ic{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--green);color:#fff}
+.cs-num .ic svg{width:20px;height:20px}
+.cs-num b{display:block;font:800 20px/1.2 var(--f-body);letter-spacing:.02em}
+.cs-num small{display:block;color:var(--soft);font-size:14px}
+.cs-num .go{font-weight:800;color:var(--green)}
+.cs-none,.cs-warn{margin:0;padding:12px 14px;border-radius:12px;background:var(--cream);color:var(--ink)}
+.cs-warn{background:rgba(122,64,75,.1);color:var(--burgundy);font-weight:700;display:flex;gap:8px;align-items:center}
+.cs-warn svg{width:18px;height:18px;flex:none}
+#cs-out{width:100%;min-height:52px;border:2px solid var(--taupe);border-radius:10px;padding:0 14px;font:600 17px var(--f-body);background:#fff}
+#cs-out:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(20,83,45,.18)}
+.cs-acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.cs-acts .b3{min-height:50px;padding:0 24px}
+@media (prefers-reduced-motion:reduce){.cs-panel,.cs-scrim{transition:none}}
 </style>
 </head>
 <body>
@@ -1228,39 +1346,13 @@ body.fp-lock{overflow:hidden}
           <canvas class="waves" aria-hidden="true"></canvas>
         </header>
 
+        <div class="lv-body">
+        <div class="lv-main">
         <form class="query" id="query" aria-label="Build your list">
           <div class="bigsearch"><label for="q-search">Find a house</label>
             <div class="bs-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q-search" type="text" autocomplete="off" spellcheck="false" placeholder="Street, city, ZIP or county" aria-describedby="bs-hint" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="q-ac"><button type="button" class="bs-x" id="q-x" aria-label="Clear search" hidden>&times;</button><button class="b3 ghost" type="button" id="q-clear">Clear all</button></div>
             <div class="ac" id="q-ac" role="listbox" aria-label="Suggestions" hidden></div>
             <p class="hint" id="bs-hint">Results update as you type. Pick a suggestion to jump to a place or a house.</p></div>
-          <p class="cstatus" id="cstatus" aria-live="polite"></p>
-          <div class="frow"><button type="button" class="fbtn" id="f-open" aria-haspopup="dialog" aria-controls="fpanel" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filters<span class="fcount" id="f-count" hidden></span></button><div class="fchips" id="f-chips" aria-live="polite"></div></div>
-          <div class="fscrim" id="f-scrim" hidden></div>
-          <aside class="fpanel" id="fpanel" role="dialog" aria-modal="true" aria-labelledby="f-title" aria-hidden="true">
-            <div class="fp-head"><h2 id="f-title">Filters</h2><button type="button" class="fp-x" id="f-close" aria-label="Close filters">&times;</button></div>
-            <div class="fp-body">
-              <fieldset class="fp-sec"><legend>Stage</legend><div class="fp-tiles" role="radiogroup">
-                <label><input type="radio" name="q-stage" value="" checked><span><b>All stages</b><small>Pre-foreclosure and auction</small></span></label>
-                <label><input type="radio" name="q-stage" value="pre"><span><b>Pre-foreclosure</b><small>Notice filed, no sale yet</small></span></label>
-                <label><input type="radio" name="q-stage" value="auction"><span><b>Auction</b><small>Sale date set</small></span></label>
-                <label><input type="radio" name="q-stage" value="postponed"><span><b>Postponed</b><small>Sale moved to a later date</small></span></label>
-              </div></fieldset>
-              <fieldset class="fp-sec"><legend>Bedrooms</legend><div class="fp-seg" role="radiogroup"><label><input type="radio" name="q-beds" value="0" checked><span>Any</span></label><label><input type="radio" name="q-beds" value="1"><span>1+</span></label><label><input type="radio" name="q-beds" value="2"><span>2+</span></label><label><input type="radio" name="q-beds" value="3"><span>3+</span></label><label><input type="radio" name="q-beds" value="4"><span>4+</span></label><label><input type="radio" name="q-beds" value="5"><span>5+</span></label></div></fieldset>
-              <fieldset class="fp-sec"><legend>Bathrooms</legend><div class="fp-seg" role="radiogroup"><label><input type="radio" name="q-baths" value="0" checked><span>Any</span></label><label><input type="radio" name="q-baths" value="1"><span>1+</span></label><label><input type="radio" name="q-baths" value="2"><span>2+</span></label><label><input type="radio" name="q-baths" value="3"><span>3+</span></label><label><input type="radio" name="q-baths" value="4"><span>4+</span></label></div></fieldset>
-              <p class="hint fp-note">Houses whose beds or baths aren't listed are hidden when you pick a number.</p>
-              <fieldset class="fp-sec"><legend>Sale date</legend><div class="fp-grid">
-                <div class="field"><label for="q-days">Sale at least</label><select id="q-days"><option value="14">14 days away</option><option value="20">20 days away</option><option value="7">7 days away</option><option value="0">Any sale date</option></select></div>
-                <div class="field"><label for="q-from">From</label><input type="date" id="q-from"></div>
-                <div class="field"><label for="q-to">To</label><input type="date" id="q-to"></div>
-              </div></fieldset>
-              <fieldset class="fp-sec"><legend>Price and filing</legend><div class="fp-grid one">
-                <div class="field"><label for="q-spread">Below area value by</label><select id="q-spread"><option value="1" selected>Any amount below</option><option value="50000">$50K or more</option><option value="100000">$100K or more</option><option value="150000">$150K or more</option><option value="0">Show all, even above area</option></select></div>
-                <div class="field"><label for="q-filed">Filed (NOD, lis pendens, notice)</label><select id="q-filed"><option value="9999">Any time</option><option value="30">Last 30 days</option><option value="60">Last 60 days</option><option value="90">Last 90 days</option><option value="180">Last 180 days</option></select></div>
-              </div></fieldset>
-              <fieldset class="fp-sec"><legend>Owner and house</legend><div class="checks stackers" role="group" aria-label="List stacking"><label><input type="checkbox" id="q-equity"> High Equity</label><label><input type="checkbox" id="q-absentee"> Absentee Owner</label><label><input type="checkbox" id="q-vacant"> Vacant</label></div></fieldset>
-            </div>
-            <div class="fp-foot"><button type="button" class="tlink" id="f-reset">Reset all filters</button><button type="button" class="b3" id="f-see">See houses</button></div>
-          </aside>
         </form>
 
         <div class="loading" id="loading" hidden></div>
@@ -1279,13 +1371,25 @@ body.fp-lock{overflow:hidden}
               </div>
             </div>
           </div>
-          <div class="pickers" role="group" aria-label="Where">
-            <div class="field"><label for="q-state">State</label><select id="q-state"></select></div>
-          <div class="field"><label for="q-county">County</label><select id="q-county"></select></div>
-          <div class="field"><label for="q-place">City or ZIP</label><select id="q-place"></select></div>
-          </div>
           <form class="savebar" id="savebar" hidden><div class="field"><label for="sl-name">Name this list</label><input id="sl-name" maxlength="120" required></div><p class="hint" id="sl-count" style="margin:0 0 12px"></p><button class="b3 sea" type="submit">Save</button><button class="b3 ghost" type="button" id="sl-cancel">Cancel</button></form>
           <div id="leads"></div>
+        </div>
+        </div>
+        <aside class="rail" aria-label="Choose which houses to show">
+          <div class="rail-card">
+            <h3>Show me</h3>
+            <label class="rchk"><input type="checkbox" id="t-fore" checked><span class="bx" aria-hidden="true"></span><span class="tx"><b>Foreclosures</b><small id="t-fore-n"></small></span></label>
+            <label class="rchk"><input type="checkbox" id="t-prob"><span class="bx" aria-hidden="true"></span><span class="tx"><b>Probates</b><small id="t-prob-n">0 houses · coming soon</small></span></label>
+            <label class="rchk"><input type="checkbox" id="t-abs"><span class="bx" aria-hidden="true"></span><span class="tx"><b>Absentee owners only</b><small id="t-abs-n"></small></span></label>
+          </div>
+          <div class="rail-card">
+            <h3>Where</h3>
+            <div class="field"><label for="q-state">State</label><select id="q-state"></select></div>
+            <div class="field"><label for="q-county">County</label><select id="q-county"></select></div>
+            <div class="field"><label for="q-place">City or ZIP</label><select id="q-place"></select></div>
+            <p class="rail-key"><span>🟢 has houses</span><span>🔴 0 right now</span></p>
+          </div>
+        </aside>
         </div>
       </section>
 
@@ -1484,11 +1588,12 @@ body.fp-lock{overflow:hidden}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script>window.FLIPLIST_VERSION='c990510f49'</script>
+<script>window.FLIPLIST_VERSION='f45423ea87'</script>
 <script src="config.js?v=55fd4ba9d3"></script>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
 <div id="fl-gate"><div class="fl-card"><p class="fl-msg">Loading…</p></div></div>
+<div class="callsheet" id="callsheet" role="dialog" aria-modal="true" aria-labelledby="cs-title" hidden><div class="cs-scrim" data-cs-close></div><div class="cs-panel"><button class="cs-x" type="button" data-cs-close aria-label="Close">&times;</button><div id="cs-body"></div></div></div>
 <script>(function(){const sd=document.querySelector('.side');addEventListener('scroll',()=>sd&&sd.classList.toggle('slim',scrollY>40),{passive:true})})();</script>
 <script src="boot.js?v=6805939135"></script>
 </body>

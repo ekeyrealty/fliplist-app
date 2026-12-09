@@ -128,6 +128,7 @@ const I={
  ,gavel:sv('<path d="M14 4l6 6M11.5 6.5l6 6M13 5l-7 7 6 6 7-7"/><path d="M9 15l-6 6"/>'),map:sv('<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>'),pulse:sv('<path d="M3 17l5-5 4 4 8-8"/><path d="M14 8h6v6"/>'),estate:sv('<path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h6"/>'),
  star:sv('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'),team:sv('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2a5 5 0 0 1 5.5 4.8"/>'),
  bell:sv('<path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/>'),more:sv('<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',2.4),
+ phone:sv('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',2),book:sv('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/>',2),info:sv('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',2.2),
  spark:sv('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>'),mic:sv('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
  route:sv('<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H17a3.5 3.5 0 0 0 0-7H7a3.5 3.5 0 0 1 0-7h8.5"/>'),seat:sv('<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>')
 };
@@ -135,7 +136,7 @@ const VIEWS=[['all','All leads',I.all],['todo','To call',I.todo],['hot','Interes
 
 /* ---------- Leads ---------- */
 let q='';
-let county=window.FL_START_MARKET||'ALL',filters={cty:'',place:'',filed:9999,days:14,spread:1,stage:'',from:'',to:'',equity:false,absentee:false,vacant:false,beds:0,baths:0},area=null,view='all',sortBy='score',layout=store.get('layout2','grid');
+let county=window.FL_START_MARKET||'ALL',filters={cty:'',place:'',filed:9999,days:14,spread:1,stage:'',from:'',to:'',equity:false,absentee:false,vacant:false,beds:0,baths:0,fore:true,prob:false,ids:null},area=null,view='all',sortBy='score',layout=store.get('layout2','grid');
 const isHot=l=>['interested','meeting'].includes(S(l.id).outcome);
 const occTxt=l=>l.occ==='Absentee'?'Absentee owner':l.occ==='Occupied'?'Owner lives there':l.occ||'Occupancy not checked';
 const nv=v=>v==null?'—':v;
@@ -152,7 +153,7 @@ const scoreCol=s=>s>=70?'var(--sea)':s>=50?'var(--coral)':'#C4BFB6';
 function inArea(l){if(!area)return true;if(l.lat==null)return false;if(area.type==='circle')return miles(area.c,[l.lat,l.lng])*1609.34<=area.r;
   const p=area.pts,x=l.lng,y=l.lat;let inside=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const yi=p[i][0],xi=p[i][1],yj=p[j][0],xj=p[j][1];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))inside=!inside}return inside}
 function matches(l,f,st){const age=l.hasFiled===false||!l.filed?null:Math.round((TODAY-d(l.filed))/dayMs),gp=gapOf(l);
-  return inSt(l.st,st)&&LISTED.includes(stageOf(l))&&ctyHit(l,f.cty)&&(!f.place||l.town===f.place||l.zip===f.place)
+  return inSt(l.st,st)&&f.fore!==false&&(!f.ids||f.ids.includes(l.id))&&LISTED.includes(stageOf(l))&&ctyHit(l,f.cty)&&(!f.place||l.town===f.place||l.zip===f.place)
     &&(f.filed>=9999||(age!=null&&age<=f.filed))&&(!f.days||l.sale==null||daysTo(l.sale)>=f.days)&&(!f.from||(l.sale&&l.sale>=f.from))&&(!f.to||(l.sale&&l.sale<=f.to))
     &&(!f.stage||stageOf(l)===f.stage)&&(!f.beds||(l.bd!=null&&l.bd>=f.beds))&&(!f.baths||(l.ba!=null&&l.ba>=f.baths))&&(!f.equity||isHighEq(l))&&(!f.absentee||isAbs(l))&&(!f.vacant||l.vacant===true)
     &&(f.spread===0||(f.spread===1?(gp==null||gp>0):(gp!=null&&gp>=f.spread)))}
@@ -197,7 +198,11 @@ function renderNav(all){
   if(window.FL_ADMIN)top.push(['inbox','To check',INBOX.length?`<span class="ct">${INBOX.length}</span>`:'']);
   const rest=[['hot','Interested',`<span class="ct">${c.hot}</span>`],['meeting','Meetings',`<span class="ct">${c.meeting}</span>`],['pulse','Market pulse'],['probate','Probate leads','<span class="new">Add-on</span>'],['portfolio','Flip portfolio'],['team','Team']];
   const moreOn=rest.some(r=>r[0]===cur),wasOpen=!!document.querySelector('#side-all details[open]');
-  $('#side-all').innerHTML=`<div class="topnav">${top.map(x=>tb(...x)).join('')}<details class="menu"${wasOpen?' open':''}><summary class="nav-btn" aria-current="${moreOn}"><span>More</span>${I.down||'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'}</summary><div class="menu-pop">${rest.map(x=>tb(...x)).join('')}<a class="nav-btn" href="about.html"><span>About FlipList</span></a><a class="nav-btn" href="learn.html"><span>Learn: guides and glossary</span></a></div></details></div>`;
+  const sn=(v,lab,ic,extra='')=>`<a class="nav-btn" href="#${v}" aria-current="${cur===v}">${ic||''}<span>${lab}</span>${extra}</a>`,ct=n=>`<span class="ct">${n}</span>`;
+  const groups=[['Leads',[['all','All leads',I.all,ct(c.all)],['todo','To call',I.todo,ct(c.todo)],['hot','Interested',I.hot,ct(c.hot)],['meeting','Meetings',I.meet,ct(c.meeting)]].concat(window.FL_ADMIN?[['inbox','To check',I.todo,INBOX.length?ct(INBOX.length):'']]:[])],
+    ['Tools',[['map','Map',I.map],['calc','Flip calculator',I.calc],['lists','Saved lists',I.star,LISTS.length?ct(LISTS.length):''],['alerts','Alerts',I.bell,na?ct(na):''],['pulse','Market pulse',I.pulse]]],
+    ['More',[['probate','Probate leads',I.estate,'<span class="new">Soon</span>'],['portfolio','Flip portfolio',I.star],['team','Team',I.team]]]];
+  $('#side-all').innerHTML=`<div class="sidenav">${groups.map(([g,items])=>`<p class="navlabel">${g}</p>${items.map(x=>sn(...x)).join('')}`).join('')}<p class="navlabel">Help</p><a class="nav-btn" href="learn.html">${I.book}<span>Learn the basics</span></a><a class="nav-btn" href="about.html">${I.info}<span>About FlipList</span></a></div>`;
   const inMore=!['all','map','calc','alerts'].includes(cur);
   $('#tabs').innerHTML=a('all','Leads',I.all,`<span class="ct">${c.all}</span>`)+a('map','Map',I.map)+a('calc','Calculator',I.calc)+a('alerts','Alerts',I.bell)+`<button class="nav-btn" id="more-btn" aria-current="${inMore}">${I.more}<span>More</span></button>`;
   $('#more').innerHTML=`<span class="grab"></span><p class="navlabel">This week</p>${week}<p class="navlabel">Explore</p>${ex}<p class="navlabel">Tools</p>${tl}`;
@@ -205,7 +210,7 @@ function renderNav(all){
 }
 const counted={};
 function countUp(el,to,key,fmtFn=v=>Math.round(v)){const from=counted[key]??0;counted[key]=to;if(reduce||from===to){el.textContent=fmtFn(to);return}const t0=performance.now(),dur=700;(function f(t){const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);el.textContent=fmtFn(from+(to-from)*e);if(p<1)requestAnimationFrame(f)})(t0)}
-function emptyMsg(){const c=filters.cty&&cSel(),s=c?statusOf(c):null;
+function emptyMsg(){if(filters.fore===false)return filters.prob?'No probate leads yet. They are coming soon. Check Foreclosures on the right to see this week\'s houses.':'Check Foreclosures on the right to see houses.';if(filters.ids)return 'None of your checked houses are on the list right now.';const c=filters.cty&&cSel(),s=c?statusOf(c):null;
   if(c&&s==='not_yet')return `${c.name} County is not covered yet: ${c.note||STATUS.not_yet[1].toLowerCase()}. Pick a Live county, or check back.`;
   if(!LEADS[county].length){const on=countiesOf(county).filter(x=>['live','partial'].includes(statusOf(x))).map(x=>x.name+' County');return on.length?`No ${COUNTY[county]} leads yet. ${on.join(', ')} ${on.length===1?'is':'are'} connected, and new filings show up here as they're found.`:`No ${COUNTY[county]} leads yet. No county here is connected to a notice source yet. Each county's status is shown under the picker.`}
   return 'No leads match these filters. Try a longer filing window, any sale date, or Show all.'}
@@ -213,7 +218,7 @@ function renderHeader(all,c){
   $('#syncrow').innerHTML=`<span class="glass-chip"><span class="live"></span>${ALL.length} real leads: county foreclosure notices and auction listings · Updated ${window.FL_UPDATED||'Tue, Dec 1'}</span><span class="glass-chip" data-tip="<b>County seats</b><br>Only 10 subscribers per county, so the same owners don't get called by everyone.">${I.seat}Your seat: ${SEATS[county][0]} of ${SEATS[county][1]} taken</span>`;
   const called=all.length-c.todo,pct=all.length?called/all.length:0;
   const dates=[...new Set(all.map(l=>l.sale).filter(Boolean))].sort();
-  $('#h-county').textContent=(area?area.label+' · ':'')+(filters.place?filters.place+', ':'')+(filters.cty?ctyName(filters.cty)+' County, '+(cSel()||{st:county}).st:COUNTY[county])+' · Week of '+(window.FL_WEEK||'Nov 30');
+  $('#h-county').textContent=(filters.ids?'Your checked houses · ':'')+(area?area.label+' · ':'')+(filters.place?filters.place+', ':'')+(filters.cty?ctyName(filters.cty)+' County, '+(cSel()||{st:county}).st:COUNTY[county])+' · Week of '+(window.FL_WEEK||'Nov 30');
   $('#h-title').innerHTML=c.todo?`<b id="hc">${c.todo}</b> ${c.todo===1?'owner':'owners'} left to call`:'Every owner on this list has been called';
   $('#h-sub').textContent=all.length?`${all.length} ${all.length===1?'lead':'leads'} ${dates.length>1?`with sales from ${short(dates[0])} to ${short(dates[dates.length-1])}`:dates.length?`selling at auction ${short(dates[0])}`:'with no sale date yet'}${filters.days&&dates.length?`, ${dates.length===all.map(l=>l.sale).filter(Boolean).length&&all.every(l=>l.sale)?'each':'dated ones'} at least ${filters.days} days out`:''}${filters.spread?', priced below their area value':''}.${filters.spread===1&&all.some(l=>gapOf(l)==null)?` ${all.filter(l=>gapOf(l)==null).length} still need a house value.`:''}`:emptyMsg();
   const R=17,C=2*Math.PI*R;
@@ -230,19 +235,20 @@ function card(l,i){
   const spec=[l.bd!=null?l.bd+' bd':null,l.ba!=null?l.ba+' ba':null,l.sf?l.sf.toLocaleString()+' sq ft':null].filter(Boolean);
   return `<article class="card lc${st.called?' called':''}" style="--i:${i}" data-id="${l.id}" tabindex="0" aria-label="${esc(l.addr)}, ${esc(stageName)}, ${n==null?'no sale date yet':'sale in '+n+' days'}, ${gp==null?'value not matched':k(gp)+' below area value'}">
    <div class="ph">${media(cover(l),l.id)}
-     <span class="tl lc-tag">${I.gavel}${esc(stageName)}</span>
+     <label class="tl lc-pick" data-pick="${l.id}"><input type="checkbox"${isPicked(l.id)?' checked':''} aria-label="Save ${esc(l.addr)} to My picks"><span class="pk-box" aria-hidden="true"></span><span>${isPicked(l.id)?'Saved':'Save'}</span></label>
      <span class="tr"><button class="pill cam" data-upload="${l.id}" aria-label="Add photos of ${esc(l.addr)}">${I.cam}${np?np:'Add'}</button></span>
      <span class="bl lc-days ${daysCls(n)}">${n==null?'No sale date yet':n+(n===1?' day':' days')+' to sale'}</span>
      <span class="br">${avatarOf(l)}</span>
    </div>
    <div class="cbody">
+     <p class="lc-kind">${I.gavel}${esc(stageName)}</p>
      <p class="lc-price">${gp==null?'<b class="none">Value not matched yet</b>':gp>0?`<b>${k(gp)}</b><span>below area value</span>`:`<b class="over">${k(-gp)}</b><span>over area value</span>`}<span class="lc-score" data-tip="<b>Deal score ${sc}</b><br>Gap below area value, time left, equity, phone match and owner, rolled into one number.">Score ${sc}</span></p>
-     <p class="lc-vals"${l.val!=null&&l.valSrc?` title="This house: ${esc(l.valSrc)}"`:''}>Area ${kOr(l.nbhd)} · This house ${kOr(l.val)}</p>
+     <p class="lc-vals"${l.val!=null&&l.valSrc?` title="This house: ${esc(l.valSrc)}"`:''}><b>Area ${kOr(l.nbhd)}</b> · <b>This house ${kOr(l.val)}</b></p>
      <p class="lc-spec">${spec.length?spec.join('<i>|</i>'):'Beds, baths and size not listed'}</p>
      <h3 class="lc-addr">${esc(l.addr)}, <span>${esc(l.city)}</span></h3>
      <p class="lc-stage"><i class="pp-dot ${stg}"></i><span>${l.sale?'Sale '+short(l.sale)+(l.time?', '+esc(l.time):''):'No sale date yet'}${l.open!=null?' · Opening bid '+k(l.open):''}</span></p>
      <div class="cfoot"><span class="status ${st.outcome?'s-'+st.outcome:''}">${l.dnc&&!st.outcome?'Do not call':st.outcome?outLabel[st.outcome]:'Not called'}</span>
-       <button class="b3 sm callbtn ${st.called?'':'ghost'}" data-check="${l.id}" aria-pressed="${!!st.called}">${st.called?I.ok+'Called':I.todo+'Mark called'}</button></div>
+       <button class="b3 sm callbtn" type="button" data-call="${l.id}">${I.phone}Call</button></div>
    </div></article>`;
 }
 function row(l){
@@ -266,13 +272,13 @@ function renderLeads(){
   if(!items.length){const msg=q?`No lead on this list matches "${esc(q)}".`:{todo:'You called every owner on this list. A new list lands Monday.',hot:'No interested owners yet. When a call goes well, mark it Interested and it shows up here.',meeting:'No meetings yet. Mark a call as Meeting set to see it here.',all:emptyMsg()}[view];h=`<div class="empty">${I.wave}<p>${msg}</p></div>`}
   else h=layout==='grid'?`<div class="gallery">${items.map(card).join('')}</div>`:`<div class="list">${items.map(row).join('')}</div>`;
   $('#leads').innerHTML=h;
-  paintFilterBar(items.length);
+  paintFilterBar();
 }
 $('#lay-grid').addEventListener('click',()=>{layout='grid';store.set('layout2',layout);renderLeads()});
 $('#lay-list').addEventListener('click',()=>{layout='list';store.set('layout2',layout);renderLeads()});
 $('#q-search').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();$('#q-x').hidden=!e.target.value;renderLeads();suggest(e.target.value)});
 /* ---------- Search suggestions: places (county, city, ZIP) and houses, matched letters in bold ---------- */
-const FDEF={filed:9999,days:14,spread:1,stage:'',from:'',to:'',equity:false,absentee:false,vacant:false,beds:0,baths:0};
+const FDEF={filed:9999,days:14,spread:1,stage:'',from:'',to:'',equity:false,absentee:false,vacant:false,beds:0,baths:0,fore:true,prob:false,ids:null};
 const AC_IC={county:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2z"/><path d="M9 3v16M15 5v16"/></svg>',
   city:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
   house:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>'};
@@ -290,11 +296,11 @@ function suggest(raw){
   const zips=[...new Map(pool.filter(l=>l.zip&&String(l.zip).startsWith(qq)).map(l=>[l.zip,l])).values()].map(l=>({t:'zip',v:String(l.zip),st:l.st,town:l.town,n:nIn(x=>x.zip===l.zip)})).slice(0,4);
   const houses=pool.filter(l=>hit(l.addr)).sort((a,b)=>starts(a.addr)-starts(b.addr)).slice(0,5).map(l=>({t:'house',l}));
   const places=[...cty.filter(x=>x.n),...towns,...zips,...cty.filter(x=>!x.n)].slice(0,7);acItems=[...places,...houses];acSel=-1;
-  const cnt=n=>n?`${n} ${n===1?'house':'houses'} on the list`:'No houses on the list right now';
+  const cnt=n=>n?`${n} ${n===1?'house':'houses'} on the list`:'0 houses right now';
   let i=0;const item=it=>{const id='ac-'+(i++);
     if(it.t==='house'){const l=it.l;return `<button type="button" role="option" class="ac-i house" id="${id}" aria-selected="false"><span class="ic">${AC_IC.house}</span><span class="tx"><span>${hl(l.addr,qq)}</span><small>${esc(l.city)}${l.sale?' · Sale '+esc(short(l.sale)):''}</small></span><span class="ty">House</span></button>`}
     const label=it.t==='county'?hl(it.c.name+' County',qq)+', '+it.c.st:it.t==='city'?hl(it.v,qq)+', '+it.st:hl(it.v,qq)+(it.town?' · '+esc(it.town)+', '+it.st:'');
-    return `<button type="button" role="option" class="ac-i" id="${id}" aria-selected="false"><span class="ic">${AC_IC[it.t]}</span><span class="tx"><span>${label}</span><small>${it.t==='county'&&statusOf(it.c)!=='live'&&!it.n?esc(STATUS[statusOf(it.c)][0])+' · ':''}${cnt(it.n)}</small></span><span class="ty">${{county:'County',city:'City',zip:'ZIP'}[it.t]}</span></button>`};
+    return `<button type="button" role="option" class="ac-i" id="${id}" aria-selected="false"><span class="ic">${AC_IC[it.t]}</span><span class="tx"><span>${label}</span><small>${it.n?'🟢 ':'🔴 '}${cnt(it.n)}</small></span><span class="ty">${{county:'County',city:'City',zip:'ZIP'}[it.t]}</span></button>`};
   box.innerHTML=acItems.length?(places.length?`<p class="ac-h">Places</p>${places.map(item).join('')}`:'')+(houses.length?`<p class="ac-h">Houses</p>${houses.map(item).join('')}`:''):`<p class="ac-none">No place or house matches "${esc(raw.trim())}". Check the spelling, or try a ZIP.</p>`;
   box.hidden=false;$('#q-search').setAttribute('aria-expanded','true');$('#q-search').removeAttribute('aria-activedescendant');
 }
@@ -319,29 +325,17 @@ $('#q-ac').addEventListener('mousedown',e=>e.preventDefault());
 $('#q-ac').addEventListener('click',e=>{const b=e.target.closest('.ac-i');if(b)pickAc([...document.querySelectorAll('#q-ac .ac-i')].indexOf(b))});
 document.addEventListener('click',e=>{if(!e.target.closest('.bigsearch'))closeAc()});
 $('#q-x').addEventListener('click',()=>{$('#q-search').value='';q='';$('#q-x').hidden=true;closeAc();renderLeads();$('#q-search').focus()});
-/* ---------- Filter panel: slides in from the right; results update live; chips show what's on ---------- */
-const FLABEL={stage:v=>({pre:'Pre-foreclosure only',auction:'Auction only',postponed:'Postponed only'})[v],beds:v=>v+'+ beds',baths:v=>v+'+ baths',
-  days:v=>+v?`Sale ${v}+ days away`:'Any sale date',from:v=>'Sale from '+short(v),to:v=>'Sale by '+short(v),
-  spread:v=>+v?`$${Math.round(v/1000)}K+ below area`:'Above area too',filed:v=>`Filed last ${v} days`,equity:()=>'High equity',absentee:()=>'Absentee owner',vacant:()=>'Vacant'};
-const activeF=()=>Object.keys(FDEF).filter(k=>filters[k]!==undefined&&String(filters[k])!==String(FDEF[k]));
-function paintFilterBar(n){const on=activeF();
-  $('#f-count').hidden=!on.length;$('#f-count').textContent=on.length;
-  $('#f-chips').innerHTML=on.map(k=>`<button type="button" class="fchip" data-fk="${k}" aria-label="Remove filter: ${esc(FLABEL[k](filters[k]))}">${esc(FLABEL[k](filters[k]))}<i aria-hidden="true">&times;</i></button>`).join('');
-  $('#f-see').textContent=n?`See ${n} ${n===1?'house':'houses'}`:'No houses match';$('#f-see').disabled=false}
-let fpLast=null;
-function openFp(){fpLast=document.activeElement;const p=$('#fpanel'),s=$('#f-scrim');s.hidden=false;requestAnimationFrame(()=>s.classList.add('on'));p.classList.add('open');p.setAttribute('aria-hidden','false');$('#f-open').setAttribute('aria-expanded','true');document.body.classList.add('fp-lock');setTimeout(()=>$('#f-close').focus(),60)}
-function closeFp(){const p=$('#fpanel'),s=$('#f-scrim');if(!p.classList.contains('open'))return;p.classList.remove('open');p.setAttribute('aria-hidden','true');s.classList.remove('on');setTimeout(()=>{s.hidden=true},260);$('#f-open').setAttribute('aria-expanded','false');document.body.classList.remove('fp-lock');(fpLast||$('#f-open')).focus()}
-$('#f-open').addEventListener('click',openFp);$('#f-close').addEventListener('click',closeFp);$('#f-scrim').addEventListener('click',closeFp);
-$('#f-see').addEventListener('click',()=>{closeFp();$('#results').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})});
-$('#f-reset').addEventListener('click',()=>{Object.assign(filters,FDEF);fillPicker();renderLeads();buildDealPick();toast('Filters reset')});
-$('#f-chips').addEventListener('click',e=>{const c=e.target.closest('[data-fk]');if(!c)return;filters[c.dataset.fk]=FDEF[c.dataset.fk];fillPicker();renderLeads();buildDealPick()});
-document.addEventListener('keydown',e=>{const p=$('#fpanel');if(!p.classList.contains('open'))return;
-  if(e.key==='Escape'){e.preventDefault();closeFp();return}
-  if(e.key==='Tab'){const f=[...p.querySelectorAll('button,select,input:not([type=radio]),input[type=radio]:checked')].filter(x=>!x.disabled&&x.offsetParent!==null);if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
+/* ---------- Right side: Show me (Foreclosures, Probates, Absentee owners) ---------- */
+function paintFilterBar(){const base={...filters,absentee:false,fore:true},pool=LEADS[county].filter(l=>matches(l,base,county)&&inArea(l)),ab=pool.filter(isAbs).length;
+  $('#t-fore').checked=filters.fore!==false;$('#t-prob').checked=!!filters.prob;$('#t-abs').checked=!!filters.absentee;
+  $('#t-fore-n').textContent=`${pool.length} ${pool.length===1?'house':'houses'}`;$('#t-abs-n').textContent=`${ab} ${ab===1?'house':'houses'} · owner lives somewhere else`}
+[['#t-fore','fore'],['#t-prob','prob'],['#t-abs','absentee']].forEach(([id,k])=>$(id).addEventListener('change',e=>{filters[k]=e.target.checked;if(k==='prob'&&e.target.checked)toast('Probate leads are coming soon. None yet.');renderLeads();buildDealPick()}));
 $('#sort').addEventListener('change',e=>{sortBy=e.target.value;renderLeads()});
 let uploadFor=null;
 $('#leads').addEventListener('click',e=>{
   const u=e.target.closest('[data-upload]');if(u){e.stopPropagation();uploadFor=u.dataset.upload;$('#up-lead').click();return}
+  const pk=e.target.closest('[data-pick]');if(pk){e.stopPropagation();if(e.target.matches('input'))togglePick(pk.dataset.pick,e.target.checked);return}
+  const cb=e.target.closest('[data-call]');if(cb){e.stopPropagation();openCall(cb.dataset.call);return}
   const c=e.target.closest('[data-check]');
   if(c){e.stopPropagation();const s=S(c.dataset.check);s.called=!s.called;save();renderLeads();toast(s.called?'Checked off':'Back on the list');if(s.called)burst(e.clientX,e.clientY,18);return}
   const r=e.target.closest('[data-id]');if(r)openLead(r.dataset.id);
@@ -360,17 +354,17 @@ $('#up-lead').addEventListener('change',async e=>{
 
 const radio=n=>(document.querySelector(`input[name="${n}"]:checked`)||{value:''}).value;
 const setRadio=(n,v)=>{const r=document.querySelector(`input[name="${n}"][value="${v}"]`);if(r)r.checked=true};
-function readQuery(){county=$('#q-state').value;filters={cty:$('#q-county').value,place:$('#q-place').value,filed:+$('#q-filed').value,days:+$('#q-days').value,spread:+$('#q-spread').value,stage:radio('q-stage'),beds:+radio('q-beds'),baths:+radio('q-baths'),from:$('#q-from').value,to:$('#q-to').value,equity:$('#q-equity').checked,absentee:$('#q-absentee').checked,vacant:$('#q-vacant').checked};if(typeof lmap!=='undefined'&&lmap)lmap._fitted=false}
+function readQuery(){county=$('#q-state').value;filters={...filters,cty:$('#q-county').value,place:$('#q-place').value};if(typeof lmap!=='undefined'&&lmap)lmap._fitted=false}
 function fillPicker(){
   $('#q-state').innerHTML=['ALL',...STATES].map(s=>`<option value="${s}">${s==='ALL'?'Both states':COUNTY[s]}${LEADS[s].length?` (${LEADS[s].length})`:''}</option>`).join('');$('#q-state').value=county;
   const cs=countiesOf(county),cnt=c=>LEADS[county].filter(l=>l.cty===c.name&&l.st===c.st).length;
-  $('#q-county').innerHTML=`<option value="">All ${cs.length} counties</option>`+cs.map(c=>`<option value="${esc(ctyKey(c))}">${esc(c.name)} County${county==='ALL'?', '+c.st:''} · ${STATUS[statusOf(c)][0]}${cnt(c)?` · ${cnt(c)}`:''}</option>`).join('');$('#q-county').value=filters.cty;
+  $('#q-county').innerHTML=`<option value="">All ${cs.length} counties</option>`+[...cs].sort((x,y)=>(cnt(y)>0)-(cnt(x)>0)).map(c=>`<option value="${esc(ctyKey(c))}">${esc(c.name)} County${county==='ALL'?', '+c.st:''} · ${cnt(c)?'🟢 '+cnt(c)+(cnt(c)===1?' house':' houses'):'🔴 0'}</option>`).join('');$('#q-county').value=filters.cty;
   const pool=LEADS[county].filter(l=>ctyHit(l,filters.cty)),towns=[...new Set(pool.map(l=>l.town).filter(Boolean))].sort(),zips=[...new Set(pool.map(l=>l.zip).filter(Boolean))].sort();
   $('#q-place').innerHTML=`<option value="">Any city or ZIP</option>`+(towns.length?`<optgroup label="City">${towns.map(t=>`<option>${esc(t)}</option>`).join('')}</optgroup>`:'')+(zips.length?`<optgroup label="ZIP">${zips.map(z=>`<option>${esc(z)}</option>`).join('')}</optgroup>`:'');$('#q-place').value=filters.place;
-  ['filed','days','spread','from','to'].forEach(f=>$('#q-'+f).value=filters[f]);setRadio('q-stage',filters.stage||'');setRadio('q-beds',filters.beds||0);setRadio('q-baths',filters.baths||0);['equity','absentee','vacant'].forEach(f=>$('#q-'+f).checked=filters[f]);
+  paintFilterBar();
   renderStatus();
 }
-function renderStatus(){
+function renderStatus(){if(!$('#cstatus'))return;
   const c=filters.cty&&cSel();
   if(!c){const cs=countiesOf(county),by=s=>cs.filter(x=>statusOf(x)===s).length;$('#cstatus').innerHTML=`<span class="st-chip st-live"><i></i>${by('live')} Live</span><span class="st-chip st-partial"><i></i>${by('partial')} Partial</span><span class="st-chip st-not_yet"><i></i>${by('not_yet')} Not yet</span><span>${esc(SALE_RULE[county])}.</span>`;return}
   const s=statusOf(c);
@@ -380,8 +374,7 @@ $('#q-state').addEventListener('change',()=>{county=$('#q-state').value;filters.
 $('#q-county').addEventListener('change',()=>{filters.cty=$('#q-county').value;filters.place='';fillPicker()});
 $('#query').addEventListener('submit',e=>{e.preventDefault();applyNow()});
 function applyNow(){readQuery();fillPicker();renderLeads();buildDealPick()}
-document.querySelectorAll('#fpanel input[type=radio]').forEach(r=>r.addEventListener('change',applyNow));
-['#q-state','#q-county','#q-place','#q-filed','#q-days','#q-from','#q-to','#q-spread','#q-equity','#q-absentee','#q-vacant'].forEach(s=>$(s).addEventListener('change',applyNow));
+['#q-state','#q-county','#q-place'].forEach(sel=>$(sel).addEventListener('change',applyNow));
 $('#q-clear').addEventListener('click',()=>{county=window.FL_START_MARKET||'ALL';filters={...FDEF,cty:'',place:''};area=null;q='';$('#q-search').value='';$('#q-x').hidden=true;closeAc();fillPicker();renderLeads();buildDealPick();$('#q-search').focus()});
 
 
@@ -450,7 +443,7 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='su-form')return;e
 const listsApi=window.FL_LISTS||{load:async()=>store.get('lists',[]),save:async l=>{const a=store.get('lists',[]);if(!l.id){l.id='l'+Date.now();l.created=new Date().toISOString()}const i=a.findIndex(x=>x.id===l.id);i<0?a.unshift(l):a[i]=l;store.set('lists',a);return l},remove:async id=>store.set('lists',store.get('lists',[]).filter(x=>x.id!==id))};
 let LISTS=[];
 const listFilters=()=>({...filters,state:county,area:area?{type:area.type,pts:area.pts,c:area.c,r:area.r,label:area.label}:null});
-function leadsFor(li){const f=li.filters||{},st=f.state||'MS',prev=area;area=f.area||null;const out=(LEADS[st]||[]).filter(l=>matches(l,{days:0,spread:0,filed:9999,...f},st)&&inArea(l));area=prev;return out}
+function leadsFor(li){if(li.filters&&li.filters.picks)return (li.ids||[]).map(byId).filter(Boolean);const f=li.filters||{},st=f.state||'MS',prev=area;area=f.area||null;const out=(LEADS[st]||[]).filter(l=>matches(l,{days:0,spread:0,filed:9999,...f},st)&&inArea(l));area=prev;return out}
 function suggestName(){const parts=[filters.cty?ctyName(filters.cty):COUNTY[county].split(' ·')[0],filters.place,area&&area.label];const ms=[...new Set(filtered().filter(l=>l.sale).map(l=>d(l.sale).toLocaleDateString('en-US',{month:'long'})))];return parts.filter(Boolean).join(', ')+(ms.length===1?` · ${ms[0]} sales`:'')}
 $('#save-list').addEventListener('click',()=>{const n=filtered().length;$('#sl-name').value=suggestName();$('#sl-count').textContent=`${n} ${n===1?'lead':'leads'} match right now.`;$('#savebar').hidden=false;$('#sl-name').focus();$('#sl-name').select()});
 $('#sl-cancel').addEventListener('click',()=>$('#savebar').hidden=true);
@@ -463,12 +456,44 @@ function exportCsv(ls,name){
   const csv=[H,...rows].map(r=>r.map(csvCell).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download=(name||'fliplist').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast(`Exported ${ls.length} ${ls.length===1?'lead':'leads'}`)}
 $('#export-csv').addEventListener('click',()=>exportCsv(filtered().filter(inView),suggestName()));
+/* ---------- Call: phone list (caller ID) and the call result ---------- */
+let callFor=null,callLast=null;
+const telOf=p=>'tel:'+String(p).replace(/[^\d+]/g,'');
+function openCall(id){const l=byId(id);if(!l)return;callFor=id;callLast=document.activeElement;const st=S(id),ph=allPhones(l),own=OWNERS[id]||'Owner of record';
+  $('#cs-body').innerHTML=`<p class="cs-kicker">Call the owner</p><h2 id="cs-title">${esc(own)}</h2><p class="cs-addr">${esc(l.addr)}, ${esc(l.city)}${l.sale?' · Sale '+short(l.sale):''}</p>
+   ${l.dnc?`<p class="cs-warn">${I.warn}This number is on a do-not-call list. Check before you dial.</p>`:''}
+   <p class="cs-h">Phone numbers</p>
+   ${ph.length?`<div class="cs-nums">${ph.map(([p,src,t,by])=>`<a class="cs-num" href="${esc(telOf(p))}" data-dial="${esc(id)}"><span class="ic">${I.phone}</span><span class="tx"><b>${esc(p)}</b><small>${esc(t||'Phone')} · ${src>=3?'matched in 3 sources':src?src+' source'+(src>1?'s':''):'added by hand'}${by?' · added by '+esc(by):''}</small></span><span class="go">Call</span></a>`).join('')}</div>`:`<p class="cs-none">No phone number on file yet. Open the house's page to look the owner up and save a number.</p>`}
+   <label class="cs-h" for="cs-out">How did the call go?</label>
+   <select id="cs-out"><option value="">Not called yet</option>${OUTCOMES.map(([v,lab])=>`<option value="${v}"${st.outcome===v?' selected':''}>${lab}</option>`).join('')}</select>
+   <div class="cs-acts"><button class="b3" type="button" id="cs-save">Save</button><button class="b3 ghost" type="button" id="cs-page">Open the house's page</button></div>`;
+  const sh=$('#callsheet');sh.hidden=false;document.body.classList.add('fp-lock');requestAnimationFrame(()=>sh.classList.add('open'));setTimeout(()=>{const f=sh.querySelector('.cs-num')||$('#cs-out');f&&f.focus()},60)}
+function closeCall(){const sh=$('#callsheet');if(sh.hidden)return;sh.classList.remove('open');document.body.classList.remove('fp-lock');setTimeout(()=>{sh.hidden=true},reduce?0:220);callLast&&callLast.focus&&callLast.focus()}
+document.addEventListener('click',e=>{const sh=$('#callsheet');if(!sh||sh.hidden)return;
+  if(e.target.closest('[data-cs-close]')){closeCall();return}
+  if(e.target.closest('#cs-save')){const st=S(callFor),v=$('#cs-out').value;st.outcome=v||null;st.called=!!v;save();closeCall();renderLeads();toast(v?'Saved: '+outLabel[v]:'Marked as not called');return}
+  if(e.target.closest('#cs-page')){const id=callFor;closeCall();openLead(id);return}});
+document.addEventListener('keydown',e=>{const sh=$('#callsheet');if(!sh||sh.hidden)return;if(e.key==='Escape'){e.preventDefault();closeCall()}
+  if(e.key==='Tab'){const f=[...sh.querySelectorAll('a,button,select')];const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
+
+/* ---------- My picks: the checkbox on each card saves the house to a team list ---------- */
+const picksList=()=>LISTS.find(li=>li.filters&&li.filters.picks);
+const isPicked=id=>{const li=picksList();return !!(li&&(li.ids||[]).includes(id))};
+let pickQ=Promise.resolve();
+function togglePick(id,on){const l=byId(id);
+  pickQ=pickQ.then(async()=>{let li=picksList();const ids=new Set(li?li.ids||[]:[]);on?ids.add(id):ids.delete(id);
+    const names={...((li&&li.filters&&li.filters.names)||{})};if(on&&l)names[id]=l.addr;
+    const next={...(li||{name:'My picks'}),filters:{picks:true,state:'ALL',names},ids:[...ids],seen:[...ids]};
+    try{const saved=await listsApi.save(next);if(li)Object.assign(li,saved);else LISTS.unshift(saved);toast(on?'Saved to My picks':'Removed from My picks')}
+    catch(err){toast('Could not save: '+(err.message||err))}
+    renderNav();renderLeads();if(route()==='lists')renderLists()})}
 function renderLists(){
   $('#lists').innerHTML=LISTS.length?LISTS.map(li=>{const n=leadsFor(li).length,f=li.filters||{};return `<div class="list-card"><h3>${esc(li.name)}</h3><div class="cnt">${n}<small style="font-size:14px;color:var(--muted);font-weight:600"> ${n===1?'lead':'leads'} now</small></div>
-    <p class="hint" style="margin:0">${esc([f.cty?ctyName(f.cty)+' County':COUNTY[f.state||'MS'],f.place,f.area&&f.area.label,f.stage&&STAGES[f.stage][0],f.equity&&'High Equity',f.absentee&&'Absentee Owner',f.vacant&&'Vacant'].filter(Boolean).join(' · '))}</p>
+    <p class="hint" style="margin:0">${f.picks?'Houses you checked on the Leads page':esc([f.cty?ctyName(f.cty)+' County':COUNTY[f.state||'MS'],f.place,f.area&&f.area.label,f.stage&&STAGES[f.stage][0],f.equity&&'High Equity',f.absentee&&'Absentee Owner',f.vacant&&'Vacant'].filter(Boolean).join(' · '))}</p>
     <div class="row"><button class="b3 sm" data-lopen="${li.id}">Open</button><button class="b3 ghost sm" data-lcsv="${li.id}">Export CSV</button><button class="b3 ghost sm" data-ldel="${li.id}">Delete</button></div></div>`}).join(''):`<div class="empty">${I.wave}<p>No saved lists yet. Filter the Leads page or draw an area on the map, then choose Save list.</p></div>`;
 }
 $('#lists').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const li=LISTS.find(x=>x.id===(b.dataset.lopen||b.dataset.lcsv||b.dataset.ldel));if(!li)return;
+  if(b.dataset.lopen&&li.filters&&li.filters.picks){county='ALL';filters={...FDEF,cty:'',place:'',ids:[...(li.ids||[])]};area=null;fillPicker();location.hash='all';renderLeads();return}
   if(b.dataset.lopen){const f=li.filters||{};county=f.state||'MS';filters={cty:'',place:'',filed:9999,days:0,spread:0,stage:'',from:'',to:'',equity:false,absentee:false,vacant:false,beds:0,baths:0,...f};delete filters.state;delete filters.area;delete filters.names;area=f.area||null;fillPicker();location.hash='all';renderLeads()}
   else if(b.dataset.lcsv)exportCsv(leadsFor(li),li.name);
   else if(b.dataset.ldel){if(b.dataset.confirm!=='1'){b.dataset.confirm='1';b.textContent='Tap again to delete';return}try{await listsApi.remove(li.id);LISTS=LISTS.filter(x=>x!==li);renderLists();renderNav();toast('List deleted')}catch(err){toast('Could not delete: '+(err.message||err))}}});
