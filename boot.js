@@ -21,7 +21,7 @@
       <button class="b3" type="submit">Sign in</button>
       <button class="b3 ghost" type="button" id="fl-link">Email me a sign-in link instead</button></form>
       <p class="fl-msg" role="status">${msg || ''}</p>
-      <a class="about-link" href="about.html">What is FlipList? About us →</a>`);
+      <a class="about-link" href="about.html">What is FlipList? About us →</a><a class="about-link" href="learn.html">New to this? Learn the basics →</a>`);
     const say = t => { document.querySelector('.fl-msg').textContent = t; };
     const form = document.getElementById('fl-form');
     const emailOf = () => document.getElementById('fl-email').value.trim();
