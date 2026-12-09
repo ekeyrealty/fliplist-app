@@ -12,8 +12,20 @@
 
   function show(html) { gate.hidden = false; gate.querySelector('.fl-card').innerHTML = html; }
 
+  const TABS = mode => `<div class="fl-tabs" role="tablist" aria-label="Sign in or create an account">
+      <button type="button" role="tab" id="fl-t-in" aria-selected="${mode === 'in'}" aria-controls="fl-panel" tabindex="${mode === 'in' ? 0 : -1}">Sign in</button>
+      <button type="button" role="tab" id="fl-t-up" aria-selected="${mode === 'up'}" aria-controls="fl-panel" tabindex="${mode === 'up' ? 0 : -1}">Create account</button></div>`;
+  const LINKS = `<div class="fl-links"><a class="about-link" href="about.html">What is FlipList? About us →</a><a class="about-link" href="learn.html">New to this? Learn the basics →</a></div>`;
+  function wireTabs() {
+    const tabs = [...document.querySelectorAll('.fl-tabs [role=tab]')];
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => { if (t.getAttribute('aria-selected') === 'true') return; history.replaceState(null, '', t.id === 'fl-t-up' ? '#signup' : location.pathname); (t.id === 'fl-t-up' ? signUpForm : signInForm)(); document.getElementById(t.id).focus(); });
+      t.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); tabs[(i + 1) % 2].click(); } });
+    });
+  }
+
   function signInForm(msg) {
-    show(`<img src="logo-icon.png" alt="" class="fl-logo"><h1>Sign in to FlipList</h1>
+    show(`<img src="logo-icon.png" alt="" class="fl-logo">${TABS('in')}<div id="fl-panel" role="tabpanel" aria-labelledby="fl-t-in"><h1>Sign in to FlipList</h1>
       <form id="fl-form"><label for="fl-email">Email</label>
       <input id="fl-email" type="email" autocomplete="email" required placeholder="you@example.com">
       <label for="fl-pass">Password</label>
@@ -21,7 +33,10 @@
       <button class="b3" type="submit">Sign in</button>
       <button class="b3 ghost" type="button" id="fl-link">Email me a sign-in link instead</button></form>
       <p class="fl-msg" role="status">${msg || ''}</p>
-      <a class="about-link" href="about.html">What is FlipList? About us →</a><a class="about-link" href="learn.html">New to this? Learn the basics →</a>`);
+      <p class="fl-switch">New to FlipList? <button type="button" class="fl-tlink" id="fl-go-up">Create an account</button></p></div>
+      ${LINKS}`);
+    wireTabs();
+    document.getElementById('fl-go-up').onclick = () => document.getElementById('fl-t-up').click();
     const say = t => { document.querySelector('.fl-msg').textContent = t; };
     const form = document.getElementById('fl-form');
     const emailOf = () => document.getElementById('fl-email').value.trim();
@@ -32,16 +47,67 @@
       const btn = form.querySelector('button[type=submit]'); btn.disabled = true; say('Signing in…');
       const { error } = await db.auth.signInWithPassword({ email: emailOf(), password });
       btn.disabled = false;
-      if (error) say(/invalid/i.test(error.message) ? 'That email and password don\'t match. Try again, or use the email link.' : 'That did not work: ' + error.message);
+      if (error) say(/confirm/i.test(error.message) ? 'Please confirm your email first. Check your inbox for the link we sent.' : /invalid/i.test(error.message) ? 'That email and password don\'t match. Try again, or use the email link.' : 'That did not work: ' + error.message);
     });
     document.getElementById('fl-link').addEventListener('click', async e => {
       const email = emailOf();
       if (!form.querySelector('#fl-email').reportValidity()) return;
       e.target.disabled = true;
-      const { error } = await db.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+      const { error } = await db.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } });
       e.target.disabled = false;
-      say(error ? 'That did not work: ' + error.message
+      say(error ? (/not found|signups not allowed/i.test(error.message) ? 'We couldn\'t find an account with that email. Create one with the tab above.' : 'That did not work: ' + error.message)
         : `Check ${email} for the sign-in link. You can close this tab; the link opens FlipList.`);
+    });
+  }
+
+  function signUpForm() {
+    show(`<img src="logo-icon.png" alt="" class="fl-logo">${TABS('up')}<div id="fl-panel" role="tabpanel" aria-labelledby="fl-t-up"><h1>Create your account</h1>
+      <form id="fl-up" novalidate><label for="fl-name">Your name</label>
+      <input id="fl-name" autocomplete="name" required maxlength="80" placeholder="First and last name">
+      <label for="fl-uemail">Email</label>
+      <input id="fl-uemail" type="email" autocomplete="email" required placeholder="you@example.com">
+      <label for="fl-upass">Password</label>
+      <div class="fl-pw"><input id="fl-upass" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters" aria-describedby="fl-pw-hint"><button type="button" class="fl-show" aria-pressed="false" aria-controls="fl-upass">Show</button></div>
+      <p class="fl-hint" id="fl-pw-hint">At least 8 characters.</p>
+      <fieldset class="fl-mkt"><legend>Where do you buy or sell?</legend>
+        <label><input type="radio" name="fl-mkt" value="both" checked><span>Both</span></label>
+        <label><input type="radio" name="fl-mkt" value="mississippi-ms"><span>Mississippi</span></label>
+        <label><input type="radio" name="fl-mkt" value="georgia-ga"><span>Georgia</span></label></fieldset>
+      <button class="b3" type="submit">Create account</button></form>
+      <p class="fl-msg" role="status"></p>
+      <p class="fl-fine">Creating an account is free. You'll see this week's leads once your subscription is on.</p>
+      <p class="fl-switch">Already have an account? <button type="button" class="fl-tlink" id="fl-go-in">Sign in</button></p></div>
+      ${LINKS}`);
+    wireTabs();
+    document.getElementById('fl-go-in').onclick = () => document.getElementById('fl-t-in').click();
+    const pw = document.getElementById('fl-upass'), sh = document.querySelector('.fl-show');
+    sh.onclick = () => { const on = pw.type === 'password'; pw.type = on ? 'text' : 'password'; sh.textContent = on ? 'Hide' : 'Show'; sh.setAttribute('aria-pressed', on); };
+    const say = t => { document.querySelector('.fl-msg').textContent = t; };
+    const form = document.getElementById('fl-up');
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      const name = document.getElementById('fl-name').value.trim(), email = document.getElementById('fl-uemail').value.trim(), password = pw.value;
+      if (!name) { say('Please enter your name.'); document.getElementById('fl-name').focus(); return; }
+      if (!document.getElementById('fl-uemail').checkValidity() || !email) { say('Please enter a valid email address.'); document.getElementById('fl-uemail').focus(); return; }
+      if (password.length < 8) { say('Your password needs at least 8 characters.'); pw.focus(); return; }
+      const market = (form.querySelector('input[name=fl-mkt]:checked') || {}).value || 'both';
+      const btn = form.querySelector('button[type=submit]'); btn.disabled = true; say('Creating your account…');
+      const { data, error } = await db.auth.signUp({ email, password, options: { data: { full_name: name, market }, emailRedirectTo: location.origin + location.pathname } });
+      btn.disabled = false;
+      if (error) {
+        say(/already registered|already exists/i.test(error.message) ? 'There\'s already an account with that email. Use the Sign in tab.'
+          : /signups? not allowed|disabled/i.test(error.message) ? 'New accounts aren\'t open yet. Please check back soon.'
+          : /password/i.test(error.message) ? 'Please choose a stronger password: ' + error.message
+          : 'That did not work: ' + error.message);
+        return;
+      }
+      if (data && data.session) return; // signed in right away; the auth listener starts the app
+      if (data && data.user && Array.isArray(data.user.identities) && !data.user.identities.length) { say('There\'s already an account with that email. Use the Sign in tab.'); return; }
+      show(`<img src="logo-icon.png" alt="" class="fl-logo"><h1>Check your email</h1>
+        <p>We sent a link to <b>${esc(email)}</b>. Open it to confirm your account, and FlipList will open signed in.</p>
+        <p class="fl-fine">No email after a few minutes? Check your spam folder.</p>
+        <button class="b3 ghost" type="button" id="fl-back">Back to sign in</button>${LINKS}`);
+      document.getElementById('fl-back').onclick = () => { history.replaceState(null, '', location.pathname); signInForm(); };
     });
   }
 
@@ -62,8 +128,12 @@
   }
 
   function noAccess(email) {
-    show(`<img src="logo-icon.png" alt="" class="fl-logo"><h1>You're signed in</h1>
-      <p>Your account (<b>${esc(email)}</b>) doesn't have a FlipList subscription yet. Ask Tori to turn it on, then reload this page.</p>
+    show(`<img src="logo-icon.png" alt="" class="fl-logo"><h1>Your account is ready</h1>
+      <p>You're signed in as <b>${esc(email)}</b>.</p>
+      <ol class="fl-next"><li class="done"><b>Account created</b><span>Welcome to FlipList.</span></li>
+        <li><b>Subscription</b><span>Not turned on yet. If you're on a FlipList team, ask your team owner to add you, then reload this page.</span></li>
+        <li><b>This week's leads</b><span>Houses below their area value, at least two weeks before the sale.</span></li></ol>
+      <a class="b3" href="learn.html">Read the guides while you wait</a>
       <button class="b3 ghost" id="fl-out" type="button">Sign out</button>`);
     document.getElementById('fl-out').onclick = () => db.auth.signOut().then(() => location.reload());
   }
@@ -292,6 +362,6 @@
     document.body.appendChild(s);
   }
 
-  db.auth.getSession().then(({ data }) => data.session ? start(data.session) : signInForm());
+  db.auth.getSession().then(({ data }) => data.session ? start(data.session) : (location.hash === '#signup' ? signUpForm() : signInForm()));
   db.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN' && session) start(session); });
 })();
