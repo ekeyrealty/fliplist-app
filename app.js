@@ -135,7 +135,7 @@ const VIEWS=[['all','All leads',I.all],['todo','To call',I.todo],['hot','Interes
 
 /* ---------- Leads ---------- */
 let q='';
-let county=window.FL_START_MARKET||'ALL',filters={cty:'',place:'',filed:9999,days:14,spread:1,stage:'',from:'',to:'',equity:false,absentee:false,vacant:false},area=null,view='all',sortBy='score',layout=store.get('layout2','grid');
+let county=window.FL_START_MARKET||'ALL',filters={cty:'',place:'',filed:9999,days:14,spread:1,stage:'',from:'',to:'',equity:false,absentee:false,vacant:false,beds:0,baths:0},area=null,view='all',sortBy='score',layout=store.get('layout2','grid');
 const isHot=l=>['interested','meeting'].includes(S(l.id).outcome);
 const occTxt=l=>l.occ==='Absentee'?'Absentee owner':l.occ==='Occupied'?'Owner lives there':l.occ||'Occupancy not checked';
 const nv=v=>v==null?'—':v;
@@ -154,7 +154,7 @@ function inArea(l){if(!area)return true;if(l.lat==null)return false;if(area.type
 function matches(l,f,st){const age=l.hasFiled===false||!l.filed?null:Math.round((TODAY-d(l.filed))/dayMs),gp=gapOf(l);
   return inSt(l.st,st)&&LISTED.includes(stageOf(l))&&ctyHit(l,f.cty)&&(!f.place||l.town===f.place||l.zip===f.place)
     &&(f.filed>=9999||(age!=null&&age<=f.filed))&&(!f.days||l.sale==null||daysTo(l.sale)>=f.days)&&(!f.from||(l.sale&&l.sale>=f.from))&&(!f.to||(l.sale&&l.sale<=f.to))
-    &&(!f.stage||stageOf(l)===f.stage)&&(!f.equity||isHighEq(l))&&(!f.absentee||isAbs(l))&&(!f.vacant||l.vacant===true)
+    &&(!f.stage||stageOf(l)===f.stage)&&(!f.beds||(l.bd!=null&&l.bd>=f.beds))&&(!f.baths||(l.ba!=null&&l.ba>=f.baths))&&(!f.equity||isHighEq(l))&&(!f.absentee||isAbs(l))&&(!f.vacant||l.vacant===true)
     &&(f.spread===0||(f.spread===1?(gp==null||gp>0):(gp!=null&&gp>=f.spread)))}
 function filtered(){return LEADS[county].filter(l=>matches(l,filters,county)&&inArea(l))}
 const inView=l=>view==='all'||(view==='todo'&&!S(l.id).called)||(view==='hot'&&isHot(l))||(view==='meeting'&&S(l.id).outcome==='meeting');
@@ -266,10 +266,78 @@ function renderLeads(){
   if(!items.length){const msg=q?`No lead on this list matches "${esc(q)}".`:{todo:'You called every owner on this list. A new list lands Monday.',hot:'No interested owners yet. When a call goes well, mark it Interested and it shows up here.',meeting:'No meetings yet. Mark a call as Meeting set to see it here.',all:emptyMsg()}[view];h=`<div class="empty">${I.wave}<p>${msg}</p></div>`}
   else h=layout==='grid'?`<div class="gallery">${items.map(card).join('')}</div>`:`<div class="list">${items.map(row).join('')}</div>`;
   $('#leads').innerHTML=h;
+  paintFilterBar(items.length);
 }
 $('#lay-grid').addEventListener('click',()=>{layout='grid';store.set('layout2',layout);renderLeads()});
 $('#lay-list').addEventListener('click',()=>{layout='list';store.set('layout2',layout);renderLeads()});
-$('#q-search').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();renderLeads()});
+$('#q-search').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();$('#q-x').hidden=!e.target.value;renderLeads();suggest(e.target.value)});
+/* ---------- Search suggestions: places (county, city, ZIP) and houses, matched letters in bold ---------- */
+const FDEF={filed:9999,days:14,spread:1,stage:'',from:'',to:'',equity:false,absentee:false,vacant:false,beds:0,baths:0};
+const AC_IC={county:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2z"/><path d="M9 3v16M15 5v16"/></svg>',
+  city:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+  house:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>'};
+AC_IC.zip=AC_IC.city;
+let acItems=[],acSel=-1;
+const hl=(t,qq)=>{t=String(t||'');const i=qq?t.toLowerCase().indexOf(qq):-1;return i<0?esc(t):esc(t.slice(0,i))+'<b>'+esc(t.slice(i,i+qq.length))+'</b>'+esc(t.slice(i+qq.length))};
+const acPool=()=>LEADS.ALL.filter(l=>matches(l,{...FDEF,cty:'',place:''},'ALL'));
+function suggest(raw){
+  const qq=String(raw||'').trim().toLowerCase(),box=$('#q-ac');
+  if(qq.length<2){closeAc();return}
+  const pool=acPool(),hit=t=>String(t||'').toLowerCase().includes(qq),starts=t=>String(t||'').toLowerCase().startsWith(qq)?0:1;
+  const nIn=fn=>pool.filter(fn).length;
+  const cty=COUNTIES.filter(c=>STATES.includes(c.st)&&(hit(c.name)||hit(c.name+' county'))).map(c=>({t:'county',c,n:nIn(l=>l.cty===c.name&&l.st===c.st)})).sort((a,b)=>(b.n>0)-(a.n>0)||starts(a.c.name)-starts(b.c.name)||a.c.name.localeCompare(b.c.name)).slice(0,4);
+  const towns=[...new Map(pool.filter(l=>l.town&&hit(l.town)).map(l=>[l.st+'|'+l.town,l])).values()].map(l=>({t:'city',v:l.town,st:l.st,n:nIn(x=>x.town===l.town&&x.st===l.st)})).sort((a,b)=>starts(a.v)-starts(b.v)||b.n-a.n).slice(0,4);
+  const zips=[...new Map(pool.filter(l=>l.zip&&String(l.zip).startsWith(qq)).map(l=>[l.zip,l])).values()].map(l=>({t:'zip',v:String(l.zip),st:l.st,town:l.town,n:nIn(x=>x.zip===l.zip)})).slice(0,4);
+  const houses=pool.filter(l=>hit(l.addr)).sort((a,b)=>starts(a.addr)-starts(b.addr)).slice(0,5).map(l=>({t:'house',l}));
+  const places=[...cty.filter(x=>x.n),...towns,...zips,...cty.filter(x=>!x.n)].slice(0,7);acItems=[...places,...houses];acSel=-1;
+  const cnt=n=>n?`${n} ${n===1?'house':'houses'} on the list`:'No houses on the list right now';
+  let i=0;const item=it=>{const id='ac-'+(i++);
+    if(it.t==='house'){const l=it.l;return `<button type="button" role="option" class="ac-i house" id="${id}" aria-selected="false"><span class="ic">${AC_IC.house}</span><span class="tx"><span>${hl(l.addr,qq)}</span><small>${esc(l.city)}${l.sale?' · Sale '+esc(short(l.sale)):''}</small></span><span class="ty">House</span></button>`}
+    const label=it.t==='county'?hl(it.c.name+' County',qq)+', '+it.c.st:it.t==='city'?hl(it.v,qq)+', '+it.st:hl(it.v,qq)+(it.town?' · '+esc(it.town)+', '+it.st:'');
+    return `<button type="button" role="option" class="ac-i" id="${id}" aria-selected="false"><span class="ic">${AC_IC[it.t]}</span><span class="tx"><span>${label}</span><small>${it.t==='county'&&statusOf(it.c)!=='live'&&!it.n?esc(STATUS[statusOf(it.c)][0])+' · ':''}${cnt(it.n)}</small></span><span class="ty">${{county:'County',city:'City',zip:'ZIP'}[it.t]}</span></button>`};
+  box.innerHTML=acItems.length?(places.length?`<p class="ac-h">Places</p>${places.map(item).join('')}`:'')+(houses.length?`<p class="ac-h">Houses</p>${houses.map(item).join('')}`:''):`<p class="ac-none">No place or house matches "${esc(raw.trim())}". Check the spelling, or try a ZIP.</p>`;
+  box.hidden=false;$('#q-search').setAttribute('aria-expanded','true');$('#q-search').removeAttribute('aria-activedescendant');
+}
+function closeAc(){const b=$('#q-ac');if(!b)return;b.hidden=true;b.innerHTML='';acItems=[];acSel=-1;$('#q-search').setAttribute('aria-expanded','false');$('#q-search').removeAttribute('aria-activedescendant')}
+function markAc(n){const bs=[...document.querySelectorAll('#q-ac .ac-i')];if(!bs.length)return;acSel=(n+bs.length)%bs.length;bs.forEach((b,j)=>b.setAttribute('aria-selected',j===acSel));bs[acSel].scrollIntoView({block:'nearest'});$('#q-search').setAttribute('aria-activedescendant',bs[acSel].id)}
+function pickAc(n){const it=acItems[n];if(!it)return;closeAc();
+  if(it.t==='house'){openLead(it.l.id);return}
+  const st=it.t==='county'?it.c.st:it.st;if(!inSt(st,county))county='ALL';
+  area=null;q='';$('#q-search').value='';$('#q-x').hidden=true;
+  if(it.t==='county'){filters.cty=ctyKey(it.c);filters.place='';toast(`Showing ${it.c.name} County, ${it.c.st}`)}
+  else{filters.cty='';filters.place=it.v;toast(`Showing ${it.v}`)}
+  if(typeof lmap!=='undefined'&&lmap)lmap._fitted=false;
+  fillPicker();renderLeads();buildDealPick();
+  $('#results').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})}
+$('#q-search').addEventListener('keydown',e=>{const open=!$('#q-ac').hidden;
+  if(e.key==='ArrowDown'){e.preventDefault();if(!open)suggest(e.target.value);markAc(acSel+1)}
+  else if(e.key==='ArrowUp'&&open){e.preventDefault();markAc(acSel-1)}
+  else if(e.key==='Enter'){e.preventDefault();if(open&&acSel>=0)pickAc(acSel);else closeAc()}
+  else if(e.key==='Escape'&&open){e.preventDefault();closeAc()}});
+$('#q-search').addEventListener('focus',e=>{if(e.target.value.trim().length>=2)suggest(e.target.value)});
+$('#q-ac').addEventListener('mousedown',e=>e.preventDefault());
+$('#q-ac').addEventListener('click',e=>{const b=e.target.closest('.ac-i');if(b)pickAc([...document.querySelectorAll('#q-ac .ac-i')].indexOf(b))});
+document.addEventListener('click',e=>{if(!e.target.closest('.bigsearch'))closeAc()});
+$('#q-x').addEventListener('click',()=>{$('#q-search').value='';q='';$('#q-x').hidden=true;closeAc();renderLeads();$('#q-search').focus()});
+/* ---------- Filter panel: slides in from the right; results update live; chips show what's on ---------- */
+const FLABEL={stage:v=>({pre:'Pre-foreclosure only',auction:'Auction only',postponed:'Postponed only'})[v],beds:v=>v+'+ beds',baths:v=>v+'+ baths',
+  days:v=>+v?`Sale ${v}+ days away`:'Any sale date',from:v=>'Sale from '+short(v),to:v=>'Sale by '+short(v),
+  spread:v=>+v?`$${Math.round(v/1000)}K+ below area`:'Above area too',filed:v=>`Filed last ${v} days`,equity:()=>'High equity',absentee:()=>'Absentee owner',vacant:()=>'Vacant'};
+const activeF=()=>Object.keys(FDEF).filter(k=>filters[k]!==undefined&&String(filters[k])!==String(FDEF[k]));
+function paintFilterBar(n){const on=activeF();
+  $('#f-count').hidden=!on.length;$('#f-count').textContent=on.length;
+  $('#f-chips').innerHTML=on.map(k=>`<button type="button" class="fchip" data-fk="${k}" aria-label="Remove filter: ${esc(FLABEL[k](filters[k]))}">${esc(FLABEL[k](filters[k]))}<i aria-hidden="true">&times;</i></button>`).join('');
+  $('#f-see').textContent=n?`See ${n} ${n===1?'house':'houses'}`:'No houses match';$('#f-see').disabled=false}
+let fpLast=null;
+function openFp(){fpLast=document.activeElement;const p=$('#fpanel'),s=$('#f-scrim');s.hidden=false;requestAnimationFrame(()=>s.classList.add('on'));p.classList.add('open');p.setAttribute('aria-hidden','false');$('#f-open').setAttribute('aria-expanded','true');document.body.classList.add('fp-lock');setTimeout(()=>$('#f-close').focus(),60)}
+function closeFp(){const p=$('#fpanel'),s=$('#f-scrim');if(!p.classList.contains('open'))return;p.classList.remove('open');p.setAttribute('aria-hidden','true');s.classList.remove('on');setTimeout(()=>{s.hidden=true},260);$('#f-open').setAttribute('aria-expanded','false');document.body.classList.remove('fp-lock');(fpLast||$('#f-open')).focus()}
+$('#f-open').addEventListener('click',openFp);$('#f-close').addEventListener('click',closeFp);$('#f-scrim').addEventListener('click',closeFp);
+$('#f-see').addEventListener('click',()=>{closeFp();$('#results').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})});
+$('#f-reset').addEventListener('click',()=>{Object.assign(filters,FDEF);fillPicker();renderLeads();buildDealPick();toast('Filters reset')});
+$('#f-chips').addEventListener('click',e=>{const c=e.target.closest('[data-fk]');if(!c)return;filters[c.dataset.fk]=FDEF[c.dataset.fk];fillPicker();renderLeads();buildDealPick()});
+document.addEventListener('keydown',e=>{const p=$('#fpanel');if(!p.classList.contains('open'))return;
+  if(e.key==='Escape'){e.preventDefault();closeFp();return}
+  if(e.key==='Tab'){const f=[...p.querySelectorAll('button,select,input:not([type=radio]),input[type=radio]:checked')].filter(x=>!x.disabled&&x.offsetParent!==null);if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
 $('#sort').addEventListener('change',e=>{sortBy=e.target.value;renderLeads()});
 let uploadFor=null;
 $('#leads').addEventListener('click',e=>{
@@ -290,14 +358,16 @@ $('#up-lead').addEventListener('change',async e=>{
     if(current&&current.id===uploadFor){gi=(photos[uploadFor].length-urls.length);paintDrawer()}renderLeads()}catch(err){toast('That file could not be read as an image')}
 });
 
-function readQuery(){county=$('#q-state').value;filters={cty:$('#q-county').value,place:$('#q-place').value,filed:+$('#q-filed').value,days:+$('#q-days').value,spread:+$('#q-spread').value,stage:$('#q-stage').value,from:$('#q-from').value,to:$('#q-to').value,equity:$('#q-equity').checked,absentee:$('#q-absentee').checked,vacant:$('#q-vacant').checked};if(typeof lmap!=='undefined'&&lmap)lmap._fitted=false}
+const radio=n=>(document.querySelector(`input[name="${n}"]:checked`)||{value:''}).value;
+const setRadio=(n,v)=>{const r=document.querySelector(`input[name="${n}"][value="${v}"]`);if(r)r.checked=true};
+function readQuery(){county=$('#q-state').value;filters={cty:$('#q-county').value,place:$('#q-place').value,filed:+$('#q-filed').value,days:+$('#q-days').value,spread:+$('#q-spread').value,stage:radio('q-stage'),beds:+radio('q-beds'),baths:+radio('q-baths'),from:$('#q-from').value,to:$('#q-to').value,equity:$('#q-equity').checked,absentee:$('#q-absentee').checked,vacant:$('#q-vacant').checked};if(typeof lmap!=='undefined'&&lmap)lmap._fitted=false}
 function fillPicker(){
   $('#q-state').innerHTML=['ALL',...STATES].map(s=>`<option value="${s}">${s==='ALL'?'Both states':COUNTY[s]}${LEADS[s].length?` (${LEADS[s].length})`:''}</option>`).join('');$('#q-state').value=county;
   const cs=countiesOf(county),cnt=c=>LEADS[county].filter(l=>l.cty===c.name&&l.st===c.st).length;
   $('#q-county').innerHTML=`<option value="">All ${cs.length} counties</option>`+cs.map(c=>`<option value="${esc(ctyKey(c))}">${esc(c.name)} County${county==='ALL'?', '+c.st:''} · ${STATUS[statusOf(c)][0]}${cnt(c)?` · ${cnt(c)}`:''}</option>`).join('');$('#q-county').value=filters.cty;
   const pool=LEADS[county].filter(l=>ctyHit(l,filters.cty)),towns=[...new Set(pool.map(l=>l.town).filter(Boolean))].sort(),zips=[...new Set(pool.map(l=>l.zip).filter(Boolean))].sort();
   $('#q-place').innerHTML=`<option value="">Any city or ZIP</option>`+(towns.length?`<optgroup label="City">${towns.map(t=>`<option>${esc(t)}</option>`).join('')}</optgroup>`:'')+(zips.length?`<optgroup label="ZIP">${zips.map(z=>`<option>${esc(z)}</option>`).join('')}</optgroup>`:'');$('#q-place').value=filters.place;
-  ['filed','days','spread','stage','from','to'].forEach(f=>$('#q-'+f).value=filters[f]);['equity','absentee','vacant'].forEach(f=>$('#q-'+f).checked=filters[f]);
+  ['filed','days','spread','from','to'].forEach(f=>$('#q-'+f).value=filters[f]);setRadio('q-stage',filters.stage||'');setRadio('q-beds',filters.beds||0);setRadio('q-baths',filters.baths||0);['equity','absentee','vacant'].forEach(f=>$('#q-'+f).checked=filters[f]);
   renderStatus();
 }
 function renderStatus(){
@@ -310,8 +380,9 @@ $('#q-state').addEventListener('change',()=>{county=$('#q-state').value;filters.
 $('#q-county').addEventListener('change',()=>{filters.cty=$('#q-county').value;filters.place='';fillPicker()});
 $('#query').addEventListener('submit',e=>{e.preventDefault();applyNow()});
 function applyNow(){readQuery();fillPicker();renderLeads();buildDealPick()}
-['#q-state','#q-county','#q-place','#q-stage','#q-filed','#q-days','#q-from','#q-to','#q-spread','#q-equity','#q-absentee','#q-vacant'].forEach(s=>$(s).addEventListener('change',applyNow));
-$('#q-clear').addEventListener('click',()=>{county=window.FL_START_MARKET||'ALL';filters={cty:'',place:'',filed:9999,days:14,spread:1,stage:'',from:'',to:'',equity:false,absentee:false,vacant:false};area=null;q='';$('#q-search').value='';fillPicker();renderLeads();buildDealPick();$('#q-search').focus()});
+document.querySelectorAll('#fpanel input[type=radio]').forEach(r=>r.addEventListener('change',applyNow));
+['#q-state','#q-county','#q-place','#q-filed','#q-days','#q-from','#q-to','#q-spread','#q-equity','#q-absentee','#q-vacant'].forEach(s=>$(s).addEventListener('change',applyNow));
+$('#q-clear').addEventListener('click',()=>{county=window.FL_START_MARKET||'ALL';filters={...FDEF,cty:'',place:''};area=null;q='';$('#q-search').value='';$('#q-x').hidden=true;closeAc();fillPicker();renderLeads();buildDealPick();$('#q-search').focus()});
 
 
 /* ---------- Staff: add leads found by hand, update a lead's status ---------- */
@@ -408,7 +479,7 @@ function renderLists(){
     <div class="row"><button class="b3 sm" data-lopen="${li.id}">Open</button><button class="b3 ghost sm" data-lcsv="${li.id}">Export CSV</button><button class="b3 ghost sm" data-ldel="${li.id}">Delete</button></div></div>`}).join(''):`<div class="empty">${I.wave}<p>No saved lists yet. Filter the Leads page or draw an area on the map, then choose Save list.</p></div>`;
 }
 $('#lists').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const li=LISTS.find(x=>x.id===(b.dataset.lopen||b.dataset.lcsv||b.dataset.ldel));if(!li)return;
-  if(b.dataset.lopen){const f=li.filters||{};county=f.state||'MS';filters={cty:'',place:'',filed:9999,days:0,spread:0,stage:'',from:'',to:'',equity:false,absentee:false,vacant:false,...f};delete filters.state;delete filters.area;delete filters.names;area=f.area||null;fillPicker();location.hash='all';renderLeads()}
+  if(b.dataset.lopen){const f=li.filters||{};county=f.state||'MS';filters={cty:'',place:'',filed:9999,days:0,spread:0,stage:'',from:'',to:'',equity:false,absentee:false,vacant:false,beds:0,baths:0,...f};delete filters.state;delete filters.area;delete filters.names;area=f.area||null;fillPicker();location.hash='all';renderLeads()}
   else if(b.dataset.lcsv)exportCsv(leadsFor(li),li.name);
   else if(b.dataset.ldel){if(b.dataset.confirm!=='1'){b.dataset.confirm='1';b.textContent='Tap again to delete';return}try{await listsApi.remove(li.id);LISTS=LISTS.filter(x=>x!==li);renderLists();renderNav();toast('List deleted')}catch(err){toast('Could not delete: '+(err.message||err))}}});
 

@@ -1087,6 +1087,78 @@ body{font-family:var(--f-body);font-size:17px;line-height:1.6}
 .about-link{display:inline-block;margin-top:4px;font-weight:800;color:var(--green);text-decoration:none}
 .about-link:hover{text-decoration:underline}
 #fl-gate::before{font-family:var(--f-head)!important;font-weight:500!important;text-transform:uppercase;letter-spacing:.01em;font-size:clamp(40px,4.4vw,64px)!important;line-height:1.04!important}
+
+/* ---------- Search suggestions and the filter panel (Dec 9) ---------- */
+.bigsearch{position:relative}
+.bs-x{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:var(--cream);color:var(--ink);font-size:24px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.bs-x:hover{background:var(--taupe)}
+.bs-x[hidden]{display:none}
+.ac{position:absolute;left:0;right:0;top:100%;margin-top:6px;z-index:60;background:#fff;border-radius:12px;box-shadow:0 18px 44px rgba(20,40,28,.18);padding:8px 0;max-height:min(70vh,520px);overflow:auto;animation:dropin .16s cubic-bezier(.2,.8,.2,1)}
+.ac[hidden]{display:none}
+.ac-h{margin:6px 18px 4px;font:800 12px/1.4 var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--bronze)}
+.ac-i{display:flex;align-items:center;gap:12px;width:100%;padding:10px 18px;border:0;background:none;text-align:left;font:400 17px/1.35 var(--f-body);color:#1C2A22;cursor:pointer;min-height:52px}
+.ac-i[aria-selected="true"],.ac-i:hover{background:var(--cream)}
+.ac-i .ic{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(20,83,45,.09);color:var(--green)}
+.ac-i .ic svg{width:18px;height:18px}
+.ac-i.house .ic{background:rgba(153,124,62,.13);color:var(--bronze)}
+.ac-i .tx{flex:1;min-width:0}
+.ac-i .tx > span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ac-i .tx small{display:block;color:var(--soft);font-size:14px}
+.ac-i b{font-weight:800;color:var(--green)}
+.ac-i .ty{flex:none;font:800 11.5px/1 var(--f-body);letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border-radius:999px;background:var(--cream);color:var(--burgundy)}
+.ac-none{margin:10px 18px;color:var(--soft)}
+.ac + .hint{display:none}
+.frow{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.fbtn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 20px;border-radius:999px;border:2px solid var(--green);background:#fff;color:var(--green);font:800 16px/1 var(--f-body);cursor:pointer;transition:background-color .2s,box-shadow .2s}
+.fbtn:hover{background:var(--cream);box-shadow:0 6px 18px rgba(20,83,45,.15)}
+.fbtn svg{width:20px;height:20px}
+.fcount{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:var(--burgundy);color:#fff;font-size:13px}
+.fcount[hidden]{display:none}
+.fchips{display:flex;flex-wrap:wrap;gap:8px}
+.fchip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 6px 0 14px;border-radius:999px;border:1px solid var(--taupe);background:var(--cream);font:700 14.5px/1 var(--f-body);color:var(--ink);cursor:pointer}
+.fchip i{font-style:normal;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#fff;font-size:17px;color:var(--burgundy)}
+.fchip:hover{border-color:var(--burgundy)}
+.fscrim{position:fixed;inset:0;z-index:300;background:rgba(18,30,22,.42);backdrop-filter:blur(2px);opacity:0;transition:opacity .25s}
+.fscrim.on{opacity:1}
+.fscrim[hidden]{display:none}
+.fpanel{position:fixed;top:0;right:0;bottom:0;z-index:301;width:min(480px,100vw);background:#fff;display:flex;flex-direction:column;box-shadow:-20px 0 60px rgba(20,40,28,.22);transform:translateX(104%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility 0s .32s}
+.fpanel.open{transform:none;visibility:visible;transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+.fp-head{display:flex;align-items:center;justify-content:space-between;padding:20px 24px;border-bottom:1px solid var(--hair);background:linear-gradient(90deg,var(--cream),#fff)}
+.fp-head h2{margin:0;font:500 30px/1 var(--f-head);text-transform:uppercase;color:var(--green);letter-spacing:.01em}
+.fp-x{width:44px;height:44px;border-radius:50%;border:0;background:var(--cream);font-size:28px;line-height:1;cursor:pointer;color:var(--ink)}
+.fp-x:hover{background:var(--taupe)}
+.fp-body{flex:1;overflow:auto;padding:8px 24px 24px;overscroll-behavior:contain}
+.fp-sec{border:0;margin:0;padding:18px 0;border-bottom:1px solid var(--hair);min-width:0}
+.fp-sec legend{padding:0;margin-bottom:12px;font:800 13px/1.4 var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--bronze)}
+.fp-sec legend{float:left;width:100%}
+.fp-sec legend + *{clear:both}
+.fp-seg{display:flex;border-radius:999px;box-shadow:inset 0 0 0 2px var(--taupe);overflow:hidden}
+.fp-seg label{flex:1;position:relative}
+.fp-seg input,.fp-tiles input{position:absolute;opacity:0;pointer-events:none}
+.fp-seg span{display:grid;place-items:center;min-height:48px;font:800 16px/1 var(--f-body);color:var(--ink);cursor:pointer;transition:background-color .15s,color .15s}
+.fp-seg label + label span{box-shadow:inset 1px 0 0 var(--taupe)}
+.fp-seg input:checked + span{background:var(--green);color:#fff;box-shadow:none}
+.fp-seg input:focus-visible + span,.fp-tiles input:focus-visible + span{outline:3px solid rgba(20,83,45,.35);outline-offset:-3px}
+.fp-note{margin:8px 0 0!important;font-size:14px}
+.fp-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fp-tiles label{position:relative}
+.fp-tiles span{display:block;height:100%;padding:14px 14px 12px;border-radius:12px;border:2px solid var(--taupe);cursor:pointer;transition:border-color .15s,background-color .15s,transform .15s}
+.fp-tiles span:hover{border-color:var(--bronze)}
+.fp-tiles b{display:block;font:800 16px/1.25 var(--f-body);color:var(--ink)}
+.fp-tiles small{display:block;margin-top:3px;font-size:13.5px;line-height:1.35;color:var(--soft)}
+.fp-tiles input:checked + span{border-color:var(--green);background:rgba(20,83,45,.06)}
+.fp-tiles input:checked + span b{color:var(--green)}
+.fp-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fp-grid .field:first-child:nth-last-child(3){grid-column:1/-1}
+.fp-grid .field{margin:0}
+.fp-grid.one{grid-template-columns:1fr}
+.fp-sec .checks{display:flex;flex-wrap:wrap;gap:10px}
+.fp-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 24px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--hair);background:#fff;box-shadow:0 -8px 24px rgba(20,40,28,.06)}
+.fp-foot .tlink{border:0;background:none;padding:8px 0;font:800 16px/1 var(--f-body);color:var(--burgundy);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.fp-foot .b3{min-height:52px;padding:0 28px}
+body.fp-lock{overflow:hidden}
+@media (max-width:640px){.fp-tiles{grid-template-columns:1fr}.fp-head,.fp-body,.fp-foot{padding-left:18px;padding-right:18px}.ac-i .ty{display:none}}
+@media (prefers-reduced-motion:reduce){.fpanel,.fpanel.open,.fscrim{transition:none}.ac{animation:none}}
 </style>
 </head>
 <body>
@@ -1125,20 +1197,37 @@ body{font-family:var(--f-body);font-size:17px;line-height:1.6}
 
         <form class="query" id="query" aria-label="Build your list">
           <div class="bigsearch"><label for="q-search">Find a house</label>
-            <div class="bs-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q-search" type="search" autocomplete="off" placeholder="Street, city, ZIP or county" aria-describedby="bs-hint"><button class="b3 ghost" type="button" id="q-clear">Clear all</button></div>
-            <p class="hint" id="bs-hint">Results update as you type or pick. No button to press.</p></div>
+            <div class="bs-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q-search" type="text" autocomplete="off" spellcheck="false" placeholder="Street, city, ZIP or county" aria-describedby="bs-hint" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="q-ac"><button type="button" class="bs-x" id="q-x" aria-label="Clear search" hidden>&times;</button><button class="b3 ghost" type="button" id="q-clear">Clear all</button></div>
+            <div class="ac" id="q-ac" role="listbox" aria-label="Suggestions" hidden></div>
+            <p class="hint" id="bs-hint">Results update as you type. Pick a suggestion to jump to a place or a house.</p></div>
           <p class="cstatus" id="cstatus" aria-live="polite"></p>
-          <details class="more-f" id="more-f"><summary>More filters <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
-            <div class="mf-grid">
-              <div class="field"><label for="q-stage">Stage</label><select id="q-stage"><option value="">Pre-Foreclosure and Auction</option><option value="pre">Pre-Foreclosure only</option><option value="auction">Auction only</option><option value="postponed">Postponed only</option></select></div>
-              <div class="field"><label for="q-filed">Filed (NOD, lis pendens, notice)</label><select id="q-filed"><option value="9999">Any time</option><option value="30">Last 30 days</option><option value="60">Last 60 days</option><option value="90">Last 90 days</option><option value="180">Last 180 days</option></select></div>
-              <div class="field"><label for="q-days">Sale at least</label><select id="q-days"><option value="14">14 days away</option><option value="20">20 days away</option><option value="7">7 days away</option><option value="0">Any sale date</option></select></div>
-              <div class="field"><label for="q-from">Sale date from</label><input type="date" id="q-from"></div>
-              <div class="field"><label for="q-to">Sale date to</label><input type="date" id="q-to"></div>
-              <div class="field"><label for="q-spread">Below area value by</label><select id="q-spread"><option value="1" selected>Any amount below</option><option value="50000">$50K or more</option><option value="100000">$100K or more</option><option value="150000">$150K or more</option><option value="0">Show all, even above area</option></select></div>
+          <div class="frow"><button type="button" class="fbtn" id="f-open" aria-haspopup="dialog" aria-controls="fpanel" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filters<span class="fcount" id="f-count" hidden></span></button><div class="fchips" id="f-chips" aria-live="polite"></div></div>
+          <div class="fscrim" id="f-scrim" hidden></div>
+          <aside class="fpanel" id="fpanel" role="dialog" aria-modal="true" aria-labelledby="f-title" aria-hidden="true">
+            <div class="fp-head"><h2 id="f-title">Filters</h2><button type="button" class="fp-x" id="f-close" aria-label="Close filters">&times;</button></div>
+            <div class="fp-body">
+              <fieldset class="fp-sec"><legend>Stage</legend><div class="fp-tiles" role="radiogroup">
+                <label><input type="radio" name="q-stage" value="" checked><span><b>All stages</b><small>Pre-foreclosure and auction</small></span></label>
+                <label><input type="radio" name="q-stage" value="pre"><span><b>Pre-foreclosure</b><small>Notice filed, no sale yet</small></span></label>
+                <label><input type="radio" name="q-stage" value="auction"><span><b>Auction</b><small>Sale date set</small></span></label>
+                <label><input type="radio" name="q-stage" value="postponed"><span><b>Postponed</b><small>Sale moved to a later date</small></span></label>
+              </div></fieldset>
+              <fieldset class="fp-sec"><legend>Bedrooms</legend><div class="fp-seg" role="radiogroup"><label><input type="radio" name="q-beds" value="0" checked><span>Any</span></label><label><input type="radio" name="q-beds" value="1"><span>1+</span></label><label><input type="radio" name="q-beds" value="2"><span>2+</span></label><label><input type="radio" name="q-beds" value="3"><span>3+</span></label><label><input type="radio" name="q-beds" value="4"><span>4+</span></label><label><input type="radio" name="q-beds" value="5"><span>5+</span></label></div></fieldset>
+              <fieldset class="fp-sec"><legend>Bathrooms</legend><div class="fp-seg" role="radiogroup"><label><input type="radio" name="q-baths" value="0" checked><span>Any</span></label><label><input type="radio" name="q-baths" value="1"><span>1+</span></label><label><input type="radio" name="q-baths" value="2"><span>2+</span></label><label><input type="radio" name="q-baths" value="3"><span>3+</span></label><label><input type="radio" name="q-baths" value="4"><span>4+</span></label></div></fieldset>
+              <p class="hint fp-note">Houses whose beds or baths aren't listed are hidden when you pick a number.</p>
+              <fieldset class="fp-sec"><legend>Sale date</legend><div class="fp-grid">
+                <div class="field"><label for="q-days">Sale at least</label><select id="q-days"><option value="14">14 days away</option><option value="20">20 days away</option><option value="7">7 days away</option><option value="0">Any sale date</option></select></div>
+                <div class="field"><label for="q-from">From</label><input type="date" id="q-from"></div>
+                <div class="field"><label for="q-to">To</label><input type="date" id="q-to"></div>
+              </div></fieldset>
+              <fieldset class="fp-sec"><legend>Price and filing</legend><div class="fp-grid one">
+                <div class="field"><label for="q-spread">Below area value by</label><select id="q-spread"><option value="1" selected>Any amount below</option><option value="50000">$50K or more</option><option value="100000">$100K or more</option><option value="150000">$150K or more</option><option value="0">Show all, even above area</option></select></div>
+                <div class="field"><label for="q-filed">Filed (NOD, lis pendens, notice)</label><select id="q-filed"><option value="9999">Any time</option><option value="30">Last 30 days</option><option value="60">Last 60 days</option><option value="90">Last 90 days</option><option value="180">Last 180 days</option></select></div>
+              </div></fieldset>
+              <fieldset class="fp-sec"><legend>Owner and house</legend><div class="checks stackers" role="group" aria-label="List stacking"><label><input type="checkbox" id="q-equity"> High Equity</label><label><input type="checkbox" id="q-absentee"> Absentee Owner</label><label><input type="checkbox" id="q-vacant"> Vacant</label></div></fieldset>
             </div>
-            <div class="checks stackers" role="group" aria-label="List stacking"><label><input type="checkbox" id="q-equity"> High Equity</label><label><input type="checkbox" id="q-absentee"> Absentee Owner</label><label><input type="checkbox" id="q-vacant"> Vacant</label></div>
-          </details>
+            <div class="fp-foot"><button type="button" class="tlink" id="f-reset">Reset all filters</button><button type="button" class="b3" id="f-see">See houses</button></div>
+          </aside>
         </form>
 
         <div class="loading" id="loading" hidden></div>
@@ -1362,7 +1451,7 @@ body{font-family:var(--f-body);font-size:17px;line-height:1.6}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script>window.FLIPLIST_VERSION='ab1719fbce'</script>
+<script>window.FLIPLIST_VERSION='1edcc97453'</script>
 <script src="config.js?v=55fd4ba9d3"></script>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
