@@ -9,7 +9,7 @@
 <title>FlipList</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Nunito:wght@300;400;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <style>
 /* Layout: app shell. Sidebar (desktop) / bottom tabs (phone). Leads open as a photo gallery of property cards; a Flip Calculator view pairs inputs with live charts. Single light look from the brand's beach palette; tactile 3D buttons. */
 :root{
@@ -1024,6 +1024,69 @@ textarea.note{background:var(--cream);border-color:var(--taupe);border-radius:va
 .lc-stage .pp-dot{width:8px;height:8px;flex:none;transform:translateY(-1px)}
 .lc-price .lc-score{margin-left:auto;align-self:center;white-space:nowrap;color:var(--bronze)!important;font-size:12px;color:var(--bronze);font-weight:600;letter-spacing:.04em}
 .lc .cfoot{margin-top:10px;padding-top:12px;border-top:1px solid var(--hair)}
+
+/* ---------- Design system (Dec 9): same five colors; Oswald for big titles, Nunito for text; pill buttons; soft cards ---------- */
+:root{--f-body:"Nunito","Segoe UI",system-ui,sans-serif;--f-display:"Oswald","Arial Narrow",Impact,sans-serif;--f-head:"Oswald","Arial Narrow",Impact,sans-serif;--rad:12px}
+body{font-family:var(--f-body);font-size:17px;line-height:1.6}
+.k,.navlabel,.eyebrow,.d-sec h3,.d-sub,.rehab th,dl.recs dt,.trio .k,.stat .k,.field label,.pickers label,.bigsearch>label,.pp-kicker,.pp-stage,.pp-spec dt,.label{font-family:var(--f-body)!important;font-weight:800!important}
+/* big titles */
+.shore h1,.list-head h2,.panel h3,.chart-card h4,.pp-sec > h3,.pp-sec h3:first-child,.list-card h3,.zip h3,.ib h3,.site-foot .sf-line,#fl-gate h1,.hero-num .big,.d-hero .cap h2{font-family:var(--f-head)!important;font-weight:500!important;text-transform:uppercase;letter-spacing:.01em;font-style:normal}
+.shore h1{font-size:clamp(38px,5vw,68px);line-height:1.04}
+.shore h1 b{font-style:normal;font-weight:500}
+.list-head h2{font-size:38px}
+.pp-sec > h3,.pp-sec h3:first-child{font-size:30px}
+.pp-head h2{font-family:var(--f-head);font-weight:500;letter-spacing:.005em;font-size:clamp(34px,4vw,52px)}
+.shore .stat .v,.pp-spec dd,.tile .v,.list-card .cnt,.next b{font-family:var(--f-head)!important;font-weight:400!important}
+.site-foot .sf-line{font-size:24px}
+.cbody h3,.lc-addr,.pp-sim-b b,.score b{font-family:var(--f-body)}
+.bs-row input{font-family:var(--f-body);font-weight:400;font-size:22px}
+/* three button styles: solid pill, outline pill, text link */
+.b3,.b3.coral,.b3.bronze,.b3.sea{border-radius:999px!important;font:800 15.5px/1 var(--f-body)!important;letter-spacing:0!important;text-transform:none!important;transition:background-color .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s,color .2s,border-color .2s}
+.b3:not(.ghost):hover{box-shadow:0 6px 18px rgba(20,83,45,.25)!important}
+.b3.ghost,.b3.ghost:active{background:#fff!important;color:var(--green)!important;box-shadow:inset 0 0 0 2px var(--green)!important}
+.b3.ghost:hover{background:var(--cream)!important}
+.b3.sm{font-size:14px!important}
+.b3.icon{border-radius:50%!important}
+.pp-back,.seg,.seg button{border-radius:999px}
+.pp-back{font:800 14px/1 var(--f-body);letter-spacing:0;text-transform:none;border:2px solid var(--green);color:var(--green)}
+.more-f summary{font-family:var(--f-body);font-weight:800;letter-spacing:.06em}
+/* inputs: 8px corners, green focus ring */
+.field select,.field input,.field textarea,.sort select,.search input,.maptools select,.rehab input,textarea.note,#fl-gate input{border-radius:8px!important}
+.field select:focus,.field input:focus,.field textarea:focus,.sort select:focus,textarea.note:focus{outline:none;border-color:var(--green)!important;box-shadow:0 0 0 3px rgba(20,83,45,.18)!important;transition:box-shadow .1s}
+#fl-gate input{border:1px solid var(--taupe)!important;padding:12px 14px!important;background:#fff!important}
+/* one card style: rounded, soft shadow, lift on hover, photo zooms */
+.card,.panel,.chart-card,.tile,.zip,.note-card,.list-card,.member,.ib,.pf,.pp-card,.pp-sim,.list{border-radius:var(--rad)!important;border:0!important;box-shadow:0 2px 10px rgba(20,40,28,.08)!important}
+.pp-card{border-top:4px solid var(--green)!important}.pp-card + .pp-card{border-top-color:var(--bronze)!important}
+.card,.pp-sim{transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s cubic-bezier(.2,.8,.2,1)!important}
+.card:hover,.card:focus-visible,.pp-sim:hover{transform:translateY(-4px)!important;box-shadow:0 16px 36px rgba(20,40,28,.15)!important}
+.card .ph > img,.card .ph > svg,.pp-sim .ph > img{transition:transform .35s cubic-bezier(.2,.8,.2,1)!important}
+.card:hover .ph > img,.card:hover .ph > svg,.pp-sim:hover .ph > img{transform:scale(1.05)!important}
+.ph,.pp .d-hero,.shore,.hero-num,#map,.pp-map{border-radius:var(--rad)}
+.card .ph{border-radius:0}
+.lc-tag,.lc-days,.pill,.bdg,.st-chip,.status{border-radius:999px!important}
+.lc-tag{padding:6px 11px}.lc-days{padding:6px 11px}
+.lc-price b{font-family:var(--f-body);font-weight:800}
+/* header slims on scroll */
+@media (min-width:901px){
+  .side{transition:min-height .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
+  .side .brand .icon,.side .brand .word{transition:width .25s,opacity .2s,height .25s}
+  .topnav .nav-btn{transition:min-height .25s,color .15s;font-family:var(--f-body)!important;font-weight:800!important;letter-spacing:.06em!important;font-size:13.5px!important}
+  .side.slim{min-height:64px;box-shadow:0 4px 20px rgba(20,40,28,.10)}
+  .side.slim .topnav .nav-btn{min-height:64px}
+  .side.slim .topnav .nav-btn::after{bottom:16px}
+  .side.slim .brand .word{opacity:0;width:0}
+  .side.slim .brand .icon{width:30px}
+  .menu-pop .nav-btn + .nav-btn{border-top:1px solid var(--hair)}
+  .menu[open] .menu-pop{animation:dropin .18s cubic-bezier(.2,.8,.2,1)}
+}
+@keyframes dropin{from{opacity:0;transform:translateY(-6px)}}
+/* fade-up on scroll for page sections */
+.fx{opacity:0;transform:translateY(20px);transition:opacity .5s cubic-bezier(.2,.8,.2,1),transform .5s cubic-bezier(.2,.8,.2,1)}
+.fx.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.fx{opacity:1;transform:none}.card:hover,.pp-sim:hover{transform:none!important}.card:hover .ph > img{transform:none!important}}
+.about-link{display:inline-block;margin-top:4px;font-weight:800;color:var(--green);text-decoration:none}
+.about-link:hover{text-decoration:underline}
+#fl-gate::before{font-family:var(--f-head)!important;font-weight:500!important;text-transform:uppercase;letter-spacing:.01em;font-size:clamp(40px,4.4vw,64px)!important;line-height:1.04!important}
 </style>
 </head>
 <body>
@@ -1278,6 +1341,7 @@ textarea.note{background:var(--cream);border-color:var(--taupe);border-radius:va
       <p class="sf-line">Pre-foreclosure leads priced below their neighborhood value · Mississippi and Georgia</p>
       <p class="sf-src">Leads come from county foreclosure notices and county property records. Area values: county appraisal, or ZIP home values (Data provided by Zillow Group). Fields with no source are left blank.</p>
       <p class="photo-credits">Photos: <a href="https://unsplash.com/@rstar50?utm_source=fliplist&amp;utm_medium=referral" target="_blank" rel="noopener">Roger Starnes Sr</a>, <a href="https://unsplash.com/@sophienito?utm_source=fliplist&amp;utm_medium=referral" target="_blank" rel="noopener">Sophie N</a>, <a href="https://unsplash.com/@jakubzerdzicki?utm_source=fliplist&amp;utm_medium=referral" target="_blank" rel="noopener">Jakub Żerdzicki</a>, <a href="https://unsplash.com/@thomascpark?utm_source=fliplist&amp;utm_medium=referral" target="_blank" rel="noopener">Thomas Park</a> on <a href="https://unsplash.com/?utm_source=fliplist&amp;utm_medium=referral" target="_blank" rel="noopener">Unsplash</a></p>
+      <p class="sf-src"><a href="about.html" style="color:#E2CB93;font-weight:800">About FlipList →</a></p>
       <p class="sf-copy">© 2026 FlipList · For licensed real estate professionals and investors</p>
     </footer>
   </main>
@@ -1298,11 +1362,12 @@ textarea.note{background:var(--cream);border-color:var(--taupe);border-radius:va
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script>window.FLIPLIST_VERSION='7bcc2accbc'</script>
+<script>window.FLIPLIST_VERSION='98230f9f59'</script>
 <script src="config.js?v=55fd4ba9d3"></script>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
 <div id="fl-gate"><div class="fl-card"><p class="fl-msg">Loading…</p></div></div>
-<script src="boot.js?v=7064acd261"></script>
+<script>(function(){const sd=document.querySelector('.side');addEventListener('scroll',()=>sd&&sd.classList.toggle('slim',scrollY>40),{passive:true})})();</script>
+<script src="boot.js?v=3e25d07179"></script>
 </body>
 </html>
