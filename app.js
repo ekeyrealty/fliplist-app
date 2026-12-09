@@ -224,23 +224,26 @@ const kOr=v=>v==null?'—':k(v);
 const venueLine=l=>{const v=venueOf(l);return `<p class="sale-line">${I.gavel}<span>${l.sale?`Sale ${longDate(l.sale)}${l.time?', '+esc(l.time):''} · ${v?esc(v):'Venue stated in the notice'}`:'No sale scheduled yet'+(v?' · '+esc(v):'')}</span></p>`};
 const asofLine=l=>`<p class="asof">Data as of ${asOf(l)||'—'} · ${esc(l.srcName||'County record')}</p>`;
 function card(l,i){
-  const st=S(l.id),n=daysTo(l.sale),gp=gapOf(l),sc=score(l),R=20,C=2*Math.PI*R,np=allPhotos(l).length,eq=eqOf(l),lt=ltvOf(l),ep=eqPct(l);
-  return `<article class="card${st.called?' called':''}" style="--i:${i}" data-id="${l.id}" tabindex="0" aria-label="${esc(l.addr)}, ${STAGES[stageOf(l)][0]}, sale in ${n} days, deal score ${sc}">
+  // Listing-style card: photo with tags, the big number (how far below the area value), then beds/baths/sq ft, address and sale.
+  const st=S(l.id),n=daysTo(l.sale),gp=gapOf(l),sc=score(l),np=allPhotos(l).length,stg=stageOf(l);
+  const stageName={pre:'Pre-foreclosure',auction:'Foreclosure sale',postponed:'Sale postponed',cancelled:'Sale cancelled',cured:'Cured or sold',reo:'Bank-owned',sold:'Sold'}[stg]||STAGES[stg][0];
+  const spec=[l.bd!=null?l.bd+' bd':null,l.ba!=null?l.ba+' ba':null,l.sf?l.sf.toLocaleString()+' sq ft':null].filter(Boolean);
+  return `<article class="card lc${st.called?' called':''}" style="--i:${i}" data-id="${l.id}" tabindex="0" aria-label="${esc(l.addr)}, ${esc(stageName)}, ${n==null?'no sale date yet':'sale in '+n+' days'}, ${gp==null?'value not matched':k(gp)+' below area value'}">
    <div class="ph">${media(cover(l),l.id)}
-     <span class="tl pill ${daysCls(n)}">${I.clock}${n==null?'No sale date yet':n+' days left · '+short(l.sale)}</span>
+     <span class="tl lc-tag">${I.gavel}${esc(stageName)}</span>
      <span class="tr"><button class="pill cam" data-upload="${l.id}" aria-label="Add photos of ${esc(l.addr)}">${I.cam}${np?np:'Add'}</button></span>
-     <span class="bl">${avatarOf(l)}</span><span class="br score" data-tip="<b>Deal score ${sc}</b><br>Gap below area value, time left, equity, phone match and owner, rolled into one number."><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="${R}" fill="none" stroke="var(--blush)" stroke-width="5"/><circle cx="24" cy="24" r="${R}" fill="none" stroke="${scoreCol(sc)}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-sc/100)}"/></svg><b>${sc}</b></span>
+     <span class="bl lc-days ${daysCls(n)}">${n==null?'No sale date yet':n+(n===1?' day':' days')+' to sale'}</span>
+     <span class="br">${avatarOf(l)}</span>
    </div>
    <div class="cbody">
-     <div class="badges">${badges(l)}</div>
-     <div><h3>${esc(l.addr)}</h3><p class="meta">${esc(l.city)} · ${esc(l.cty)} County · ${bdba(l)}${l.sf?' · '+l.sf.toLocaleString()+' sq ft':''}</p>${venueLine(l)}</div>
-     <div class="trio"><div><div class="k">Area value</div><div class="v">${kOr(l.nbhd)}</div></div><div><div class="k">Est. value</div><div class="v">${kOr(l.val)}${l.val!=null&&l.valSrc?`<span class="est">${esc(l.valSrc)}</span>`:""}</div></div><div><div class="k">Below area</div><div class="v" style="color:${gp==null?'var(--muted)':gp>0?'var(--sea-ink)':'var(--stop)'}">${gapTxt(gp)}</div></div></div>
-     <div class="trio sm"><div><div class="k">Loan balance</div><div class="v"${l.bal==null&&l.estBal!=null?` title="${esc(l.estBalNote||'Estimate')}"`:''}>${l.bal!=null?k(l.bal):l.estBal!=null?'≈'+k(l.estBal)+'<span class="est">Estimate, see note</span>':'—'}</div></div><div><div class="k">Equity</div><div class="v">${eq==null?'—':(eqIsEst(l)?'≈':'')+k(eq)+(ep!=null?' · '+Math.round(ep*100)+'%':'')}</div></div><div><div class="k">LTV</div><div class="v">${lt==null?'—':(ltvIsEst(l)?'≈':'')+Math.round(lt*100)+'%'}</div></div></div>
-     <div class="spread-track" title="How far below the area value"><i style="width:${Math.min(100,Math.max(0,gapPct(l)||0)/.6*100)}%"></i></div>
-     ${asofLine(l)}
+     <p class="lc-price">${gp==null?'<b class="none">Value not matched yet</b>':gp>0?`<b>${k(gp)}</b><span>below area value</span>`:`<b class="over">${k(-gp)}</b><span>over area value</span>`}<span class="lc-score" data-tip="<b>Deal score ${sc}</b><br>Gap below area value, time left, equity, phone match and owner, rolled into one number.">Score ${sc}</span></p>
+     <p class="lc-vals"${l.val!=null&&l.valSrc?` title="This house: ${esc(l.valSrc)}"`:''}>Area ${kOr(l.nbhd)} · This house ${kOr(l.val)}</p>
+     <p class="lc-spec">${spec.length?spec.join('<i>|</i>'):'Beds, baths and size not listed'}</p>
+     <h3 class="lc-addr">${esc(l.addr)}, <span>${esc(l.city)}</span></h3>
+     <p class="lc-stage"><i class="pp-dot ${stg}"></i><span>${l.sale?'Sale '+short(l.sale)+(l.time?', '+esc(l.time):''):'No sale date yet'}${l.open!=null?' · Opening bid '+k(l.open):''}</span></p>
      <div class="cfoot"><span class="status ${st.outcome?'s-'+st.outcome:''}">${l.dnc&&!st.outcome?'Do not call':st.outcome?outLabel[st.outcome]:'Not called'}</span>
        <button class="b3 sm callbtn ${st.called?'':'ghost'}" data-check="${l.id}" aria-pressed="${!!st.called}">${st.called?I.ok+'Called':I.todo+'Mark called'}</button></div>
-   </div><span class="shine" aria-hidden="true"></span></article>`;
+   </div></article>`;
 }
 function row(l){
   const st=S(l.id),n=daysTo(l.sale),sp=spreadOf(l);

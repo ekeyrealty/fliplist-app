@@ -993,6 +993,37 @@ textarea.note{background:var(--cream);border-color:var(--taupe);border-radius:va
   .pp-table th,.pp-table td{width:auto}
   .pp-sec > h3,.pp-sec h3:first-child{font-size:24px}
 }
+
+/* ---------- Lead cards, listing style (Dec 9) ---------- */
+.gallery{grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:28px 22px}
+.lc-price span{white-space:nowrap}
+.lc .cfoot .b3{white-space:nowrap}
+.lc .ph{aspect-ratio:4/3}
+.lc .ph .tl,.lc .ph .bl{left:10px}.lc .ph .tl{top:10px}.lc .ph .bl{bottom:10px}
+.lc .ph .tr{top:10px;right:10px}.lc .ph .br{bottom:10px;right:10px}
+.lc-tag{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:var(--r);background:rgba(20,32,24,.82);color:#fff;font:600 11.5px/1 var(--f-body);letter-spacing:.06em;text-transform:uppercase}
+.lc-tag svg{width:13px;height:13px;color:#E2CB93}
+.lc-days{display:inline-block;padding:5px 9px;border-radius:var(--r);font:600 12.5px/1 var(--f-body);color:#fff;background:var(--green)}
+.lc-days.warn{background:var(--bronze)}.lc-days.stop{background:var(--burgundy)}
+.lc .pill.cam{min-height:28px;padding:4px 8px}
+.lc .cbody{padding:16px 16px 16px;gap:6px}
+.lc-price{display:flex;align-items:baseline;gap:8px;margin:0}
+.lc-price b{font-family:var(--f-body);font-weight:700;font-size:27px;letter-spacing:-.01em;color:var(--ink);font-variant-numeric:tabular-nums}
+.lc-price b.over{color:var(--burgundy)}
+.lc-price b.none{font-size:18px;font-weight:600;color:var(--soft)}
+.lc-price span{font-size:13.5px;color:var(--green);font-weight:600}
+.lc-vals{margin:0;font-size:13.5px;color:var(--soft)}
+.lc-vals small{font-size:12px}
+.lc-spec{margin:6px 0 0;font-size:14.5px;font-weight:600;color:var(--ink)}
+.lc-spec i{font-style:normal;color:var(--taupe);margin:0 7px;font-weight:400}
+.cbody h3.lc-addr{font-family:var(--f-body);font-weight:400;font-size:14.5px;line-height:1.4;white-space:normal;overflow:visible;color:var(--ink);margin:0}
+.lc-addr span{color:var(--soft)}
+.card.called h3.lc-addr{text-decoration:none}
+.card.called .lc-price b{text-decoration:line-through;text-decoration-color:var(--bronze);color:var(--soft)}
+.lc-stage{display:flex;align-items:baseline;gap:7px;margin:4px 0 0;font-size:13px;color:var(--soft)}
+.lc-stage .pp-dot{width:8px;height:8px;flex:none;transform:translateY(-1px)}
+.lc-price .lc-score{margin-left:auto;align-self:center;white-space:nowrap;color:var(--bronze)!important;font-size:12px;color:var(--bronze);font-weight:600;letter-spacing:.04em}
+.lc .cfoot{margin-top:10px;padding-top:12px;border-top:1px solid var(--hair)}
 </style>
 </head>
 <body>
@@ -1267,7 +1298,7 @@ textarea.note{background:var(--cream);border-color:var(--taupe);border-radius:va
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script>window.FLIPLIST_VERSION='5e3aac4ad5'</script>
+<script>window.FLIPLIST_VERSION='b00c053f30'</script>
 <script src="config.js?v=55fd4ba9d3"></script>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
