@@ -202,7 +202,7 @@ function renderNav(all){
   const groups=[['Leads',[['all','All leads',I.all,ct(c.all)],['todo','To call',I.todo,ct(c.todo)],['hot','Interested',I.hot,ct(c.hot)],['meeting','Meetings',I.meet,ct(c.meeting)]].concat(window.FL_ADMIN?[['inbox','To check',I.todo,INBOX.length?ct(INBOX.length):'']]:[])],
     ['Tools',[['map','Map',I.map],['calc','Flip calculator',I.calc],['lists','Saved lists',I.star,LISTS.length?ct(LISTS.length):''],['alerts','Alerts',I.bell,na?ct(na):''],['pulse','Market pulse',I.pulse]]],
     ['More',[['probate','Probate leads',I.estate,'<span class="new">Soon</span>'],['portfolio','Flip portfolio',I.star],['team','Team',I.team]]]];
-  $('#side-all').innerHTML=`<div class="sidenav">${groups.map(([g,items])=>`<p class="navlabel">${g}</p>${items.map(x=>sn(...x)).join('')}`).join('')}<p class="navlabel">Help</p><a class="nav-btn" href="learn.html">${I.book}<span>Learn the basics</span></a><a class="nav-btn" href="about.html">${I.info}<span>About FlipList</span></a></div>`;
+  $('#side-all').innerHTML=`<div class="sidenav">${groups.map(([g,items])=>`<p class="navlabel">${g}</p>${items.map(x=>sn(...x)).join('')}`).join('')}<p class="navlabel">Help</p><a class="nav-btn" href="learn.html">${I.book}<span>Learn the basics</span></a><a class="nav-btn" href="about.html">${I.info}<span>About FlipList</span></a>${window.FL_BILLING&&window.FL_BILLING.has_stripe?`<button class="nav-btn" type="button" data-billing-portal>${I.star}<span>Manage billing</span></button>`:''}</div>`;
   const inMore=!['all','map','calc','alerts'].includes(cur);
   $('#tabs').innerHTML=a('all','Leads',I.all,`<span class="ct">${c.all}</span>`)+a('map','Map',I.map)+a('calc','Calculator',I.calc)+a('alerts','Alerts',I.bell)+`<button class="nav-btn" id="more-btn" aria-current="${inMore}">${I.more}<span>More</span></button>`;
   $('#more').innerHTML=`<span class="grab"></span><p class="navlabel">This week</p>${week}<p class="navlabel">Explore</p>${ex}<p class="navlabel">Tools</p>${tl}`;
@@ -809,7 +809,7 @@ document.addEventListener('pointerover',e=>{const t=e.target.closest('[data-tip]
 document.addEventListener('pointermove',e=>{if(!tip.classList.contains('show'))return;const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.min(innerWidth-w-8,e.clientX+14)+'px';tip.style.top=Math.max(8,e.clientY-h-12)+'px'});
 
 /* ---------- Toast + confetti ---------- */
-let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1800)}
+let toastT;window.toast=m=>toast(m);function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1800)}
 const cf=$('#confetti'),cx2=cf.getContext('2d');let parts=[],cfRaf=null;
 function burst(x,y,n){if(reduce)return;const dpr=Math.min(devicePixelRatio||1,2);cf.width=innerWidth*dpr;cf.height=innerHeight*dpr;cx2.setTransform(dpr,0,0,dpr,0,0);const cols=['#296040','#239352','#DCC695','#EBDFC5','#E6E2DA'];for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,sp=3+Math.random()*7;parts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-5,r:3+Math.random()*4,c:cols[i%cols.length],rot:Math.random()*6,vr:(Math.random()-.5)*.4,life:70+Math.random()*30})}if(!cfRaf)cfRaf=requestAnimationFrame(tick)}
 function tick(){cx2.clearRect(0,0,innerWidth,innerHeight);parts=parts.filter(p=>p.life>0);parts.forEach(p=>{p.vy+=.28;p.vx*=.98;p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;p.life--;cx2.save();cx2.translate(p.x,p.y);cx2.rotate(p.rot);cx2.globalAlpha=Math.min(1,p.life/30);cx2.fillStyle=p.c;cx2.fillRect(-p.r,-p.r/2,p.r*2,p.r);cx2.restore()});cfRaf=parts.length?requestAnimationFrame(tick):null;if(!cfRaf)cx2.clearRect(0,0,innerWidth,innerHeight)}
@@ -1075,6 +1075,7 @@ function renderPortfolio(){
 /* ---------- Team ---------- */
 const BASE_CALLS={eric:6,mac:23,mae:17};
 function renderTeam(){
+  const cp=$('#accts-panel');if(cp){cp.hidden=!ADMIN;if(ADMIN&&ACCTS===null)loadAccounts();else renderAccounts()}
   const list=filtered();
   const stats=TEAM.map(m=>{const mine=list.filter(l=>whoOf(l)===m.id);return {m,mine:mine.length,called:mine.filter(l=>S(l.id).called).length,meet:mine.filter(l=>S(l.id).outcome==='meeting').length}});
   $('#team').innerHTML=stats.map(({m,mine,called,meet},i)=>`<div class="member" style="animation:rise .5s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:${i*70}ms"><div class="top">${avatar(m)}<div><b style="font-family:var(--f-display);font-size:20px">${m.name}</b><p class="hint" style="margin:0">${m.role}</p></div></div>
@@ -1083,6 +1084,28 @@ function renderTeam(){
   $('#board').innerHTML=calls.map((c,i)=>`<div class="board-row"><span style="display:flex;align-items:center;gap:8px;font-weight:800">${avatar(c.m)}${c.m.name}</span><span class="trk"><i class="barx-anim" style="width:${c.n/mx*100}%;background:${c.m.col};animation-delay:${i*90}ms"></i></span><b class="mono" style="text-align:right">${c.n}</b></div>`).join('');
 }
 $('#invite').addEventListener('click',()=>toast('Team invites open with the live app'));
+window.FL_RENDER_NAV=()=>{try{renderNav()}catch(e){}};
+$('#accts-q').addEventListener('input',e=>{acctQ=e.target.value;renderAccounts()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-billing-portal]');if(!b||!window.FL_BILLING_GO)return;e.preventDefault();window.FL_BILLING_GO('portal',b,toast)});
+
+/* ---------- Staff: Customers (every account; turn access on or off by hand) ---------- */
+let ACCTS=null,acctQ='',acctBusy=null;
+const ACC_ST=a=>a.is_staff?['Staff','st-live']:(['active','trialing'].includes(a.status)?['Paid · Stripe','st-live']:a.status==='past_due'?['Payment retrying','st-partial']:a.manual?['On · turned on by staff','st-live']:a.has_access?['On','st-live']:['Not on','st-not_yet']);
+function loadAccounts(){if(!ADMIN||!ADMIN.accounts)return;ADMIN.accounts().then(r=>{ACCTS=r||[];renderAccounts()}).catch(err=>{ACCTS=[];const b=$('#accts');if(b)b.innerHTML=`<p class="hint" style="margin:0">Customers couldn't load yet${/function|does not exist|404/i.test(err.message||'')?' (the billing update hasn\'t been installed)':''}.</p>`})}
+function renderAccounts(){const box=$('#accts');if(!box||!ACCTS)return;
+  const q=acctQ.trim().toLowerCase(),rows=ACCTS.filter(a=>!q||((a.name||'')+' '+(a.email||'')).toLowerCase().includes(q));
+  const on=ACCTS.filter(a=>a.has_access&&!a.is_staff).length;
+  $('#accts-sum').textContent=`${ACCTS.length} ${ACCTS.length===1?'account':'accounts'} · ${on} with access`;
+  box.innerHTML=rows.length?`<table class="acct"><thead><tr><th>Name</th><th>Joined</th><th>Access</th><th><span class="sr">Action</span></th></tr></thead><tbody>${rows.map(a=>{const [lab,cls]=ACC_ST(a),stripe=['active','trialing','past_due'].includes(a.status);
+    const act=a.is_staff?'':stripe&&!a.manual?`<span class="hint" style="margin:0">Managed in Stripe</span>`:acctBusy===a.id?`<span class="acct-confirm">Turn off access for ${esc(a.name||a.email)}? <button class="b3 sm" type="button" data-acc-off="${esc(a.id)}">Turn off</button><button class="b3 ghost sm" type="button" data-acc-cancel>Keep on</button></span>`:a.manual?`<button class="b3 ghost sm" type="button" data-acc-ask="${esc(a.id)}">Turn off access</button>`:`<button class="b3 sm" type="button" data-acc-on="${esc(a.id)}">Turn on access</button>`;
+    return `<tr><td><b>${esc(a.name||'No name given')}</b><br><span class="hint" style="margin:0">${esc(a.email||'')}${a.market&&a.market!=='both'?' · '+esc(a.market==='georgia-ga'?'Georgia':a.market==='mississippi-ms'?'Mississippi':a.market):''}</span></td><td>${a.created_at?short(String(a.created_at).slice(0,10)):'—'}</td><td><span class="st-chip ${cls}"><i></i>${lab}</span>${a.cancel_at_period_end&&a.current_period_end?`<br><span class="hint" style="margin:0">Ends ${short(String(a.current_period_end).slice(0,10))}</span>`:''}</td><td style="text-align:right">${act}</td></tr>`}).join('')}</tbody></table>`:`<p class="hint" style="margin:0">${q?'No account matches that.':'No accounts yet.'}</p>`}
+document.addEventListener('click',async e=>{const on=e.target.closest('[data-acc-on]'),ask=e.target.closest('[data-acc-ask]'),off=e.target.closest('[data-acc-off]'),cancel=e.target.closest('[data-acc-cancel]');
+  if(ask){acctBusy=ask.dataset.accAsk;renderAccounts();return}
+  if(cancel){acctBusy=null;renderAccounts();return}
+  if(!on&&!off)return;const id=(on||off).dataset[on?'accOn':'accOff'],a=ACCTS.find(x=>x.id===id);(on||off).disabled=true;
+  try{const r=await ADMIN.setAccess(id,!!on);Object.assign(a,r||{},{manual:!!on});if(r&&'has_access' in r)a.has_access=r.has_access;else a.has_access=!!on||['active','trialing','past_due'].includes(a.status);acctBusy=null;renderAccounts();toast(on?`Access turned on for ${a.name||a.email}`:`Access turned off for ${a.name||a.email}`)}
+  catch(err){(on||off).disabled=false;toast('That did not work: '+(err.message||err))}});
+
 
 /* ---------- Alerts ---------- */
 function alertItems(){const out=[];
