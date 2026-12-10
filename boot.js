@@ -127,15 +127,58 @@
     });
   }
 
+  // Stripe checkout and customer portal, run by the "billing" Edge Function (secret keys never reach the browser).
+  async function billing(route) {
+    const { data } = await db.auth.getSession();
+    const token = data.session && data.session.access_token;
+    if (!token) return { error: 'signin', message: 'Please sign in again.' };
+    try {
+      const r = await fetch(cfg.supabaseUrl + '/functions/v1/billing/' + route, { method: 'POST', headers: { Authorization: 'Bearer ' + token, apikey: cfg.supabaseKey } });
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 404 && !j.error) return { error: 'not_open', message: 'Online payments are not open yet.' };
+      return j;
+    } catch (e) { return { error: 'network', message: 'Could not reach the payment page. Check your connection and try again.' }; }
+  }
+  async function goBilling(route, btn, say) {
+    btn.disabled = true; const label = btn.textContent; btn.textContent = 'Opening Stripe…';
+    const j = await billing(route);
+    if (j.url) { location.href = j.url; return; }
+    btn.disabled = false; btn.textContent = label;
+    say(j.error === 'not_open' ? 'Online payments are not open yet. If you\'re on a FlipList team, ask your team owner to turn on your access.' : (j.message || 'Something went wrong. Please try again.'));
+  }
+  window.FL_BILLING_GO = goBilling;
+  const billingFlag = new URLSearchParams(location.search).get('billing');
+  const dropFlag = () => { const u = new URL(location.href); u.searchParams.delete('billing'); history.replaceState(null, '', u.pathname + u.search + u.hash); };
+
   function noAccess(email) {
-    show(`<img src="logo-icon.png" alt="" class="fl-logo"><h1>Your account is ready</h1>
+    const paid = billingFlag === 'success';
+    show(`<img src="logo-icon.png" alt="" class="fl-logo"><h1>${paid ? 'Thank you!' : 'Your account is ready'}</h1>
       <p>You're signed in as <b>${esc(email)}</b>.</p>
       <ol class="fl-next"><li class="done"><b>Account created</b><span>Welcome to FlipList.</span></li>
-        <li><b>Subscription</b><span>Not turned on yet. If you're on a FlipList team, ask your team owner to add you, then reload this page.</span></li>
+        <li class="${paid ? 'wait' : ''}"><b>Subscription</b><span>${paid ? 'Payment received. Turning on your access, this takes a few seconds…' : 'Subscribe to see the list. Cancel any time from your account.'}</span></li>
         <li><b>This week's leads</b><span>Houses below their area value, at least two weeks before the sale.</span></li></ol>
-      <a class="b3" href="learn.html">Read the guides while you wait</a>
-      <button class="b3 ghost" id="fl-out" type="button">Sign out</button>`);
+      <p class="fl-msg" role="status">${billingFlag === 'cancel' ? 'Checkout was canceled. You have not been charged.' : ''}</p>
+      ${paid ? '' : '<button class="b3" id="fl-sub" type="button">Subscribe</button>'}
+      <a class="b3 ghost" href="learn.html">Read the guides</a>
+      <button class="fl-tlink" id="fl-out" type="button">Sign out</button>
+      <p class="fl-fine">On a FlipList team? Ask your team owner to turn on your access, then reload this page.</p>`);
+    const say = t => { document.querySelector('.fl-msg').textContent = t; };
     document.getElementById('fl-out').onclick = () => db.auth.signOut().then(() => location.reload());
+    const sub = document.getElementById('fl-sub');
+    if (sub) sub.onclick = () => goBilling('checkout', sub, say);
+    if (billingFlag === 'cancel') dropFlag();
+    if (paid) {
+      // Stripe tells the database a moment after checkout; check a few times, then open the list.
+      let tries = 0;
+      const poll = async () => {
+        tries++;
+        const { data } = await db.rpc('my_workspace');
+        if (data && data.has_access) { dropFlag(); location.reload(); return; }
+        if (tries < 20) setTimeout(poll, 3000);
+        else say('Your payment went through, but access isn\'t on yet. Reload this page in a minute. If it still isn\'t on, contact us and we\'ll fix it.');
+      };
+      setTimeout(poll, 2000);
+    }
   }
 
   async function all(query) {
@@ -304,6 +347,9 @@
           const { error } = await db.from('notice_inbox').update(row).eq('id', id);
           if (error) throw error;
         },
+        // Every account, for the Customers panel. Turning access on here is for people who paid another way, testers and friends.
+        accounts: () => rpc('staff_list_accounts'),
+        setAccess: (user, on, note) => rpc('staff_set_access', { p_user: user, p_on: on, p_note: note || null }),
         async fetchOne(id) {
           const { data, error } = await db.from('leads').select('*,lead_phones(phone,line_type,source_count,sources,verified_at)').eq('id', id).single();
           if (error) throw error;
@@ -311,6 +357,8 @@
         }
       };
     }
+    if (billingFlag === 'success') { dropFlag(); setTimeout(() => window.toast && window.toast('Payment received. Welcome to FlipList!'), 1500); }
+    db.rpc('my_billing').then(({ data }) => { window.FL_BILLING = data || {}; if (window.FL_RENDER_NAV) window.FL_RENDER_NAV(); }).catch(() => {});
     window.__OWNERS = owners(leads);
     window.FL_TEAM = (ws.members || []).map((m, i) => ({ id: m.id, name: m.name, role: m.role === 'owner' ? 'Owner' : 'Caller', col: COLORS[i % COLORS.length] }));
     window.FL_WEEK = md(monday);

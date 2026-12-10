@@ -1205,6 +1205,7 @@ body.fp-lock{overflow:hidden}
   .sidenav .navlabel{margin:14px 12px 4px;font:800 11.5px/1.3 var(--f-body)!important;letter-spacing:.16em;text-transform:uppercase;color:var(--bronze)}
   .sidenav .navlabel:first-child{margin-top:4px}
   .sidenav .nav-btn{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 12px;border-radius:10px;font:800 15.5px/1.2 var(--f-body)!important;letter-spacing:0!important;text-transform:none;color:var(--ink);background:none;box-shadow:none;text-decoration:none;transition:background-color .15s,color .15s}
+  .sidenav button.nav-btn{border:0;width:100%;cursor:pointer;text-align:left}
   .sidenav .nav-btn svg{width:20px;height:20px;flex:none;color:var(--green)}
   .sidenav .nav-btn:hover{background:var(--cream);color:var(--green)}
   .sidenav .nav-btn[aria-current="true"]{background:var(--green)!important;color:#fff!important;box-shadow:none!important}
@@ -1310,6 +1311,18 @@ body.fp-lock{overflow:hidden}
 .cs-acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
 .cs-acts .b3{min-height:50px;padding:0 24px}
 @media (prefers-reduced-motion:reduce){.cs-panel,.cs-scrim{transition:none}}
+/* ---------- Customers panel (staff) ---------- */
+.accts-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.accts-head input{min-height:44px;border:1.5px solid var(--taupe);border-radius:8px;padding:0 14px;font:inherit;min-width:240px}
+.accts-head input:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(20,83,45,.18)}
+table.acct{width:100%;border-collapse:collapse}
+table.acct th{text-align:left;font:800 12px/1.3 var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--soft);padding:10px 8px;border-bottom:1px solid var(--hair)}
+table.acct td{padding:14px 8px;border-bottom:1px solid var(--hair);vertical-align:middle}
+.acct-confirm{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;font-weight:700}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#fl-gate .fl-next li.wait::before{border-color:var(--bronze);animation:flpulse 1.2s ease-in-out infinite}
+@keyframes flpulse{50%{box-shadow:0 0 0 6px rgba(153,124,62,.2)}}
+@media (max-width:700px){table.acct thead{display:none}table.acct tr{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:12px 0;border-bottom:1px solid var(--hair)}table.acct td{border:0;padding:2px 0}table.acct td:nth-child(2){display:none}table.acct td:last-child{grid-column:1/-1;text-align:left!important}}
 </style>
 </head>
 <body>
@@ -1533,6 +1546,8 @@ body.fp-lock{overflow:hidden}
         <header class="shore"><div class="shore-grid"><div><p class="eyebrow">Team seats</p><h1>Who's calling <b>what</b>.</h1><p class="sub">Assign leads to your callers from any lead. Everyone sees the same list, notes and call results.</p></div><button class="b3 coral" id="invite">Invite a teammate</button></div><canvas class="waves" aria-hidden="true"></canvas></header>
         <div class="team-grid" id="team"></div>
         <div class="panel" style="margin-top:20px"><h3>Calls this week</h3><div id="board" style="margin-top:10px"></div></div>
+        <div class="panel accts-panel" id="accts-panel" style="margin-top:20px" hidden><div class="accts-head"><div><h3>Customers</h3><p class="hint" id="accts-sum" style="margin:2px 0 0"></p></div><input type="search" id="accts-q" placeholder="Search name or email" aria-label="Search customers"></div>
+          <p class="hint" style="margin:6px 0 12px">Stripe turns access on when someone pays and off when they cancel. Use Turn on access for people who paid another way, testers and friends. Only staff see this.</p><div id="accts"></div></div>
       </section>
 
       <div class="modal" id="add-modal" hidden role="dialog" aria-modal="true" aria-labelledby="af-title"><form class="panel" id="add-form" novalidate></form></div>
@@ -1588,13 +1603,13 @@ body.fp-lock{overflow:hidden}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script>window.FLIPLIST_VERSION='f45423ea87'</script>
+<script>window.FLIPLIST_VERSION='9cb5d6cf95'</script>
 <script src="config.js?v=55fd4ba9d3"></script>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
 <div id="fl-gate"><div class="fl-card"><p class="fl-msg">Loading…</p></div></div>
 <div class="callsheet" id="callsheet" role="dialog" aria-modal="true" aria-labelledby="cs-title" hidden><div class="cs-scrim" data-cs-close></div><div class="cs-panel"><button class="cs-x" type="button" data-cs-close aria-label="Close">&times;</button><div id="cs-body"></div></div></div>
 <script>(function(){const sd=document.querySelector('.side');addEventListener('scroll',()=>sd&&sd.classList.toggle('slim',scrollY>40),{passive:true})})();</script>
-<script src="boot.js?v=6805939135"></script>
+<script src="boot.js?v=4884717a7c"></script>
 </body>
 </html>
