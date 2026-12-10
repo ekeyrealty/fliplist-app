@@ -1284,6 +1284,9 @@ body.fp-lock{overflow:hidden}
 .lc-vals b + b,.lc-vals b:last-child{color:var(--ink)}
 .callbtn{min-height:44px!important;padding:0 22px!important;gap:8px}
 .callbtn svg{width:17px;height:17px}
+.callbtn .cnum{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:rgba(255,255,255,.25);font:800 13px/1 var(--f-body)}
+.callbtn.nonum{background:#fff!important;color:var(--soft)!important;border:2px dashed var(--taupe)!important;box-shadow:none!important}
+.callbtn.nonum svg{color:var(--taupe)}
 /* Call sheet */
 .callsheet{position:fixed;inset:0;z-index:400;display:grid;place-items:center;padding:16px}
 .callsheet[hidden]{display:none}
@@ -1311,6 +1314,18 @@ body.fp-lock{overflow:hidden}
 .cs-acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
 .cs-acts .b3{min-height:50px;padding:0 24px}
 @media (prefers-reduced-motion:reduce){.cs-panel,.cs-scrim{transition:none}}
+/* "Showing only" bar (Eric, Dec 10): make an active search impossible to miss */
+.narrow{display:grid;grid-template-columns:auto 1fr auto;gap:12px 18px;align-items:center;margin:6px 0 18px;padding:14px 16px 14px 20px;border-radius:14px;background:linear-gradient(100deg,rgba(153,124,62,.16),rgba(204,195,178,.28));border:2px solid var(--bronze)}
+.narrow[hidden]{display:none}
+.nw-tx b{display:block;font:800 18px/1.2 var(--f-body);color:var(--ink)}
+.nw-tx span{font-size:14.5px;color:var(--soft)}
+.nw-chips{display:flex;flex-wrap:wrap;gap:8px}
+.nw-chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 10px 0 14px;border-radius:999px;border:2px solid var(--green);background:#fff;color:var(--green);font:800 15px/1 var(--f-body);cursor:pointer}
+.nw-chip svg{width:15px;height:15px}
+.nw-chip:hover,.nw-chip:focus-visible{background:var(--green);color:#fff}
+.nw-all{min-height:48px!important;padding:0 22px!important;background:var(--green)!important;color:#fff!important;font-size:16px!important;white-space:nowrap}
+.empty .nw-all{margin-top:14px}
+@media (max-width:760px){.narrow{grid-template-columns:1fr}.nw-all{width:100%}}
 /* ---------- Customers panel (staff) ---------- */
 .accts-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
 .accts-head input{min-height:44px;border:1.5px solid var(--taupe);border-radius:8px;padding:0 14px;font:inherit;min-width:240px}
@@ -1363,7 +1378,7 @@ table.acct td{padding:14px 8px;border-bottom:1px solid var(--hair);vertical-alig
         <div class="lv-main">
         <form class="query" id="query" aria-label="Build your list">
           <div class="bigsearch"><label for="q-search">Find a house</label>
-            <div class="bs-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q-search" type="text" autocomplete="off" spellcheck="false" placeholder="Street, city, ZIP or county" aria-describedby="bs-hint" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="q-ac"><button type="button" class="bs-x" id="q-x" aria-label="Clear search" hidden>&times;</button><button class="b3 ghost" type="button" id="q-clear">Clear all</button></div>
+            <div class="bs-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q-search" type="text" autocomplete="off" spellcheck="false" placeholder="Street, city, ZIP or county" aria-describedby="bs-hint" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="q-ac"><button type="button" class="bs-x" id="q-x" aria-label="Clear search" hidden>&times;</button><button class="b3 ghost" type="button" id="q-clear">Show all</button></div>
             <div class="ac" id="q-ac" role="listbox" aria-label="Suggestions" hidden></div>
             <p class="hint" id="bs-hint">Results update as you type. Pick a suggestion to jump to a place or a house.</p></div>
         </form>
@@ -1371,6 +1386,7 @@ table.acct td{padding:14px 8px;border-bottom:1px solid var(--hair);vertical-alig
         <div class="loading" id="loading" hidden></div>
 
         <div id="results">
+          <div class="narrow" id="narrow" role="status" aria-live="polite" hidden></div>
           <div class="list-head"><h2 id="view-title">All leads</h2>
             <div class="tools">
               
@@ -1603,13 +1619,13 @@ table.acct td{padding:14px 8px;border-bottom:1px solid var(--hair);vertical-alig
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script>window.FLIPLIST_VERSION='9cb5d6cf95'</script>
+<script>window.FLIPLIST_VERSION='6528d066f5'</script>
 <script src="config.js?v=55fd4ba9d3"></script>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
 <div id="fl-gate"><div class="fl-card"><p class="fl-msg">Loading…</p></div></div>
 <div class="callsheet" id="callsheet" role="dialog" aria-modal="true" aria-labelledby="cs-title" hidden><div class="cs-scrim" data-cs-close></div><div class="cs-panel"><button class="cs-x" type="button" data-cs-close aria-label="Close">&times;</button><div id="cs-body"></div></div></div>
 <script>(function(){const sd=document.querySelector('.side');addEventListener('scroll',()=>sd&&sd.classList.toggle('slim',scrollY>40),{passive:true})})();</script>
-<script src="boot.js?v=4884717a7c"></script>
+<script src="boot.js?v=94af85233e"></script>
 </body>
 </html>

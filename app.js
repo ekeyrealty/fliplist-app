@@ -248,7 +248,7 @@ function card(l,i){
      <h3 class="lc-addr">${esc(l.addr)}, <span>${esc(l.city)}</span></h3>
      <p class="lc-stage"><i class="pp-dot ${stg}"></i><span>${l.sale?'Sale '+short(l.sale)+(l.time?', '+esc(l.time):''):'No sale date yet'}${l.open!=null?' · Opening bid '+k(l.open):''}</span></p>
      <div class="cfoot"><span class="status ${st.outcome?'s-'+st.outcome:''}">${l.dnc&&!st.outcome?'Do not call':st.outcome?outLabel[st.outcome]:'Not called'}</span>
-       <button class="b3 sm callbtn" type="button" data-call="${l.id}">${I.phone}Call</button></div>
+       ${(n=>`<button class="b3 sm callbtn${n?'':' nonum'}" type="button" data-call="${l.id}" aria-label="${n?`Call the owner, ${n} ${n===1?'number':'numbers'}`:'No phone number yet'}">${I.phone}${n?`Call <span class="cnum">${n}</span>`:'No number yet'}</button>`)(allPhones(l).length)}</div>
    </div></article>`;
 }
 function row(l){
@@ -269,11 +269,43 @@ function renderLeads(){
   $('#view-title').textContent=VIEWS.find(v=>v[0]===view)[1];
   $('#lay-grid').setAttribute('aria-pressed',layout==='grid');$('#lay-list').setAttribute('aria-pressed',layout==='list');
   let h;
-  if(!items.length){const msg=q?`No lead on this list matches "${esc(q)}".`:{todo:'You called every owner on this list. A new list lands Monday.',hot:'No interested owners yet. When a call goes well, mark it Interested and it shows up here.',meeting:'No meetings yet. Mark a call as Meeting set to see it here.',all:emptyMsg()}[view];h=`<div class="empty">${I.wave}<p>${msg}</p></div>`}
+  if(!items.length){const msg=q?`No lead on this list matches "${esc(q)}".`:{todo:'You called every owner on this list. A new list lands Monday.',hot:'No interested owners yet. When a call goes well, mark it Interested and it shows up here.',meeting:'No meetings yet. Mark a call as Meeting set to see it here.',all:emptyMsg()}[view];h=`<div class="empty">${I.wave}<p>${msg}</p>${narrowChips().length?'<button type="button" class="b3 nw-all" data-unnarrow="all">Show all houses</button>':''}</div>`}
   else h=layout==='grid'?`<div class="gallery">${items.map(card).join('')}</div>`:`<div class="list">${items.map(row).join('')}</div>`;
   $('#leads').innerHTML=h;
+  paintNarrow(items.length);
   paintFilterBar();
 }
+/* ---------- "Showing only" bar: every search or filter that narrows the list, each with its own ×, plus one big Show all houses ---------- */
+const NARROW_KEYS=['days','stage','from','to','equity','vacant','beds','baths','filed'];
+function narrowChips(){const ch=[],start=window.FL_START_MARKET||'ALL';
+  if(filters.ids)ch.push(['ids','Your checked houses']);
+  if(q)ch.push(['q',`Typed: "${q}"`]);
+  if(county!==start&&!filters.cty)ch.push(['st',COUNTY[county]||county]);
+  if(filters.cty)ch.push(['cty',ctyName(filters.cty)+' County'+((cSel()||{}).st?', '+cSel().st:'')]);
+  if(filters.place)ch.push(['place',filters.place]);
+  if(area)ch.push(['area',area.label||'Map area']);
+  if(filters.absentee)ch.push(['absentee','Absentee owners only']);
+  if(filters.fore===false)ch.push(['fore','Foreclosures turned off']);
+  if(NARROW_KEYS.some(k=>filters[k]!==FDEF[k]))ch.push(['more','Saved list settings']);
+  return ch}
+function paintNarrow(shown){const el=$('#narrow');if(!el)return;const ch=narrowChips();
+  if(!ch.length){el.hidden=true;el.innerHTML='';return}
+  const total=LEADS.ALL.filter(l=>matches(l,{...FDEF,cty:'',place:''},'ALL')).filter(inView).length;
+  el.hidden=false;
+  el.innerHTML=`<div class="nw-tx"><b>Showing ${shown} of ${total} ${total===1?'house':'houses'}</b><span>Only houses that match:</span></div><div class="nw-chips">${ch.map(([k,t])=>`<button type="button" class="nw-chip" data-unnarrow="${k}" aria-label="Remove ${esc(t)}">${esc(t)}${I.x}</button>`).join('')}</div><button type="button" class="b3 nw-all" data-unnarrow="all">Show all houses</button>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-unnarrow]');if(!b)return;const k=b.dataset.unnarrow;
+  if(k==='all'){$('#q-clear').click();toast('Showing all houses');return}
+  if(k==='q'){q='';$('#q-search').value='';$('#q-x').hidden=true;closeAc()}
+  else if(k==='st'){county=window.FL_START_MARKET||'ALL';filters.cty='';filters.place=''}
+  else if(k==='cty'){filters.cty='';filters.place=''}
+  else if(k==='place')filters.place='';
+  else if(k==='area')area=null;
+  else if(k==='absentee')filters.absentee=false;
+  else if(k==='fore')filters.fore=true;
+  else if(k==='ids')filters.ids=null;
+  else if(k==='more')NARROW_KEYS.forEach(x=>filters[x]=FDEF[x]);
+  if(typeof lmap!=='undefined'&&lmap)lmap._fitted=false;
+  fillPicker();renderLeads();buildDealPick()});
 $('#lay-grid').addEventListener('click',()=>{layout='grid';store.set('layout2',layout);renderLeads()});
 $('#lay-list').addEventListener('click',()=>{layout='list';store.set('layout2',layout);renderLeads()});
 $('#q-search').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();$('#q-x').hidden=!e.target.value;renderLeads();suggest(e.target.value)});
@@ -463,7 +495,7 @@ function openCall(id){const l=byId(id);if(!l)return;callFor=id;callLast=document
   $('#cs-body').innerHTML=`<p class="cs-kicker">Call the owner</p><h2 id="cs-title">${esc(own)}</h2><p class="cs-addr">${esc(l.addr)}, ${esc(l.city)}${l.sale?' · Sale '+short(l.sale):''}</p>
    ${l.dnc?`<p class="cs-warn">${I.warn}This number is on a do-not-call list. Check before you dial.</p>`:''}
    <p class="cs-h">Phone numbers</p>
-   ${ph.length?`<div class="cs-nums">${ph.map(([p,src,t,by])=>`<a class="cs-num" href="${esc(telOf(p))}" data-dial="${esc(id)}"><span class="ic">${I.phone}</span><span class="tx"><b>${esc(p)}</b><small>${esc(t||'Phone')} · ${src>=3?'matched in 3 sources':src?src+' source'+(src>1?'s':''):'added by hand'}${by?' · added by '+esc(by):''}</small></span><span class="go">Call</span></a>`).join('')}</div>`:`<p class="cs-none">No phone number on file yet. Open the house's page to look the owner up and save a number.</p>`}
+   ${ph.length?`<div class="cs-nums">${ph.map(([p,src,t,by])=>`<a class="cs-num" href="${esc(telOf(p))}" data-dial="${esc(id)}"><span class="ic">${I.phone}</span><span class="tx"><b>${esc(p)}</b><small>${esc(t||'Phone')} · ${src>=3?'matched in 3 sources':src?src+' source'+(src>1?'s':''):'added by hand'}${by?' · added by '+esc(by):''}</small></span><span class="go">Call</span></a>`).join('')}</div>`:`<p class="cs-none">We don't have a phone number for this owner yet. Our team adds numbers as we find them, and you can add one yourself on the house's page.</p>`}
    <label class="cs-h" for="cs-out">How did the call go?</label>
    <select id="cs-out"><option value="">Not called yet</option>${OUTCOMES.map(([v,lab])=>`<option value="${v}"${st.outcome===v?' selected':''}>${lab}</option>`).join('')}</select>
    <div class="cs-acts"><button class="b3" type="button" id="cs-save">Save</button><button class="b3 ghost" type="button" id="cs-page">Open the house's page</button></div>`;
