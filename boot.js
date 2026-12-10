@@ -155,7 +155,7 @@
     show(`<img src="logo-icon.png" alt="" class="fl-logo"><h1>${paid ? 'Thank you!' : 'Your account is ready'}</h1>
       <p>You're signed in as <b>${esc(email)}</b>.</p>
       <ol class="fl-next"><li class="done"><b>Account created</b><span>Welcome to FlipList.</span></li>
-        <li class="${paid ? 'wait' : ''}"><b>Subscription</b><span>${paid ? 'Payment received. Turning on your access, this takes a few seconds…' : 'Subscribe to see the list. Cancel any time from your account.'}</span></li>
+        <li class="${paid ? 'wait' : ''}"><b>Subscription</b><span>${paid ? 'Payment received. Turning on your access, this takes a few seconds…' : 'One simple monthly price. No hidden fees and no contract. Cancel any time from your account.'}</span></li>
         <li><b>This week's leads</b><span>Houses below their area value, at least two weeks before the sale.</span></li></ol>
       <p class="fl-msg" role="status">${billingFlag === 'cancel' ? 'Checkout was canceled. You have not been charged.' : ''}</p>
       ${paid ? '' : '<button class="b3" id="fl-sub" type="button">Subscribe</button>'}
