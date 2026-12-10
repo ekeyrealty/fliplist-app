@@ -136,6 +136,7 @@ const VIEWS=[['all','All leads',I.all],['todo','To call',I.todo],['hot','Interes
 
 /* ---------- Leads ---------- */
 let q='';
+const PROB={rows:null,err:null,busy:null,shown:60,q:'',cty:'',stage:'',since:'all'};
 let county=window.FL_START_MARKET||'ALL',filters={cty:'',place:'',filed:9999,days:14,spread:1,stage:'',from:'',to:'',equity:false,absentee:false,vacant:false,beds:0,baths:0,fore:true,prob:false,ids:null},area=null,view='all',sortBy='score',layout=store.get('layout2','grid');
 const isHot=l=>['interested','meeting'].includes(S(l.id).outcome);
 const occTxt=l=>l.occ==='Absentee'?'Absentee owner':l.occ==='Occupied'?'Owner lives there':l.occ||'Occupancy not checked';
@@ -188,7 +189,7 @@ function renderNav(all){
   all=all||filtered();
   const c={all:all.length,todo:all.filter(l=>!S(l.id).called).length,hot:all.filter(isHot).length,meeting:all.filter(l=>S(l.id).outcome==='meeting').length};
   const cur=route(),a=(v,lab,ic,extra='')=>`<a class="nav-btn" href="#${v}" aria-current="${cur===v}">${ic}<span>${lab}</span>${extra}</a>`;
-  const EX=[['map','Map areas and drive route',I.map],['pulse','Market pulse',I.pulse],['probate','Probate leads',I.estate,'<span class="new">Add-on</span>']];
+  const EX=[['map','Map areas and drive route',I.map],['pulse','Market pulse',I.pulse],['probate','Probate leads',I.estate]];
   const na=alertItems().length;const TL=[['lists','Saved lists',I.star,LISTS.length?`<span class="ct">${LISTS.length}</span>`:''],['alerts','Alerts',I.bell,na?`<span class="ct">${na}</span>`:''],['calc','Flip Calculator',I.calc],['portfolio','Flip portfolio',I.star],['team','Team',I.team]];if(window.FL_ADMIN)TL.unshift(['inbox','To check',I.todo,INBOX.length?`<span class="ct">${INBOX.length}</span>`:'']);
   const week=VIEWS.map(([v,lab,ic])=>a(v,lab,ic,`<span class="ct">${c[v]}</span>`)).join('');
   const ex=EX.map(x=>a(...x)).join(''),tl=TL.map(x=>a(...x)).join('');
@@ -196,12 +197,12 @@ function renderNav(all){
   const tb=(v,lab,extra='')=>`<a class="nav-btn" href="#${v}" aria-current="${cur===v}"><span>${lab}</span>${extra}</a>`;
   const top=[['all','Leads',`<span class="ct">${c.all}</span>`],['todo','To call',`<span class="ct">${c.todo}</span>`],['map','Map'],['calc','Calculator'],['lists','Saved lists'],['alerts','Alerts',na?`<span class="ct">${na}</span>`:'']];
   if(window.FL_ADMIN)top.push(['inbox','To check',INBOX.length?`<span class="ct">${INBOX.length}</span>`:'']);
-  const rest=[['hot','Interested',`<span class="ct">${c.hot}</span>`],['meeting','Meetings',`<span class="ct">${c.meeting}</span>`],['pulse','Market pulse'],['probate','Probate leads','<span class="new">Add-on</span>'],['portfolio','Flip portfolio'],['team','Team']];
+  const rest=[['hot','Interested',`<span class="ct">${c.hot}</span>`],['meeting','Meetings',`<span class="ct">${c.meeting}</span>`],['pulse','Market pulse'],['probate','Probate leads'],['portfolio','Flip portfolio'],['team','Team']];
   const moreOn=rest.some(r=>r[0]===cur),wasOpen=!!document.querySelector('#side-all details[open]');
   const sn=(v,lab,ic,extra='')=>`<a class="nav-btn" href="#${v}" aria-current="${cur===v}">${ic||''}<span>${lab}</span>${extra}</a>`,ct=n=>`<span class="ct">${n}</span>`;
-  const groups=[['Leads',[['all','All leads',I.all,ct(c.all)],['todo','To call',I.todo,ct(c.todo)],['hot','Interested',I.hot,ct(c.hot)],['meeting','Meetings',I.meet,ct(c.meeting)]].concat(window.FL_ADMIN?[['inbox','To check',I.todo,INBOX.length?ct(INBOX.length):'']]:[])],
+  const groups=[['Leads',[['all','All leads',I.all,ct(c.all)],['todo','To call',I.todo,ct(c.todo)],['hot','Interested',I.hot,ct(c.hot)],['meeting','Meetings',I.meet,ct(c.meeting)],['probate','Probate leads',I.estate,PROB.rows?ct(PROB.rows.length.toLocaleString()):'']].concat(window.FL_ADMIN?[['inbox','To check',I.todo,INBOX.length?ct(INBOX.length):'']]:[])],
     ['Tools',[['map','Map',I.map],['calc','Flip calculator',I.calc],['lists','Saved lists',I.star,LISTS.length?ct(LISTS.length):''],['alerts','Alerts',I.bell,na?ct(na):''],['pulse','Market pulse',I.pulse]]],
-    ['More',[['probate','Probate leads',I.estate,'<span class="new">Soon</span>'],['portfolio','Flip portfolio',I.star],['team','Team',I.team]]]];
+    ['More',[['portfolio','Flip portfolio',I.star],['team','Team',I.team]]]];
   $('#side-all').innerHTML=`<div class="sidenav">${groups.map(([g,items])=>`<p class="navlabel">${g}</p>${items.map(x=>sn(...x)).join('')}`).join('')}<p class="navlabel">Help</p><a class="nav-btn" href="learn.html">${I.book}<span>Learn the basics</span></a><a class="nav-btn" href="about.html">${I.info}<span>About FlipList</span></a>${window.FL_BILLING&&window.FL_BILLING.has_stripe?`<button class="nav-btn" type="button" data-billing-portal>${I.star}<span>Manage billing</span></button>`:''}</div>`;
   const inMore=!['all','map','calc','alerts'].includes(cur);
   $('#tabs').innerHTML=a('all','Leads',I.all,`<span class="ct">${c.all}</span>`)+a('map','Map',I.map)+a('calc','Calculator',I.calc)+a('alerts','Alerts',I.bell)+`<button class="nav-btn" id="more-btn" aria-current="${inMore}">${I.more}<span>More</span></button>`;
@@ -210,7 +211,7 @@ function renderNav(all){
 }
 const counted={};
 function countUp(el,to,key,fmtFn=v=>Math.round(v)){const from=counted[key]??0;counted[key]=to;if(reduce||from===to){el.textContent=fmtFn(to);return}const t0=performance.now(),dur=700;(function f(t){const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);el.textContent=fmtFn(from+(to-from)*e);if(p<1)requestAnimationFrame(f)})(t0)}
-function emptyMsg(){if(filters.fore===false)return filters.prob?'No probate leads yet. They are coming soon. Check Foreclosures on the right to see this week\'s houses.':'Check Foreclosures on the right to see houses.';if(filters.ids)return 'None of your checked houses are on the list right now.';const c=filters.cty&&cSel(),s=c?statusOf(c):null;
+function emptyMsg(){if(filters.fore===false)return filters.prob?'Foreclosures are turned off, so only probate records show below. Check Foreclosures on the right to see houses too.':'Check Foreclosures on the right to see houses.';if(filters.ids)return 'None of your checked houses are on the list right now.';const c=filters.cty&&cSel(),s=c?statusOf(c):null;
   if(c&&s==='not_yet')return `${c.name} County is not covered yet: ${c.note||STATUS.not_yet[1].toLowerCase()}. Pick a Live county, or check back.`;
   if(!LEADS[county].length){const on=countiesOf(county).filter(x=>['live','partial'].includes(statusOf(x))).map(x=>x.name+' County');return on.length?`No ${COUNTY[county]} leads yet. ${on.join(', ')} ${on.length===1?'is':'are'} connected, and new filings show up here as they're found.`:`No ${COUNTY[county]} leads yet. No county here is connected to a notice source yet. Each county's status is shown under the picker.`}
   return 'No leads match these filters. Try a longer filing window, any sale date, or Show all.'}
@@ -274,6 +275,7 @@ function renderLeads(){
   $('#leads').innerHTML=h;
   paintNarrow(items.length);
   paintFilterBar();
+  paintProbRail();
 }
 /* ---------- "Showing only" bar: every search or filter that narrows the list, each with its own ×, plus one big Show all houses ---------- */
 const NARROW_KEYS=['days','stage','from','to','equity','vacant','beds','baths','filed'];
@@ -360,8 +362,8 @@ $('#q-x').addEventListener('click',()=>{$('#q-search').value='';q='';$('#q-x').h
 /* ---------- Right side: Show me (Foreclosures, Probates, Absentee owners) ---------- */
 function paintFilterBar(){const base={...filters,absentee:false,fore:true},pool=LEADS[county].filter(l=>matches(l,base,county)&&inArea(l)),ab=pool.filter(isAbs).length;
   $('#t-fore').checked=filters.fore!==false;$('#t-prob').checked=!!filters.prob;$('#t-abs').checked=!!filters.absentee;
-  $('#t-fore-n').textContent=`${pool.length} ${pool.length===1?'house':'houses'}`;$('#t-abs-n').textContent=`${ab} ${ab===1?'house':'houses'} · owner lives somewhere else`}
-[['#t-fore','fore'],['#t-prob','prob'],['#t-abs','absentee']].forEach(([id,k])=>$(id).addEventListener('change',e=>{filters[k]=e.target.checked;if(k==='prob'&&e.target.checked)toast('Probate leads are coming soon. None yet.');renderLeads();buildDealPick()}));
+  $('#t-fore-n').textContent=`${pool.length} ${pool.length===1?'house':'houses'}`;$('#t-prob-n').textContent=PROB.rows?`${PROB.rows.length.toLocaleString()} estate records · Mississippi`:PROB.err?'Could not load right now':'Estate records · Mississippi';$('#t-abs-n').textContent=`${ab} ${ab===1?'house':'houses'} · owner lives somewhere else`}
+[['#t-fore','fore'],['#t-prob','prob'],['#t-abs','absentee']].forEach(([id,k])=>$(id).addEventListener('change',e=>{filters[k]=e.target.checked;if(k==='prob'&&e.target.checked)loadProbate();renderLeads();buildDealPick()}));
 $('#sort').addEventListener('change',e=>{sortBy=e.target.value;renderLeads()});
 let uploadFor=null;
 $('#leads').addEventListener('click',e=>{
@@ -1155,17 +1157,58 @@ $('#al-seen').addEventListener('click',async()=>{for(const li of LISTS){const no
 $('#feed').addEventListener('click',e=>{const f=e.target.closest('[data-id-alert]');if(f)openLead(f.dataset.idAlert)});
 $('#feed').addEventListener('keydown',e=>{const f=e.target.closest('[data-id-alert]');if(f&&e.key==='Enter')openLead(f.dataset.idAlert)});
 
-/* ---------- Probate add-on ---------- */
-const PROBATE=[{id:'p1',addr:'5108 Heron Bend Dr',city:'Atlanta, GA 30318',estate:'Estate of L. Moreno',filed:'2026-11-16',val:268000,bd:3,ba:2,sf:1690,occ:'Vacant'},{id:'p2',addr:'1225 Glenmarsh Ct',city:'Southaven, MS 38671',estate:'Estate of W. Hartley',filed:'2026-11-19',val:204000,bd:3,ba:1.5,sf:1380,occ:'Vacant'},{id:'p3',addr:'7741 Old Mill Crossing',city:'Decatur, GA 30032',estate:'Estate of G. Abernathy',filed:'2026-11-23',val:331000,bd:4,ba:2.5,sf:2410,occ:'Unknown'},{id:'p4',addr:'360 Dovetail Ln',city:'Madison, MS 39110',estate:'Estate of R. Okafor',filed:'2026-11-25',val:236000,bd:3,ba:2,sf:1560,occ:'Occupied'}];
-function renderProbate(){
-  const on=store.get('probateWait',false);
-  $('#probate').innerHTML=PROBATE.map((p,i)=>`<article class="card" style="--i:${i};cursor:default"><div class="ph">${house(p.id)}<span class="ribbon">Add-on</span><span class="tl pill glass">Case filed ${short(p.filed)}</span></div>
-    <div class="cbody"><div><h3>${esc(p.addr)}</h3><p class="meta">${p.city} · ${p.bd} bd · ${p.ba} ba · ${p.sf.toLocaleString()} sq ft · ${p.occ}</p></div>
-    <div class="trio"><div><div class="k">Estate</div><div class="v" style="font-family:var(--f-body);font-size:14px;font-weight:800">${p.estate}</div></div><div><div class="k">Est. value</div><div class="v">${k(p.val)}</div></div><div><div class="k">Heir contact</div><div class="v" style="filter:blur(4px);user-select:none" aria-label="Hidden until the add-on launches">(713) 555-01</div></div></div></div></article>`).join('');
-  $('#probate-cta').innerHTML=on?`${I.ok}You're on the list`:`${I.bell}Notify me when probate launches`;
-}
-$('#probate-cta').addEventListener('click',e=>{const on=!store.get('probateWait',false);store.set('probateWait',on);renderProbate();if(on){toast("You're on the list");const b=e.currentTarget.getBoundingClientRect();burst(b.left+b.width/2,b.top,40)}});
+/* ---------- Probate leads (Mississippi estate records from county chancery clerk land records) ---------- */
+const STAGE_CLASS=s=>/^Early/.test(s)?'early':/^Sale/.test(s)?'sold':/heirs|heirship|decree/.test(s||'')?'heirs':'check';
+async function loadProbate(){if(PROB.rows||PROB.busy)return PROB.busy;
+  PROB.busy=(async()=>{try{const db=window.FL_DB;let out=[];
+      if(db){for(let from=0;;from+=1000){const {data,error}=await db.from('probate_records').select('id,deceased,county,state,stage,document_type,recorded_on,executor,grantor,grantee,parcel,legal_description,book_page,note,source').order('recorded_on',{ascending:false}).order('id').range(from,from+999);if(error)throw error;out.push(...data);if(data.length<1000)break}}
+      else out=window.FL_PROBATE_DEMO||[];
+      PROB.rows=out;PROB.err=null}catch(e){PROB.err=e;PROB.rows=null}
+    PROB.busy=null;renderNav();paintFilterBar();paintProbRail();if(route()==='probate')renderProbate()})();
+  return PROB.busy}
+const probCounty=()=>{const c=filters.cty&&cSel();return c&&c.st==='MS'?c.name:''};
+function probMatches(r,o){const qq=(o.q||'').trim().toLowerCase();
+  if(o.cty&&r.county!==o.cty)return false;if(o.stage&&STAGE_CLASS(r.stage)!==o.stage)return false;
+  if(o.since!=='all'&&r.recorded_on&&(TODAY-d(r.recorded_on))/dayMs>+o.since)return false;
+  if(qq&&![r.deceased,r.executor,r.grantor,r.grantee,r.legal_description,r.parcel,r.county].join(' ').toLowerCase().includes(qq))return false;return true}
+const pv=(k2,v,cls='')=>v?`<div class="pr-f ${cls}"><span class="k">${k2}</span><span class="v">${esc(v)}</span></div>`:'';
+function probCard(r){const st=STAGE_CLASS(r.stage);
+  return `<article class="pr-card pr-${st}"><div class="pr-top"><span class="pr-stage">${esc(r.stage||'Estate record')}</span><span class="pr-date">Recorded ${r.recorded_on?esc(d(r.recorded_on).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})):'date not on the record'}</span></div>
+    <h3>${r.deceased?esc(r.deceased):'<span class="pr-blank">Name of the deceased isn\'t on this record</span>'}</h3>
+    <p class="pr-meta">${esc(r.county)} County, ${esc(r.state||'MS')} · ${esc(r.document_type||'Record')}</p>
+    <div class="pr-who">${pv('Executor or administrator',r.executor,'strong')}${pv('Property went to',r.grantee,'strong')}${pv('From',r.grantor)}</div>
+    <div class="pr-prop">${pv('Property',r.legal_description)}${pv('Parcel #',r.parcel)}</div>
+    ${r.note?`<p class="pr-note">${esc(r.note)}</p>`:''}
+    <p class="pr-src">Book/page ${esc(r.book_page||'not given')} · ${esc(r.source||'County land records')}</p></article>`}
+function paintProbRail(){const el=$('#prob-rail');if(!el)return;
+  if(!filters.prob){el.hidden=true;el.innerHTML='';return}
+  el.hidden=false;
+  if(!PROB.rows){el.innerHTML=`<div class="list-head"><h2>Probate leads</h2></div><p class="pr-load">${PROB.err?'Probate records could not load right now. Try again in a minute.':'Loading probate records…'}</p>`;if(!PROB.err)loadProbate();return}
+  const cty=probCounty(),rows=PROB.rows.filter(r=>probMatches(r,{q,cty,stage:'',since:'all'}));
+  el.innerHTML=`<div class="list-head"><h2>Probate leads</h2><div class="tools"><a class="b3 sea sm" href="#probate">See all ${rows.length.toLocaleString()} ${cty?esc(cty)+' County ':''}records</a></div></div>
+    <p class="pr-intro">Homes in an estate in Mississippi, newest first. These come from county land records, so most show a legal description instead of a street address.</p>
+    ${rows.length?`<div class="pr-grid">${rows.slice(0,6).map(probCard).join('')}</div>`:`<div class="empty"><p>No probate records ${cty?'in '+esc(cty)+' County ':''}match right now.</p></div>`}`}
+function renderProbate(){const box=$('#probate');if(!box)return;
+  if(!PROB.rows){box.innerHTML=`<p class="pr-load">${PROB.err?'Probate records could not load right now. Try again in a minute.':'Loading probate records…'}</p>`;if(!PROB.err)loadProbate();return}
+  const all=PROB.rows,counties=[...new Set(all.map(r=>r.county))].sort();
+  const ctl=$('#pr-cty');if(ctl&&ctl.options.length<=1)ctl.innerHTML='<option value="">All counties</option>'+counties.map(c=>`<option value="${esc(c)}">${esc(c)} County (${all.filter(r=>r.county===c).length.toLocaleString()})</option>`).join('');
+  const rows=all.filter(r=>probMatches(r,PROB));
+  const narrowed=PROB.q||PROB.cty||PROB.stage||PROB.since!=='all';
+  $('#pr-sum').innerHTML=`<b>Showing ${Math.min(rows.length,PROB.shown).toLocaleString()} of ${rows.length.toLocaleString()} records</b>${narrowed?` <span>(${all.length.toLocaleString()} in all)</span> <button type="button" class="b3 nw-all sm" id="pr-reset">Show all records</button>`:''}`;
+  box.innerHTML=rows.length?`<div class="pr-grid">${rows.slice(0,PROB.shown).map(probCard).join('')}</div>${rows.length>PROB.shown?`<div class="pr-more"><button type="button" class="b3 ghost" id="pr-more">Show ${Math.min(60,rows.length-PROB.shown)} more</button></div>`:''}`:`<div class="empty">${I.wave}<p>No probate record matches. Try another county or clear the search.</p><button type="button" class="b3 nw-all" id="pr-reset2">Show all records</button></div>`}
+(()=>{const on=(id,ev,fn)=>{const e=$(id);if(e)e.addEventListener(ev,fn)};
+  on('#pr-q','input',e=>{PROB.q=e.target.value;PROB.shown=60;renderProbate()});
+  on('#pr-cty','change',e=>{PROB.cty=e.target.value;PROB.shown=60;renderProbate()});
+  on('#pr-stage','change',e=>{PROB.stage=e.target.value;PROB.shown=60;renderProbate()});
+  on('#pr-since','change',e=>{PROB.since=e.target.value;PROB.shown=60;renderProbate()});
+  on('#pr-csv','click',()=>{if(!PROB.rows)return;const rows=PROB.rows.filter(r=>probMatches(r,PROB)),H=['Deceased / estate','County','Stage','Document type','Recorded date','Executor / administrator','Grantor (from)','Grantee (to)','Parcel #','Property / legal description','Book / page','Note','Source'],F=['deceased','county','stage','document_type','recorded_on','executor','grantor','grantee','parcel','legal_description','book_page','note','source'];
+    const cq=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+    const blob=new Blob([[H.join(','),...rows.map(r=>F.map(f=>cq(r[f])).join(','))].join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='flipList-probate-leads.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast(`Exported ${rows.length.toLocaleString()} records`)});
+  document.addEventListener('click',e=>{if(e.target.closest('#pr-more')){PROB.shown+=60;renderProbate();return}
+    if(e.target.closest('#pr-reset,#pr-reset2')){PROB.q='';PROB.cty='';PROB.stage='';PROB.since='all';PROB.shown=60;['#pr-q','#pr-cty','#pr-stage','#pr-since'].forEach(id=>{const x=$(id);if(x)x.value=id==='#pr-since'?'all':''});renderProbate()}});
+})();
 
+setTimeout(()=>{if(window.FL_DB)loadProbate()},3000);
 /* ---------- More sheet (phone) ---------- */
 function closeMore(){$('#more').classList.remove('open');$('#more').setAttribute('aria-hidden','true');if(!current)$('#scrim').classList.remove('open')}
 document.addEventListener('click',e=>{const dm=document.querySelector('#side-all details[open]');if(dm&&(!e.target.closest('#side-all details')||e.target.closest('.menu-pop a')))dm.open=false;if(e.target.closest('#more-btn')){$('#more').classList.add('open');$('#more').setAttribute('aria-hidden','false');$('#scrim').classList.add('open')}else if(e.target.closest('#more a'))closeMore()});
