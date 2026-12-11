@@ -1172,6 +1172,8 @@ const tcase=v=>String(v||'').toLowerCase().replace(/(^|[\s,.'\-(])([a-z])/g,(m,p
 const people=v=>splitV(String(v||'').replace(/;\s*/g,' | ')).map(x=>tcase(x.replace(/,(?=\S)/g,', '))).join(' · ');
 const STAGE_SHORT=s=>{s=s||'';return /^Early/.test(s)?'Will recorded':/^Sale/.test(s)?'Estate sold the house':/heirship/.test(s)?'Heirship affidavit':/decree/.test(s)?'Court decree':/heirs/.test(s)?'Went to the heirs':/affidavit/i.test(s)?'Estate affidavit':'Estate record'};
 const hasPhone=r=>!!(r.lead_phone||r.possible_phone),hasAddr=r=>!!(r.property_address||r.possible_address);
+// Tori (Dec 11): records with a street address and a phone first, then phone only, then address only. Newest first within each group (rows arrive newest first and sort is stable).
+const probRank=r=>{const a=!!r.property_address,p=hasPhone(r);return (a&&p?6:p?4:a?2:0)+(r.lead_phone?1:0)};
 function probMatches(r,o){const qq=(o.q||'').trim().toLowerCase();
   if(o.cty&&r.county!==o.cty)return false;if(o.stage&&STAGE_CLASS(r.stage)!==o.stage)return false;
   if(o.has==='phone'&&!hasPhone(r))return false;if(o.has==='verified'&&!r.lead_phone)return false;if(o.has==='addr'&&!r.property_address)return false;
@@ -1212,7 +1214,7 @@ function paintProbRail(){const el=$('#prob-rail');if(!el)return;
   if(!filters.prob){el.hidden=true;el.innerHTML='';return}
   el.hidden=false;
   if(!PROB.rows){el.innerHTML=`<div class="list-head"><h2>Probate leads</h2></div><p class="pr-load">${PROB.err?'Probate records could not load right now. Try again in a minute.':'Loading probate records…'}</p>`;if(!PROB.err)loadProbate();return}
-  const cty=probCounty(),rows=PROB.rows.filter(r=>probMatches(r,{q,cty,stage:'',since:'all',has:''})).sort((x,y)=>(!!y.lead_phone)-(!!x.lead_phone)||(!!y.property_address)-(!!x.property_address));
+  const cty=probCounty(),rows=PROB.rows.filter(r=>probMatches(r,{q,cty,stage:'',since:'all',has:''})).sort((x,y)=>probRank(y)-probRank(x));
   el.innerHTML=`<div class="list-head"><h2>Probate leads</h2><div class="tools"><a class="b3 sea sm" href="#probate">See all ${rows.length.toLocaleString()} ${cty?esc(cty)+' County ':''}records</a></div></div>
     <p class="pr-intro">Homes in an estate in Mississippi, newest first. These come from county land records, so most show a legal description instead of a street address.</p>
     ${rows.length?`<div class="pr-grid">${rows.slice(0,6).map(probCard).join('')}</div>`:`<div class="empty"><p>No probate records ${cty?'in '+esc(cty)+' County ':''}match right now.</p></div>`}`}
@@ -1220,7 +1222,7 @@ function renderProbate(){const box=$('#probate');if(!box)return;
   if(!PROB.rows){box.innerHTML=`<p class="pr-load">${PROB.err?'Probate records could not load right now. Try again in a minute.':'Loading probate records…'}</p>`;if(!PROB.err)loadProbate();return}
   const all=PROB.rows,counties=[...new Set(all.map(r=>r.county))].sort();
   const ctl=$('#pr-cty');if(ctl&&ctl.options.length<=1)ctl.innerHTML='<option value="">All counties</option>'+counties.map(c=>`<option value="${esc(c)}">${esc(c)} County (${all.filter(r=>r.county===c).length.toLocaleString()})</option>`).join('');
-  const rows=all.filter(r=>probMatches(r,PROB));
+  const rows=all.filter(r=>probMatches(r,PROB)).sort((x,y)=>probRank(y)-probRank(x));
   const narrowed=PROB.q||PROB.cty||PROB.stage||PROB.has||PROB.since!=='all';
   const nP=all.filter(r=>r.lead_phone).length,nA=all.filter(r=>r.property_address).length;
   $('#pr-sum').innerHTML=`<b>Showing ${Math.min(rows.length,PROB.shown).toLocaleString()} of ${rows.length.toLocaleString()} records</b>${!narrowed&&(nP||nA)?`<span>${nP} with a phone · ${nA.toLocaleString()} with a street address</span>`:''}${narrowed?` <span>(${all.length.toLocaleString()} in all)</span> <button type="button" class="b3 nw-all sm" id="pr-reset">Show all records</button>`:''}`;
