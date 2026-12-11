@@ -136,8 +136,8 @@ const VIEWS=[['all','All leads',I.all],['todo','To call',I.todo],['hot','Interes
 
 /* ---------- Leads ---------- */
 let q='';
-const PROB={rows:null,err:null,busy:null,shown:60,q:'',cty:'',stage:'',since:'all',has:''};
-let county=window.FL_START_MARKET||'ALL',filters={cty:'',place:'',filed:9999,days:14,spread:1,stage:'',from:'',to:'',equity:false,absentee:false,vacant:false,beds:0,baths:0,fore:true,prob:false,ids:null},area=null,view='all',sortBy='score',layout=store.get('layout2','grid');
+const PROB={rows:null,err:null,busy:null,shown:60,mainShown:24,q:'',cty:'',stage:'',since:'all',has:''};
+let county=window.FL_START_MARKET||'ALL',filters={cty:'',place:'',filed:9999,days:14,spread:1,stage:'',from:'',to:'',equity:false,absentee:false,vacant:false,beds:0,baths:0,fore:true,prob:true,ids:null},area=null,view='all',sortBy='score',layout=store.get('layout2','grid');
 const isHot=l=>['interested','meeting'].includes(S(l.id).outcome);
 const occTxt=l=>l.occ==='Absentee'?'Absentee owner':l.occ==='Occupied'?'Owner lives there':l.occ||'Occupancy not checked';
 const nv=v=>v==null?'—':v;
@@ -189,7 +189,7 @@ function renderNav(all){
   all=all||filtered();
   const c={all:all.length,todo:all.filter(l=>!S(l.id).called).length,hot:all.filter(isHot).length,meeting:all.filter(l=>S(l.id).outcome==='meeting').length};
   const cur=route(),a=(v,lab,ic,extra='')=>`<a class="nav-btn" href="#${v}" aria-current="${cur===v}">${ic}<span>${lab}</span>${extra}</a>`;
-  const EX=[['map','Map areas and drive route',I.map],['pulse','Market pulse',I.pulse],['probate','Probate leads',I.estate]];
+  const EX=[['map','Map areas and drive route',I.map],['pulse','Market pulse',I.pulse]];
   const na=alertItems().length;const TL=[['lists','Saved lists',I.star,LISTS.length?`<span class="ct">${LISTS.length}</span>`:''],['alerts','Alerts',I.bell,na?`<span class="ct">${na}</span>`:''],['calc','Flip Calculator',I.calc],['portfolio','Flip portfolio',I.star],['team','Team',I.team]];if(window.FL_ADMIN)TL.unshift(['inbox','To check',I.todo,INBOX.length?`<span class="ct">${INBOX.length}</span>`:'']);
   const week=VIEWS.map(([v,lab,ic])=>a(v,lab,ic,`<span class="ct">${c[v]}</span>`)).join('');
   const ex=EX.map(x=>a(...x)).join(''),tl=TL.map(x=>a(...x)).join('');
@@ -197,10 +197,10 @@ function renderNav(all){
   const tb=(v,lab,extra='')=>`<a class="nav-btn" href="#${v}" aria-current="${cur===v}"><span>${lab}</span>${extra}</a>`;
   const top=[['all','Leads',`<span class="ct">${c.all}</span>`],['todo','To call',`<span class="ct">${c.todo}</span>`],['map','Map'],['calc','Calculator'],['lists','Saved lists'],['alerts','Alerts',na?`<span class="ct">${na}</span>`:'']];
   if(window.FL_ADMIN)top.push(['inbox','To check',INBOX.length?`<span class="ct">${INBOX.length}</span>`:'']);
-  const rest=[['hot','Interested',`<span class="ct">${c.hot}</span>`],['meeting','Meetings',`<span class="ct">${c.meeting}</span>`],['pulse','Market pulse'],['probate','Probate leads'],['portfolio','Flip portfolio'],['team','Team']];
+  const rest=[['hot','Interested',`<span class="ct">${c.hot}</span>`],['meeting','Meetings',`<span class="ct">${c.meeting}</span>`],['pulse','Market pulse'],['portfolio','Flip portfolio'],['team','Team']];
   const moreOn=rest.some(r=>r[0]===cur),wasOpen=!!document.querySelector('#side-all details[open]');
   const sn=(v,lab,ic,extra='')=>`<a class="nav-btn" href="#${v}" aria-current="${cur===v}">${ic||''}<span>${lab}</span>${extra}</a>`,ct=n=>`<span class="ct">${n}</span>`;
-  const groups=[['Leads',[['all','All leads',I.all,ct(c.all)],['todo','To call',I.todo,ct(c.todo)],['hot','Interested',I.hot,ct(c.hot)],['meeting','Meetings',I.meet,ct(c.meeting)],['probate','Probate leads',I.estate,PROB.rows?ct(PROB.rows.length.toLocaleString()):'']].concat(window.FL_ADMIN?[['inbox','To check',I.todo,INBOX.length?ct(INBOX.length):'']]:[])],
+  const groups=[['Leads',[['all','All leads',I.all,ct(c.all)],['todo','To call',I.todo,ct(c.todo)],['hot','Interested',I.hot,ct(c.hot)],['meeting','Meetings',I.meet,ct(c.meeting)]].concat(window.FL_ADMIN?[['inbox','To check',I.todo,INBOX.length?ct(INBOX.length):'']]:[])],
     ['Tools',[['map','Map',I.map],['calc','Flip calculator',I.calc],['lists','Saved lists',I.star,LISTS.length?ct(LISTS.length):''],['alerts','Alerts',I.bell,na?ct(na):''],['pulse','Market pulse',I.pulse]]],
     ['More',[['portfolio','Flip portfolio',I.star],['team','Team',I.team]]]];
   $('#side-all').innerHTML=`<div class="sidenav">${groups.map(([g,items])=>`<p class="navlabel">${g}</p>${items.map(x=>sn(...x)).join('')}`).join('')}<p class="navlabel">Help</p><a class="nav-btn" href="learn.html">${I.book}<span>Learn the basics</span></a><a class="nav-btn" href="about.html">${I.info}<span>About FlipList</span></a>${window.FL_BILLING&&window.FL_BILLING.has_stripe?`<button class="nav-btn" type="button" data-billing-portal>${I.star}<span>Manage billing</span></button>`:''}</div>`;
@@ -211,7 +211,7 @@ function renderNav(all){
 }
 const counted={};
 function countUp(el,to,key,fmtFn=v=>Math.round(v)){const from=counted[key]??0;counted[key]=to;if(reduce||from===to){el.textContent=fmtFn(to);return}const t0=performance.now(),dur=700;(function f(t){const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);el.textContent=fmtFn(from+(to-from)*e);if(p<1)requestAnimationFrame(f)})(t0)}
-function emptyMsg(){if(filters.fore===false)return filters.prob?'Foreclosures are turned off, so only probate records show below. Check Foreclosures on the right to see houses too.':'Check Foreclosures on the right to see houses.';if(filters.ids)return 'None of your checked houses are on the list right now.';const c=filters.cty&&cSel(),s=c?statusOf(c):null;
+function emptyMsg(){if(filters.fore===false)return filters.prob?'No probate leads match. Check Foreclosures on the right to see houses too.':'Check Foreclosures or Probates on the right to see leads.';if(filters.ids)return 'None of your checked houses are on the list right now.';const c=filters.cty&&cSel(),s=c?statusOf(c):null;
   if(c&&s==='not_yet')return `${c.name} County is not covered yet: ${c.note||STATUS.not_yet[1].toLowerCase()}. Pick a Live county, or check back.`;
   if(!LEADS[county].length){const on=countiesOf(county).filter(x=>['live','partial'].includes(statusOf(x))).map(x=>x.name+' County');return on.length?`No ${COUNTY[county]} leads yet. ${on.join(', ')} ${on.length===1?'is':'are'} connected, and new filings show up here as they're found.`:`No ${COUNTY[county]} leads yet. No county here is connected to a notice source yet. Each county's status is shown under the picker.`}
   return 'No leads match these filters. Try a longer filing window, any sale date, or Show all.'}
@@ -269,50 +269,20 @@ function renderLeads(){
   const items=all.filter(inView).filter(l=>!q||(l.addr+' '+l.city+' '+l.cty+' County').toLowerCase().includes(q)).sort((a,b)=>sortBy==='days'?(daysTo(a.sale)??1e9)-(daysTo(b.sale)??1e9):sortBy==='bid'?(a.open??1e12)-(b.open??1e12):sortBy==='filed'?d(b.filed)-d(a.filed):sortBy==='spread'?(gapOf(b)??-1e12)-(gapOf(a)??-1e12):score(b)-score(a));
   $('#view-title').textContent=VIEWS.find(v=>v[0]===view)[1];
   $('#lay-grid').setAttribute('aria-pressed',layout==='grid');$('#lay-list').setAttribute('aria-pressed',layout==='list');
+  const pItems=leadProbates();
   let h;
-  if(!items.length){const msg=q?`No lead on this list matches "${esc(q)}".`:{todo:'You called every owner on this list. A new list lands Monday.',hot:'No interested owners yet. When a call goes well, mark it Interested and it shows up here.',meeting:'No meetings yet. Mark a call as Meeting set to see it here.',all:emptyMsg()}[view];h=`<div class="empty">${I.wave}<p>${msg}</p>${narrowChips().length?'<button type="button" class="b3 nw-all" data-unnarrow="all">Show all houses</button>':''}</div>`}
-  else h=layout==='grid'?`<div class="gallery">${items.map(card).join('')}</div>`:`<div class="list">${items.map(row).join('')}</div>`;
+  if(!items.length&&!pItems.length){const msg=q?`No lead on this list matches "${esc(q)}".`:{todo:'You called every owner on this list. A new list lands Monday.',hot:'No interested owners yet. When a call goes well, mark it Interested and it shows up here.',meeting:'No meetings yet. Mark a call as Meeting set to see it here.',all:emptyMsg()}[view];h=`<div class="empty">${I.wave}<p>${msg}</p></div>`}
+  else{const ps=pItems.slice(0,PROB.mainShown),more=pItems.length-ps.length;
+    h=(layout==='grid'||!items.length?`<div class="gallery mixed">${items.map(card).join('')}${ps.map(probCard).join('')}</div>`:`<div class="list">${items.map(row).join('')}</div>${ps.length?`<div class="gallery mixed" style="margin-top:20px">${ps.map(probCard).join('')}</div>`:''}`)
+      +(more>0?`<div class="pr-more"><button type="button" class="b3 ghost" data-more-prob>Show ${Math.min(24,more)} more probate leads</button></div>`:'')}
   $('#leads').innerHTML=h;
-  paintNarrow(items.length);
   paintFilterBar();
-  paintProbRail();
 }
-/* ---------- "Showing only" bar: every search or filter that narrows the list, each with its own ×, plus one big Show all houses ---------- */
-const NARROW_KEYS=['days','stage','from','to','equity','vacant','beds','baths','filed'];
-function narrowChips(){const ch=[],start=window.FL_START_MARKET||'ALL';
-  if(filters.ids)ch.push(['ids','Your checked houses']);
-  if(q)ch.push(['q',`Typed: "${q}"`]);
-  if(county!==start&&!filters.cty)ch.push(['st',COUNTY[county]||county]);
-  if(filters.cty)ch.push(['cty',ctyName(filters.cty)+' County'+((cSel()||{}).st?', '+cSel().st:'')]);
-  if(filters.place)ch.push(['place',filters.place]);
-  if(area)ch.push(['area',area.label||'Map area']);
-  if(filters.absentee)ch.push(['absentee','Absentee owners only']);
-  if(filters.fore===false)ch.push(['fore','Foreclosures turned off']);
-  if(NARROW_KEYS.some(k=>filters[k]!==FDEF[k]))ch.push(['more','Saved list settings']);
-  return ch}
-function paintNarrow(shown){const el=$('#narrow');if(!el)return;const ch=narrowChips();
-  if(!ch.length){el.hidden=true;el.innerHTML='';return}
-  const total=LEADS.ALL.filter(l=>matches(l,{...FDEF,cty:'',place:''},'ALL')).filter(inView).length;
-  el.hidden=false;
-  el.innerHTML=`<div class="nw-tx"><b>Showing ${shown} of ${total} ${total===1?'house':'houses'}</b><span>Only houses that match:</span></div><div class="nw-chips">${ch.map(([k,t])=>`<button type="button" class="nw-chip" data-unnarrow="${k}" aria-label="Remove ${esc(t)}">${esc(t)}${I.x}</button>`).join('')}</div><button type="button" class="b3 nw-all" data-unnarrow="all">Show all houses</button>`}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-unnarrow]');if(!b)return;const k=b.dataset.unnarrow;
-  if(k==='all'){$('#q-clear').click();toast('Showing all houses');return}
-  if(k==='q'){q='';$('#q-search').value='';$('#q-x').hidden=true;closeAc()}
-  else if(k==='st'){county=window.FL_START_MARKET||'ALL';filters.cty='';filters.place=''}
-  else if(k==='cty'){filters.cty='';filters.place=''}
-  else if(k==='place')filters.place='';
-  else if(k==='area')area=null;
-  else if(k==='absentee')filters.absentee=false;
-  else if(k==='fore')filters.fore=true;
-  else if(k==='ids')filters.ids=null;
-  else if(k==='more')NARROW_KEYS.forEach(x=>filters[x]=FDEF[x]);
-  if(typeof lmap!=='undefined'&&lmap)lmap._fitted=false;
-  fillPicker();renderLeads();buildDealPick()});
 $('#lay-grid').addEventListener('click',()=>{layout='grid';store.set('layout2',layout);renderLeads()});
 $('#lay-list').addEventListener('click',()=>{layout='list';store.set('layout2',layout);renderLeads()});
 $('#q-search').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();$('#q-x').hidden=!e.target.value;renderLeads();suggest(e.target.value)});
 /* ---------- Search suggestions: places (county, city, ZIP) and houses, matched letters in bold ---------- */
-const FDEF={filed:9999,days:14,spread:1,stage:'',from:'',to:'',equity:false,absentee:false,vacant:false,beds:0,baths:0,fore:true,prob:false,ids:null};
+const FDEF={filed:9999,days:14,spread:1,stage:'',from:'',to:'',equity:false,absentee:false,vacant:false,beds:0,baths:0,fore:true,prob:true,ids:null};
 const AC_IC={county:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2z"/><path d="M9 3v16M15 5v16"/></svg>',
   city:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
   house:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>'};
@@ -363,7 +333,7 @@ $('#q-x').addEventListener('click',()=>{$('#q-search').value='';q='';$('#q-x').h
 function paintFilterBar(){const base={...filters,absentee:false,fore:true},pool=LEADS[county].filter(l=>matches(l,base,county)&&inArea(l)),ab=pool.filter(isAbs).length;
   $('#t-fore').checked=filters.fore!==false;$('#t-prob').checked=!!filters.prob;$('#t-abs').checked=!!filters.absentee;
   $('#t-fore-n').textContent=`${pool.length} ${pool.length===1?'house':'houses'}`;$('#t-prob-n').textContent=PROB.rows?`${PROB.rows.length.toLocaleString()} estate records · Mississippi`:PROB.err?'Could not load right now':'Estate records · Mississippi';$('#t-abs-n').textContent=`${ab} ${ab===1?'house':'houses'} · owner lives somewhere else`}
-[['#t-fore','fore'],['#t-prob','prob'],['#t-abs','absentee']].forEach(([id,k])=>$(id).addEventListener('change',e=>{filters[k]=e.target.checked;if(k==='prob'&&e.target.checked)loadProbate();renderLeads();buildDealPick()}));
+[['#t-fore','fore'],['#t-prob','prob'],['#t-abs','absentee']].forEach(([id,k])=>$(id).addEventListener('change',e=>{filters[k]=e.target.checked;if(k==='prob'){PROB.mainShown=24;if(e.target.checked)loadProbate()}renderLeads();buildDealPick()}));
 $('#sort').addEventListener('change',e=>{sortBy=e.target.value;renderLeads()});
 let uploadFor=null;
 $('#leads').addEventListener('click',e=>{
@@ -1154,7 +1124,7 @@ async function loadProbate(){if(PROB.rows||PROB.busy)return PROB.busy;
       if(db){for(let from=0;;from+=1000){const {data,error}=await db.from('probate_records').select('*').order('recorded_on',{ascending:false}).order('id').range(from,from+999);if(error)throw error;out.push(...data);if(data.length<1000)break}}
       else out=window.FL_PROBATE_DEMO||[];
       PROB.rows=out;PROB.err=null}catch(e){PROB.err=e;PROB.rows=null}
-    PROB.busy=null;renderNav();paintFilterBar();paintProbRail();if(route()==='probate')renderProbate()})();
+    PROB.busy=null;renderNav();if(SECS[route()]==='leads-view')renderLeads();else paintFilterBar();if(route()==='probate')renderProbate()})();
   return PROB.busy}
 const probCounty=()=>{const c=filters.cty&&cSel();return c&&c.st==='MS'?c.name:''};
 const splitV=v=>String(v||'').split(/\s*\|\s*/).map(x=>x.trim()).filter(Boolean);
@@ -1187,6 +1157,7 @@ function probCard(r){const st=STAGE_CLASS(r.stage),addrs=splitV(r.property_addre
     contact=`<div class="pc-contact none"><p class="pc-k">${person?esc(person[0]):'Contact'}</p><p class="pc-who">${person?esc(person[1]):'Not on the record'}</p><p class="pc-nophone">No phone number yet</p></div>`}
   const est=r.deceased?`Estate of ${tcase(r.deceased)}`:'Name of the deceased isn\'t on this record';
   return `<article class="pc pc-${st}">
+    <p class="lc-kind pc-kind">${I.estate}Probate lead</p>
     <div class="pc-top"><span class="pc-stage"><i></i>${STAGE_SHORT(r.stage)}</span>${day?`<span class="pc-date">${day}</span>`:''}</div>
     ${place}
     <p class="pc-estate${r.deceased?'':' pc-none'}">${esc(est)}</p>
@@ -1200,14 +1171,15 @@ function probCard(r){const st=STAGE_CLASS(r.stage),addrs=splitV(r.property_addre
       ${pv('Book / page',r.book_page)}${pv('Record from',r.source)}${r.note?pv('Note',r.note):''}
     </dl>${(()=>{const l=[srcLinks(r.phone_source),srcLinks(r.possible_phone_source),srcLinks(r.property_source)].filter(Boolean).join(' ');return l?`<p class="pc-links">${l}</p>`:''})()}</details>
   </article>`}
-function paintProbRail(){const el=$('#prob-rail');if(!el)return;
-  if(!filters.prob){el.hidden=true;el.innerHTML='';return}
-  el.hidden=false;
-  if(!PROB.rows){el.innerHTML=`<div class="list-head"><h2>Probate leads</h2></div><p class="pr-load">${PROB.err?'Probate records could not load right now. Try again in a minute.':'Loading probate records…'}</p>`;if(!PROB.err)loadProbate();return}
-  const cty=probCounty(),rows=PROB.rows.filter(r=>probMatches(r,{q,cty,stage:'',since:'all',has:''})).sort((x,y)=>probRank(y)-probRank(x));
-  el.innerHTML=`<div class="list-head"><h2>Probate leads</h2><div class="tools"><a class="b3 sea sm" href="#probate">See all ${rows.length.toLocaleString()} ${cty?esc(cty)+' County ':''}records</a></div></div>
-    <p class="pr-intro">Homes in an estate in Mississippi, newest first. These come from county land records, so most show a legal description instead of a street address.</p>
-    ${rows.length?`<div class="pr-grid">${rows.slice(0,6).map(probCard).join('')}</div>`:`<div class="empty"><p>No probate records ${cty?'in '+esc(cty)+' County ':''}match right now.</p></div>`}`}
+// Probate leads mixed into All leads (Eric, Dec 11): only on the All leads view, when Probates is checked.
+// They follow the search box and the Where county (Mississippi only). Map areas and Absentee only don't apply to them, so they hide then.
+function leadProbates(){if(view!=='all'||!filters.prob||filters.ids||area||filters.absentee)return[];
+  if(!PROB.rows){if(!PROB.err)loadProbate();return[]}
+  if(county==='GA')return[];
+  const c=filters.cty&&cSel();if(c&&c.st!=='MS')return[];
+  const pl=(filters.place||'').toLowerCase();
+  return PROB.rows.filter(r=>probMatches(r,{q,cty:c?c.name:'',stage:'',since:'all',has:''})&&(!pl||String(r.property_address||'').toLowerCase().includes(pl))).sort((x,y)=>probRank(y)-probRank(x))}
+document.addEventListener('click',e=>{if(e.target.closest('[data-more-prob]')){PROB.mainShown+=24;renderLeads()}});
 function renderProbate(){const box=$('#probate');if(!box)return;
   if(!PROB.rows){box.innerHTML=`<p class="pr-load">${PROB.err?'Probate records could not load right now. Try again in a minute.':'Loading probate records…'}</p>`;if(!PROB.err)loadProbate();return}
   const all=PROB.rows,counties=[...new Set(all.map(r=>r.county))].sort();
