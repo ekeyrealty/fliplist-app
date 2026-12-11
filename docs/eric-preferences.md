@@ -10,6 +10,8 @@ Notes from what Tori relayed in the "Revision FlipList" thread, Dec 2026. Read t
 - "We're not gonna be like PropStream." He wants no big filter panels and no wall of options.
 - Keep Tori's brand colors only (forest green, bronze, taupe, burgundy, cream). He takes inspiration from ekeyrealestate.com and Auction.com layouts. Use the ideas, but never copy their wording.
 - Use real photos (Unsplash, credited). Never put a stock house on a lead card.
+- Photos fill the card edge to edge, with no white gap beside them (Dec 11).
+- No "Google Street View · may show the house next door" caption on photos (Dec 11). Google's own small logo in the corner of the picture stays, because Google requires it.
 
 ## Layout he asked for
 - A left side menu with every page visible.

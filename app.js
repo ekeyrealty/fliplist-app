@@ -109,7 +109,7 @@ function houseArt(seed,mode='normal'){
   if(before)s+=`<rect x="${W-80}" y="${yB-24}" width="3" height="36" fill="#6E6A66"/><rect x="${W-100}" y="${yB-30}" width="44" height="18" rx="2" fill="#E5E2DD"/><text x="${W-78}" y="${yB-17}" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="8" fill="#6E6A66">NOTICE</text>`;
   return s+`</svg>`;
 }
-const media=(src,seed,mode)=>src?`<img src="${esc(src)}" alt="${isSv(src)?'Google Street View of this address':''}" loading="lazy">`:house(seed,mode);
+const media=(src,seed,mode)=>src?(isSv(src)?`<img src="${esc(src)}" alt="Google Street View of this address" crossorigin="anonymous"${svOk.has(src)?' class="sv-ok"':''} loading="lazy">`:`<img src="${esc(src)}" alt="" loading="lazy">`):house(seed,mode);
 
 /* ---------- Icons ---------- */
 const sv=(p,w=2)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -177,9 +177,17 @@ function streetView(l){if(!SV_KEY)return null;
   const where=l.addr&&/^\d/.test(l.addr)?`${l.addr}, ${l.city}`:(l.lat!=null&&l.lng!=null?`${l.lat},${l.lng}`:null);if(!where)return null;
   const u='https://maps.googleapis.com/maps/api/streetview?size=640x400&source=outdoor&return_error_code=true&location='+encodeURIComponent(where)+'&key='+encodeURIComponent(SV_KEY);
   return svBad.has(u)?null:u}
-document.addEventListener('error',e=>{const t=e.target;if(!(t instanceof HTMLImageElement)||!isSv(t.getAttribute('src')))return;svBad.add(t.getAttribute('src'));
-  const box=t.parentElement;t.remove();if(box&&!box.querySelector(':scope>img,:scope>svg,:scope>.nophoto'))box.insertAdjacentHTML('afterbegin',house());const c=box&&box.querySelector('.svcap');c&&c.remove();
-  clearTimeout(svT);svT=setTimeout(()=>{if(!$('#leads-view').hidden)renderLeads();if(current)paintDrawer()},400)},true);let svT=0;
+function svFail(t){svBad.add(t.getAttribute('src'));
+  const box=t.parentElement;t.remove();if(box&&!box.querySelector(':scope>img,:scope>svg,:scope>.nophoto'))box.insertAdjacentHTML('afterbegin',house());
+  clearTimeout(svT);svT=setTimeout(()=>{if(!$('#leads-view').hidden)renderLeads();if(current)paintDrawer()},400)}
+document.addEventListener('error',e=>{const t=e.target;if(t instanceof HTMLImageElement&&isSv(t.getAttribute('src')))svFail(t)},true);let svT=0;
+// Google answers a refused request (daily limit, key problem) with a flat grey "can't load Google Maps" picture, and Chrome shows it
+// instead of firing an error. Street View images stay hidden until a small sample proves they aren't that flat grey card.
+const svOk=new Set();
+function svFlatGrey(img){try{const c=document.createElement('canvas');c.width=16;c.height=10;const g=c.getContext('2d');g.drawImage(img,0,0,16,10);
+  const d=g.getImageData(0,0,16,10).data;let n=0;for(let i=0;i<d.length;i+=4)if(Math.abs(d[i]-224)<10&&Math.abs(d[i+1]-224)<10&&Math.abs(d[i+2]-224)<10)n++;return n>=0.8*(d.length/4)}catch(e){return false}}
+document.addEventListener('load',e=>{const t=e.target;if(!(t instanceof HTMLImageElement))return;const u=t.getAttribute('src');if(!isSv(u))return;
+  if(svFlatGrey(t))return svFail(t);svOk.add(u);t.classList.add('sv-ok')},true);
 const sharedPhoto=l=>l.photo||SHARED_PHOTOS[l.addr]||null;
 const sharedList=l=>[sharedPhoto(l),streetView(l)].filter(Boolean);
 const allPhotos=l=>[...(photos[l.id]||[]),...sharedList(l)];
@@ -556,7 +564,6 @@ function paintDrawer(){
    <div class="pp-grid">
     <div class="pp-main">
    <div class="d-hero">${media(shots[gi],id)}
-     ${isSv(shots[gi])?'<span class="illus pill glass svcap">Google Street View · may show the house next door</span>':''}
      ${shots.length>1?`<button class="nav prev" data-g="-1" aria-label="Previous photo">${I.l}</button><button class="nav next" data-g="1" aria-label="Next photo">${I.r}</button>`:''}
      <div class="cap"><p>${esc(l.city)} · ${STAGES[stageOf(l)][0]} · Deal score ${sc} · Data as of ${asOf(l)||'—'}</p></div>
    </div>
@@ -1168,7 +1175,7 @@ function probCard(r){const st=STAGE_CLASS(r.stage),addrs=splitV(r.property_addre
   const est=r.deceased?`Estate of ${tcase(r.deceased)}`:'Name of the deceased isn\'t on this record';
   // Google Street View of the matched street address only (not "possible" addresses), loaded live and never saved, like the house cards.
   const sv=addrs.length?(()=>{const [s1,c1]=street(addrs[0]);return /^\d/.test(s1)?streetView({addr:s1,city:c1}):null})():null;
-  const photo=addrs.length?`<div class="ph pc-ph">${media(sv)}${sv?'<span class="pill glass svcap pc-svcap">Google Street View · may show the house next door</span>':''}</div>`:'';
+  const photo=addrs.length?`<div class="ph pc-ph">${media(sv)}</div>`:'';
   return `<article class="pc pc-${st}${photo?' pc-has-ph':''}">${photo}
     <p class="lc-kind pc-kind">${I.estate}Probate lead</p>
     <div class="pc-top"><span class="pc-stage"><i></i>${STAGE_SHORT(r.stage)}</span>${day?`<span class="pc-date">${day}</span>`:''}</div>
