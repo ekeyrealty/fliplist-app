@@ -438,10 +438,20 @@ $('#add-form').addEventListener('submit',async e=>{e.preventDefault();const f=e.
     if(r&&r.id&&INBOX_PICK){const pick=INBOX_PICK;INBOX_PICK=null;try{await ADMIN.setInbox(pick,'added',r.id)}catch(_){}INBOX=INBOX.filter(x=>x.id!==pick);renderNav();if(route()==='inbox')renderInbox()}
     if(r&&r.status==='added'){f.querySelectorAll('[name]').forEach(el=>{if(el.name!=='county_id')el.value=''});btn.textContent='Add another';$('#af-address').focus()}}
   catch(err){msg.className='af-msg bad';msg.textContent='Not saved: '+(err.message||err)}finally{btn.disabled=false}});
-const UF=[['stage','Stage','stage'],['sale_on','Sale date','date'],['sale_time','Sale time'],['sale_venue','Sale venue'],['opening_bid','Opening Bid','money'],['default_amount','Default Amount','money'],['loan_balance','Loan balance (actual)','money'],['vacant','Vacant','yn'],['vacant_source','How you know it is vacant'],['arv','ARV','money'],['arv_source','ARV source'],['notes','Notes','area']];
-const curOf=l=>({stage:l.stageRaw||STAGE_DB[stageOf(l)],sale_on:l.sale||'',sale_time:l.time||'',sale_venue:l.venue||'',opening_bid:l.open??'',default_amount:l.def??'',loan_balance:l.bal??'',vacant:l.vacant==null?'':l.vacant,vacant_source:l.vacSrc||'',arv:l.arv??'',arv_source:l.arvSrc||'',notes:l.notes||''});
+const UF=[['stage','Stage','stage'],['sale_on','Sale date','date'],['sale_time','Sale time'],['sale_venue','Sale venue'],['opening_bid','Opening Bid','money'],['default_amount','Default Amount','money'],['loan_balance','Loan balance (actual)','money'],['original_loan','Original loan amount','money'],['original_loan_date','Original loan date','date'],['vacant','Vacant','yn'],['vacant_source','How you know it is vacant'],['arv','ARV','money'],['arv_source','ARV source'],['notes','Notes','area']];
+const curOf=l=>({stage:l.stageRaw||STAGE_DB[stageOf(l)],sale_on:l.sale||'',sale_time:l.time||'',sale_venue:l.venue||'',opening_bid:l.open??'',default_amount:l.def??'',loan_balance:l.bal??'',original_loan:l.bid??'',original_loan_date:l.loanDate||'',vacant:l.vacant==null?'':l.vacant,vacant_source:l.vacSrc||'',arv:l.arv??'',arv_source:l.arvSrc||'',notes:l.notes||''});
+/* Where staff can read the original loan amount off the recorded deed, by hand. Type it into "Original loan amount"
+   and "Original loan date" below, and the site estimates the balance, equity and LTV (marked ≈). */
+function deedHelp(l){if(l.bid!=null&&l.loanDate)return '';
+  const m=/^DOT (\d+)-(\d+)$/.exec(l.ref||''),link=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+  let how='';
+  if(l.st==='MS'&&/desoto/i.test(l.cty))how=`Find the deed of trust on ${link('https://landrecords.desotocountyms.gov/AcclaimWeb/search/SearchTypeBookPage','DeSoto land records')}${m?`: search <b>Book ${m[1]}, Page ${m[2]}</b>`:' by the owner\'s name'}. The loan amount is on its first page.`;
+  else if(l.st==='GA'&&/fulton/i.test(l.cty))how=`Find the security deed on ${link('https://search.gsccca.org/RealEstate/','GSCCCA')} (needs your GSCCCA login) by the owner's name. The loan amount is on its first page.`;
+  else if(l.url)how=`Check the ${link(esc(l.url),'notice')} for the original loan amount and date.`;
+  return how?`<p class="hint" style="margin:8px 0 0"><b>Loan amount missing.</b> ${how} Type it below and the balance, equity and LTV fill in as estimates.</p>`:''}
 function staffBox(l){const c=curOf(l);return `<div class="d-sec"><details class="staff-box"${l.review?' open':''}><summary>Staff: update this lead${l.review?' · needs review':''}</summary>
   ${l.review?'<p class="hint" style="margin:8px 0 0">Added by hand. Owner, APN and value fill in after the parcel lookup matches it.</p>':''}
+  ${deedHelp(l)}
   <form id="su-form" data-id="${l.id}" style="display:grid;gap:12px;margin-top:10px"><div class="af-grid">${UF.map(f=>fieldHtml(f,c[f[0]],'su')).join('')}</div>
   <p class="hint" style="margin:0">Clear a box and save to remove that value.</p><p class="af-msg" id="su-msg" role="status"></p><button class="b3 sea" type="submit">Save changes</button></form></details></div>`}
 document.addEventListener('submit',async e=>{if(e.target.id!=='su-form')return;e.preventDefault();const f=e.target,id=f.dataset.id,l=byId(id),c=curOf(l),msg=$('#su-msg'),p={};
