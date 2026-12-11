@@ -136,7 +136,7 @@ const VIEWS=[['all','All leads',I.all],['todo','To call',I.todo],['hot','Interes
 
 /* ---------- Leads ---------- */
 let q='';
-const PROB={rows:null,err:null,busy:null,shown:60,q:'',cty:'',stage:'',since:'all'};
+const PROB={rows:null,err:null,busy:null,shown:60,q:'',cty:'',stage:'',since:'all',has:''};
 let county=window.FL_START_MARKET||'ALL',filters={cty:'',place:'',filed:9999,days:14,spread:1,stage:'',from:'',to:'',equity:false,absentee:false,vacant:false,beds:0,baths:0,fore:true,prob:false,ids:null},area=null,view='all',sortBy='score',layout=store.get('layout2','grid');
 const isHot=l=>['interested','meeting'].includes(S(l.id).outcome);
 const occTxt=l=>l.occ==='Absentee'?'Absentee owner':l.occ==='Occupied'?'Owner lives there':l.occ||'Occupancy not checked';
@@ -1151,30 +1151,58 @@ $('#feed').addEventListener('keydown',e=>{const f=e.target.closest('[data-id-ale
 const STAGE_CLASS=s=>/^Early/.test(s)?'early':/^Sale/.test(s)?'sold':/heirs|heirship|decree/.test(s||'')?'heirs':'check';
 async function loadProbate(){if(PROB.rows||PROB.busy)return PROB.busy;
   PROB.busy=(async()=>{try{const db=window.FL_DB;let out=[];
-      if(db){for(let from=0;;from+=1000){const {data,error}=await db.from('probate_records').select('id,deceased,county,state,stage,document_type,recorded_on,executor,grantor,grantee,parcel,legal_description,book_page,note,source').order('recorded_on',{ascending:false}).order('id').range(from,from+999);if(error)throw error;out.push(...data);if(data.length<1000)break}}
+      if(db){for(let from=0;;from+=1000){const {data,error}=await db.from('probate_records').select('*').order('recorded_on',{ascending:false}).order('id').range(from,from+999);if(error)throw error;out.push(...data);if(data.length<1000)break}}
       else out=window.FL_PROBATE_DEMO||[];
       PROB.rows=out;PROB.err=null}catch(e){PROB.err=e;PROB.rows=null}
     PROB.busy=null;renderNav();paintFilterBar();paintProbRail();if(route()==='probate')renderProbate()})();
   return PROB.busy}
 const probCounty=()=>{const c=filters.cty&&cSel();return c&&c.st==='MS'?c.name:''};
+const splitV=v=>String(v||'').split(/\s*\|\s*/).map(x=>x.trim()).filter(Boolean);
+const tcase=v=>String(v||'').toLowerCase().replace(/(^|[\s,.'\-(])([a-z])/g,(m,p,c)=>p+c.toUpperCase()).replace(/\bIi\b/g,'II').replace(/\bIii\b/g,'III').replace(/\bJr\b/g,'Jr').replace(/\bEt Al\b/g,'et al');
+const people=v=>splitV(String(v||'').replace(/;\s*/g,' | ')).map(x=>tcase(x.replace(/,(?=\S)/g,', '))).join(' · ');
+const STAGE_SHORT=s=>{s=s||'';return /^Early/.test(s)?'Will recorded':/^Sale/.test(s)?'Estate sold the house':/heirship/.test(s)?'Heirship affidavit':/decree/.test(s)?'Court decree':/heirs/.test(s)?'Went to the heirs':/affidavit/i.test(s)?'Estate affidavit':'Estate record'};
+const hasPhone=r=>!!(r.lead_phone||r.possible_phone),hasAddr=r=>!!(r.property_address||r.possible_address);
 function probMatches(r,o){const qq=(o.q||'').trim().toLowerCase();
   if(o.cty&&r.county!==o.cty)return false;if(o.stage&&STAGE_CLASS(r.stage)!==o.stage)return false;
-  if(o.since!=='all'&&r.recorded_on&&(TODAY-d(r.recorded_on))/dayMs>+o.since)return false;
-  if(qq&&![r.deceased,r.executor,r.grantor,r.grantee,r.legal_description,r.parcel,r.county].join(' ').toLowerCase().includes(qq))return false;return true}
-const pv=(k2,v,cls='')=>v?`<div class="pr-f ${cls}"><span class="k">${k2}</span><span class="v">${esc(v)}</span></div>`:'';
-function probCard(r){const st=STAGE_CLASS(r.stage);
-  return `<article class="pr-card pr-${st}"><div class="pr-top"><span class="pr-stage">${esc(r.stage||'Estate record')}</span><span class="pr-date">Recorded ${r.recorded_on?esc(d(r.recorded_on).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})):'date not on the record'}</span></div>
-    <h3>${r.deceased?esc(r.deceased):'<span class="pr-blank">Name of the deceased isn\'t on this record</span>'}</h3>
-    <p class="pr-meta">${esc(r.county)} County, ${esc(r.state||'MS')} · ${esc(r.document_type||'Record')}</p>
-    <div class="pr-who">${pv('Executor or administrator',r.executor,'strong')}${pv('Property went to',r.grantee,'strong')}${pv('From',r.grantor)}</div>
-    <div class="pr-prop">${pv('Property',r.legal_description)}${pv('Parcel #',r.parcel)}</div>
-    ${r.note?`<p class="pr-note">${esc(r.note)}</p>`:''}
-    <p class="pr-src">Book/page ${esc(r.book_page||'not given')} · ${esc(r.source||'County land records')}</p></article>`}
+  if(o.has==='phone'&&!hasPhone(r))return false;if(o.has==='verified'&&!r.lead_phone)return false;if(o.has==='addr'&&!r.property_address)return false;
+  if(o.since&&o.since!=='all'&&r.recorded_on&&(TODAY-d(r.recorded_on))/dayMs>+o.since)return false;
+  if(qq&&![r.deceased,r.executor,r.grantor,r.grantee,r.legal_description,r.parcel,r.county,r.property_address,r.possible_address,r.lead_contact,r.possible_contact].join(' ').toLowerCase().includes(qq))return false;return true}
+const pv=(k2,v)=>v?`<div class="pd-f"><dt>${k2}</dt><dd>${esc(v)}</dd></div>`:'';
+const srcLinks=v=>{const u=[...new Set(splitV(v).filter(x=>/^https?:\/\//.test(x)))];return u.length?u.map((x,i)=>`<a href="${esc(x)}" target="_blank" rel="noopener">Source${u.length>1?' '+(i+1):''} ↗</a>`).join(' '):''};
+function probCard(r){const st=STAGE_CLASS(r.stage),addrs=splitV(r.property_address),poss=splitV(r.possible_address);
+  const day=r.recorded_on?d(r.recorded_on).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'';
+  const street=a=>{const i=a.indexOf(',');return i<0?[a,'']:[a.slice(0,i),a.slice(i+1).trim()]};
+  let place;
+  if(addrs.length){const [s1,c1]=street(addrs[0]);place=`<h3 class="pc-addr">${esc(tcase(s1))}</h3><p class="pc-city">${esc(tcase(c1).replace(/\bMs\b/,'MS'))}${addrs.length>1?` · <b>+${addrs.length-1} more ${addrs.length===2?'house':'houses'}</b>`:''}</p>`}
+  else if(poss.length){const [s1,c1]=street(poss[0]);place=`<h3 class="pc-addr">${esc(tcase(s1))}</h3><p class="pc-city">${esc(tcase(c1).replace(/\bMs\b/,'MS'))} · <span class="pc-check">Possible address, check it</span></p>`}
+  else place=`<h3 class="pc-addr pc-none">Street address not found yet</h3><p class="pc-city">${esc(r.county)} County, MS</p>`;
+  const ph=splitV(r.lead_phone),who=splitV(r.lead_contact),pph=splitV(r.possible_phone),pwho=splitV(r.possible_contact);
+  const call=(p,cls='')=>`<a class="pc-tel${cls}" href="${esc(telOf(p))}">${I.phone}<span>${esc(p)}</span></a>`;
+  let contact;
+  if(ph.length)contact=`<div class="pc-contact ok"><p class="pc-k">Contact</p><p class="pc-who">${esc(who.map(tcase).join(' · ')||'Name not given')}${r.contact_role?`<small>${esc(splitV(r.contact_role).join(' · '))}</small>`:''}</p><div class="pc-tels">${ph.map(p=>call(p)).join('')}</div></div>`;
+  else if(pph.length)contact=`<div class="pc-contact maybe"><p class="pc-k">Possible contact · confirm it's them first</p><p class="pc-who">${esc(pwho.map(tcase).join(' · ')||'Name not given')}</p><div class="pc-tels">${pph.map(p=>call(p,' maybe')).join('')}</div></div>`;
+  else{const person=r.executor?['Executor or administrator',people(r.executor)]:r.grantee?['Property went to',people(r.grantee)]:null;
+    contact=`<div class="pc-contact none"><p class="pc-k">${person?esc(person[0]):'Contact'}</p><p class="pc-who">${person?esc(person[1]):'Not on the record'}</p><p class="pc-nophone">No phone number yet</p></div>`}
+  const est=r.deceased?`Estate of ${tcase(r.deceased)}`:'Name of the deceased isn\'t on this record';
+  return `<article class="pc pc-${st}">
+    <div class="pc-top"><span class="pc-stage"><i></i>${STAGE_SHORT(r.stage)}</span>${day?`<span class="pc-date">${day}</span>`:''}</div>
+    ${place}
+    <p class="pc-estate${r.deceased?'':' pc-none'}">${esc(est)}</p>
+    ${contact}
+    <details class="pc-more"><summary>Record details</summary><dl>
+      ${pv('County',r.county+' County, MS')}${pv('Document',r.document_type)}${pv('Recorded stage',r.stage)}
+      ${r.executor?pv('Executor or administrator',people(r.executor)):''}${pv('From',people(r.grantor))}${pv('To',people(r.grantee))}
+      ${pv('Legal description',r.legal_description)}${pv('Parcel #',r.parcel||r.research_parcel)}
+      ${addrs.length>1?pv('All matched addresses',addrs.map(tcase).join(' · ')):''}${poss.length&&addrs.length?pv('Possible address',poss.map(tcase).join(' · ')):''}
+      ${pv('How the address was found',[...new Set(splitV(r.address_match))].join(' · '))}${ph.length?pv('How the phone was found',[...new Set(splitV(r.phone_match))].join(' · ')):''}${!ph.length&&pph.length?pv('Why it might be them',splitV(r.possible_phone_basis)[0]):''}
+      ${pv('Book / page',r.book_page)}${pv('Record from',r.source)}${r.note?pv('Note',r.note):''}
+    </dl>${(()=>{const l=[srcLinks(r.phone_source),srcLinks(r.possible_phone_source),srcLinks(r.property_source)].filter(Boolean).join(' ');return l?`<p class="pc-links">${l}</p>`:''})()}</details>
+  </article>`}
 function paintProbRail(){const el=$('#prob-rail');if(!el)return;
   if(!filters.prob){el.hidden=true;el.innerHTML='';return}
   el.hidden=false;
   if(!PROB.rows){el.innerHTML=`<div class="list-head"><h2>Probate leads</h2></div><p class="pr-load">${PROB.err?'Probate records could not load right now. Try again in a minute.':'Loading probate records…'}</p>`;if(!PROB.err)loadProbate();return}
-  const cty=probCounty(),rows=PROB.rows.filter(r=>probMatches(r,{q,cty,stage:'',since:'all'}));
+  const cty=probCounty(),rows=PROB.rows.filter(r=>probMatches(r,{q,cty,stage:'',since:'all',has:''})).sort((x,y)=>(!!y.lead_phone)-(!!x.lead_phone)||(!!y.property_address)-(!!x.property_address));
   el.innerHTML=`<div class="list-head"><h2>Probate leads</h2><div class="tools"><a class="b3 sea sm" href="#probate">See all ${rows.length.toLocaleString()} ${cty?esc(cty)+' County ':''}records</a></div></div>
     <p class="pr-intro">Homes in an estate in Mississippi, newest first. These come from county land records, so most show a legal description instead of a street address.</p>
     ${rows.length?`<div class="pr-grid">${rows.slice(0,6).map(probCard).join('')}</div>`:`<div class="empty"><p>No probate records ${cty?'in '+esc(cty)+' County ':''}match right now.</p></div>`}`}
@@ -1183,19 +1211,21 @@ function renderProbate(){const box=$('#probate');if(!box)return;
   const all=PROB.rows,counties=[...new Set(all.map(r=>r.county))].sort();
   const ctl=$('#pr-cty');if(ctl&&ctl.options.length<=1)ctl.innerHTML='<option value="">All counties</option>'+counties.map(c=>`<option value="${esc(c)}">${esc(c)} County (${all.filter(r=>r.county===c).length.toLocaleString()})</option>`).join('');
   const rows=all.filter(r=>probMatches(r,PROB));
-  const narrowed=PROB.q||PROB.cty||PROB.stage||PROB.since!=='all';
-  $('#pr-sum').innerHTML=`<b>Showing ${Math.min(rows.length,PROB.shown).toLocaleString()} of ${rows.length.toLocaleString()} records</b>${narrowed?` <span>(${all.length.toLocaleString()} in all)</span> <button type="button" class="b3 nw-all sm" id="pr-reset">Show all records</button>`:''}`;
+  const narrowed=PROB.q||PROB.cty||PROB.stage||PROB.has||PROB.since!=='all';
+  const nP=all.filter(r=>r.lead_phone).length,nA=all.filter(r=>r.property_address).length;
+  $('#pr-sum').innerHTML=`<b>Showing ${Math.min(rows.length,PROB.shown).toLocaleString()} of ${rows.length.toLocaleString()} records</b>${!narrowed&&(nP||nA)?`<span>${nP} with a phone · ${nA.toLocaleString()} with a street address</span>`:''}${narrowed?` <span>(${all.length.toLocaleString()} in all)</span> <button type="button" class="b3 nw-all sm" id="pr-reset">Show all records</button>`:''}`;
   box.innerHTML=rows.length?`<div class="pr-grid">${rows.slice(0,PROB.shown).map(probCard).join('')}</div>${rows.length>PROB.shown?`<div class="pr-more"><button type="button" class="b3 ghost" id="pr-more">Show ${Math.min(60,rows.length-PROB.shown)} more</button></div>`:''}`:`<div class="empty">${I.wave}<p>No probate record matches. Try another county or clear the search.</p><button type="button" class="b3 nw-all" id="pr-reset2">Show all records</button></div>`}
 (()=>{const on=(id,ev,fn)=>{const e=$(id);if(e)e.addEventListener(ev,fn)};
   on('#pr-q','input',e=>{PROB.q=e.target.value;PROB.shown=60;renderProbate()});
   on('#pr-cty','change',e=>{PROB.cty=e.target.value;PROB.shown=60;renderProbate()});
   on('#pr-stage','change',e=>{PROB.stage=e.target.value;PROB.shown=60;renderProbate()});
   on('#pr-since','change',e=>{PROB.since=e.target.value;PROB.shown=60;renderProbate()});
-  on('#pr-csv','click',()=>{if(!PROB.rows)return;const rows=PROB.rows.filter(r=>probMatches(r,PROB)),H=['Deceased / estate','County','Stage','Document type','Recorded date','Executor / administrator','Grantor (from)','Grantee (to)','Parcel #','Property / legal description','Book / page','Note','Source'],F=['deceased','county','stage','document_type','recorded_on','executor','grantor','grantee','parcel','legal_description','book_page','note','source'];
+  on('#pr-has','change',e=>{PROB.has=e.target.value;PROB.shown=60;renderProbate()});
+  on('#pr-csv','click',()=>{if(!PROB.rows)return;const rows=PROB.rows.filter(r=>probMatches(r,PROB)),H=['Property address','Possible property address','Lead contact','Contact role','Lead phone','Possible contact','Possible phone (confirm identity)','Deceased / estate','County','Stage','Document type','Recorded date','Executor / administrator','Grantor (from)','Grantee (to)','Parcel #','Property / legal description','Book / page','Note','Source'],F=['property_address','possible_address','lead_contact','contact_role','lead_phone','possible_contact','possible_phone','deceased','county','stage','document_type','recorded_on','executor','grantor','grantee','parcel','legal_description','book_page','note','source'];
     const cq=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
     const blob=new Blob([[H.join(','),...rows.map(r=>F.map(f=>cq(r[f])).join(','))].join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='flipList-probate-leads.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast(`Exported ${rows.length.toLocaleString()} records`)});
   document.addEventListener('click',e=>{if(e.target.closest('#pr-more')){PROB.shown+=60;renderProbate();return}
-    if(e.target.closest('#pr-reset,#pr-reset2')){PROB.q='';PROB.cty='';PROB.stage='';PROB.since='all';PROB.shown=60;['#pr-q','#pr-cty','#pr-stage','#pr-since'].forEach(id=>{const x=$(id);if(x)x.value=id==='#pr-since'?'all':''});renderProbate()}});
+    if(e.target.closest('#pr-reset,#pr-reset2')){PROB.q='';PROB.cty='';PROB.stage='';PROB.has='';PROB.since='all';PROB.shown=60;['#pr-q','#pr-cty','#pr-stage','#pr-has','#pr-since'].forEach(id=>{const x=$(id);if(x)x.value=id==='#pr-since'?'all':''});renderProbate()}});
 })();
 
 setTimeout(()=>{if(window.FL_DB)loadProbate()},3000);
