@@ -1262,7 +1262,7 @@ body.fp-lock{overflow:hidden}
 @media (max-width:1199px){
   .lv-body{display:flex;flex-direction:column;gap:0}
   .lv-main{display:contents}
-  .lv-main > .query{order:1}.rail{order:2}.lv-main > .loading{order:3}.lv-main > #results{order:4}.lv-main > .prob-rail{order:5;width:100%}
+  .lv-main > .query{order:1}.rail{order:2}.lv-main > .loading{order:3}.lv-main > #results{order:4}
   .rail{position:static;padding-top:0;grid-template-columns:1fr 1fr;margin:8px 0 4px}
 }
 @media (max-width:1199px){.lv-body > *,.lv-main > *{width:100%}}
@@ -1367,9 +1367,11 @@ body.fp-lock{overflow:hidden}
 .pr-more{display:flex;justify-content:center;margin:22px 0}
 .pr-load{padding:30px;text-align:center;color:var(--soft);font-size:17px}
 .pr-fine{margin:22px 0 40px;font-size:14px;color:var(--soft)}
-.prob-rail{margin:34px 0 10px}.prob-rail[hidden]{display:none}.pr-intro{margin:-6px 0 16px;color:var(--soft);font-size:15.5px}
 @media (max-width:1100px){.pr-bar{grid-template-columns:1fr 1fr}.pr-search{grid-column:1/-1}}
 @media (max-width:560px){.pr-bar{grid-template-columns:1fr}}
+.pc-kind{margin:2px 0 -2px!important}
+.gallery.mixed{align-items:start}
+.gallery.mixed .pc{min-width:0}
 /* ---------- Customers panel (staff) ---------- */
 .accts-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
 .accts-head input{min-height:44px;border:1.5px solid var(--taupe);border-radius:8px;padding:0 14px;font:inherit;min-width:240px}
@@ -1430,7 +1432,6 @@ table.acct td{padding:14px 8px;border-bottom:1px solid var(--hair);vertical-alig
         <div class="loading" id="loading" hidden></div>
 
         <div id="results">
-          <div class="narrow" id="narrow" role="status" aria-live="polite" hidden></div>
           <div class="list-head"><h2 id="view-title">All leads</h2>
             <div class="tools">
               
@@ -1447,7 +1448,6 @@ table.acct td{padding:14px 8px;border-bottom:1px solid var(--hair);vertical-alig
           <form class="savebar" id="savebar" hidden><div class="field"><label for="sl-name">Name this list</label><input id="sl-name" maxlength="120" required></div><p class="hint" id="sl-count" style="margin:0 0 12px"></p><button class="b3 sea" type="submit">Save</button><button class="b3 ghost" type="button" id="sl-cancel">Cancel</button></form>
           <div id="leads"></div>
         </div>
-        <section class="prob-rail" id="prob-rail" aria-label="Probate leads" hidden></section>
         </div>
         <aside class="rail" aria-label="Choose which houses to show">
           <div class="rail-card">
@@ -1673,7 +1673,7 @@ table.acct td{padding:14px 8px;border-bottom:1px solid var(--hair);vertical-alig
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script>window.FLIPLIST_VERSION='72b2e63803'</script>
+<script>window.FLIPLIST_VERSION='5d9aa98e62'</script>
 <script src="config.js?v=55fd4ba9d3"></script>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
