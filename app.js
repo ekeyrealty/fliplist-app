@@ -211,7 +211,7 @@ function renderNav(all){
   const groups=[['Leads',[['all','All leads',I.all,ct(c.all)],['todo','To call',I.todo,ct(c.todo)],['hot','Interested',I.hot,ct(c.hot)],['meeting','Meetings',I.meet,ct(c.meeting)]].concat(window.FL_ADMIN?[['inbox','To check',I.todo,INBOX.length?ct(INBOX.length):'']]:[])],
     ['Tools',[['map','Map',I.map],['calc','Flip calculator',I.calc],['lists','Saved lists',I.star,LISTS.length?ct(LISTS.length):''],['alerts','Alerts',I.bell,na?ct(na):''],['pulse','Market pulse',I.pulse]]],
     ['More',[['portfolio','Flip portfolio',I.star],['team','Team',I.team]]]];
-  $('#side-all').innerHTML=`<div class="sidenav">${groups.map(([g,items])=>`<p class="navlabel">${g}</p>${items.map(x=>sn(...x)).join('')}`).join('')}<p class="navlabel">Help</p><a class="nav-btn" href="learn.html">${I.book}<span>Learn the basics</span></a><a class="nav-btn" href="about.html">${I.info}<span>About FlipList</span></a>${window.FL_BILLING&&window.FL_BILLING.has_stripe?`<button class="nav-btn" type="button" data-billing-portal>${I.star}<span>Manage billing</span></button>`:''}</div>`;
+  $('#side-all').innerHTML=`<div class="sidenav">${groups.map(([g,items])=>`<p class="navlabel">${g}</p>${items.map(x=>sn(...x)).join('')}`).join('')}<p class="navlabel">Help</p><button class="nav-btn" type="button" data-flippy>${I.info}<span>Ask Flippy</span></button><a class="nav-btn" href="learn.html">${I.book}<span>Learn the basics</span></a><a class="nav-btn" href="about.html">${I.info}<span>About FlipList</span></a>${window.FL_BILLING&&window.FL_BILLING.has_stripe?`<button class="nav-btn" type="button" data-billing-portal>${I.star}<span>Manage billing</span></button>`:''}</div>`;
   const inMore=!['all','map','calc','alerts'].includes(cur);
   $('#tabs').innerHTML=a('all','Leads',I.all,`<span class="ct">${c.all}</span>`)+a('map','Map',I.map)+a('calc','Calculator',I.calc)+a('alerts','Alerts',I.bell)+`<button class="nav-btn" id="more-btn" aria-current="${inMore}">${I.more}<span>More</span></button>`;
   $('#more').innerHTML=`<span class="grab"></span><p class="navlabel">This week</p>${week}<p class="navlabel">Explore</p>${ex}<p class="navlabel">Tools</p>${tl}`;
@@ -561,6 +561,7 @@ function paintDrawer(){
      <div><p class="pp-stage"><i class="pp-dot ${stageOf(l)}"></i>${esc(stageName)}</p><h2 id="d-title">${esc(l.addr)}</h2><p class="pp-city">${esc(l.city)} · ${esc(l.cty)} County</p></div>
      <dl class="pp-spec"><div><dt>Beds</dt><dd>${l.bd==null?'—':l.bd}</dd></div><div><dt>Baths</dt><dd>${l.ba==null?'—':l.ba}</dd></div><div><dt>Sq ft</dt><dd>${l.sf?l.sf.toLocaleString():'—'}</dd></div></dl>
    </header>
+   <button class="pp-flippy" type="button" data-flippy="Explain this house in plain English: what stands out, what is missing, and what I should do next."><span class="pp-fy-ic" aria-hidden="true">?</span><span><b>Ask Flippy about this house</b><small>Plain-English summary, what's missing, and your next step</small></span></button>
    <div class="pp-grid">
     <div class="pp-main">
    <div class="d-hero">${media(shots[gi],id)}
@@ -1087,6 +1088,7 @@ function renderPortfolio(){
 const BASE_CALLS={eric:6,mac:23,mae:17};
 function renderTeam(){
   const cp=$('#accts-panel');if(cp){cp.hidden=!ADMIN;if(ADMIN&&ACCTS===null)loadAccounts();else renderAccounts()}
+  const sp=$('#sup-panel');if(sp){sp.hidden=!ADMIN;if(ADMIN)loadSupport()}
   const list=filtered();
   const stats=TEAM.map(m=>{const mine=list.filter(l=>whoOf(l)===m.id);return {m,mine:mine.length,called:mine.filter(l=>S(l.id).called).length,meet:mine.filter(l=>S(l.id).outcome==='meeting').length}});
   $('#team').innerHTML=stats.map(({m,mine,called,meet},i)=>`<div class="member" style="animation:rise .5s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:${i*70}ms"><div class="top">${avatar(m)}<div><b style="font-family:var(--f-display);font-size:20px">${m.name}</b><p class="hint" style="margin:0">${m.role}</p></div></div>
@@ -1098,6 +1100,23 @@ $('#invite').addEventListener('click',()=>toast('Team invites open with the live
 window.FL_RENDER_NAV=()=>{try{renderNav()}catch(e){}};
 $('#accts-q').addEventListener('input',e=>{acctQ=e.target.value;renderAccounts()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-billing-portal]');if(!b||!window.FL_BILLING_GO)return;e.preventDefault();window.FL_BILLING_GO('portal',b,toast)});
+
+/* ---------- Staff: people who asked Flippy for a person ---------- */
+let SUP=null,supAll=false;
+function loadSupport(){const db=window.FL_DB;if(!ADMIN||!db)return;db.from('flippy_support').select('*').order('created_at',{ascending:false}).limit(200).then(({data,error})=>{if(error){SUP=[];const b=$('#sup');if(b)b.innerHTML=`<p class="hint" style="margin:0">Requests couldn't load yet${/does not exist|schema cache/i.test(error.message||'')?' (the Flippy update hasn\'t been installed)':''}.</p>`;return}SUP=data||[];renderSupport()})}
+function renderSupport(){const box=$('#sup');if(!box||!SUP)return;const open=SUP.filter(r=>r.status!=='done'),rows=supAll?SUP:open;
+  $('#sup-sum').textContent=`${open.length} waiting${SUP.length>open.length?' · '+(SUP.length-open.length)+' finished':''}`;
+  const when=t=>new Date(t).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  box.innerHTML=rows.length?rows.map(r=>`<div class="sup-item${r.status==='done'?' done':''}"><div class="sup-top"><b>${esc(r.name||'No name given')}</b><span class="sup-meta">${when(r.created_at)}${r.page?' · '+esc(r.page):''}${r.status==='done'&&r.handled_at?' · done '+when(r.handled_at):''}</span></div>
+    <div class="sup-reach">${r.phone?`<a href="tel:${esc(String(r.phone).replace(/[^\d+]/g,''))}">Call ${esc(r.phone)}</a>`:''}${r.email?`<a href="mailto:${esc(r.email)}">Email ${esc(r.email)}</a>`:''}</div>
+    ${r.best_time?`<p><b>Best time:</b> ${esc(r.best_time)}</p>`:''}${r.message?`<p><b>They wrote:</b> ${esc(r.message)}</p>`:''}${r.summary?`<p class="sup-sumtxt"><b>Flippy's summary:</b> ${esc(r.summary)}</p>`:''}
+    ${Array.isArray(r.transcript)&&r.transcript.length?`<details><summary>Show the chat (${r.transcript.length} messages)</summary><div class="sup-chat">${r.transcript.map(m=>`<p><b>${m.role==='user'?esc(r.name||'Customer'):'Flippy'}:</b> ${esc(m.content)}</p>`).join('')}</div></details>`:''}
+    <div style="margin-top:10px">${r.status==='done'?`<button class="b3 ghost sm" type="button" data-sup="${r.id}" data-sup-to="open">Reopen</button>`:`<button class="b3 sm" type="button" data-sup="${r.id}" data-sup-to="done">Mark done</button>`}</div></div>`).join(''):`<p class="hint" style="margin:0">${supAll?'No requests yet.':'Nobody is waiting. New requests show up here.'}</p>`}
+document.addEventListener('change',e=>{if(e.target.id==='sup-done'){supAll=e.target.checked;renderSupport()}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-sup]');if(!b||!window.FL_DB)return;b.disabled=true;const to=b.dataset.supTo,id=+b.dataset.sup;
+  const {data:u}=await window.FL_DB.auth.getUser();const patch=to==='done'?{status:'done',handled_at:new Date().toISOString(),handled_by:u&&u.user?u.user.id:null}:{status:'open',handled_at:null,handled_by:null};
+  const {error}=await window.FL_DB.from('flippy_support').update(patch).eq('id',id);if(error){b.disabled=false;toast('That did not work: '+error.message);return}
+  Object.assign(SUP.find(r=>r.id===id)||{},patch);renderSupport();toast(to==='done'?'Marked done':'Reopened')});
 
 /* ---------- Staff: Customers (every account; turn access on or off by hand) ---------- */
 let ACCTS=null,acctQ='',acctBusy=null;
