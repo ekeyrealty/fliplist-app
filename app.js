@@ -340,7 +340,7 @@ $('#q-x').addEventListener('click',()=>{$('#q-search').value='';q='';$('#q-x').h
 /* ---------- Right side: Show me (Foreclosures, Probates, Absentee owners) ---------- */
 function paintFilterBar(){const base={...filters,absentee:false,fore:true},pool=LEADS[county].filter(l=>matches(l,base,county)&&inArea(l)),ab=pool.filter(isAbs).length;
   $('#t-fore').checked=filters.fore!==false;$('#t-prob').checked=!!filters.prob;$('#t-abs').checked=!!filters.absentee;
-  $('#t-fore-n').textContent=`${pool.length} ${pool.length===1?'house':'houses'}`;$('#t-prob-n').textContent=PROB.rows?`${PROB.rows.length.toLocaleString()} estate records · Mississippi`:PROB.err?'Could not load right now':'Estate records · Mississippi';$('#t-abs-n').textContent=`${ab} ${ab===1?'house':'houses'} · owner lives somewhere else`}
+  $('#t-fore-n').textContent=`${pool.length} ${pool.length===1?'house':'houses'}`;$('#t-prob-n').textContent=PROB.rows?`${PROB.rows.length.toLocaleString()} estates · Mississippi`:PROB.err?'Could not load right now':'Estate records · Mississippi';$('#t-abs-n').textContent=`${ab} ${ab===1?'house':'houses'} · owner lives somewhere else`}
 [['#t-fore','fore'],['#t-prob','prob'],['#t-abs','absentee']].forEach(([id,k])=>$(id).addEventListener('change',e=>{filters[k]=e.target.checked;if(k==='prob'){PROB.mainShown=24;if(e.target.checked)loadProbate()}renderLeads();buildDealPick()}));
 $('#sort').addEventListener('change',e=>{sortBy=e.target.value;renderLeads()});
 let uploadFor=null;
@@ -1136,11 +1136,46 @@ $('#feed').addEventListener('keydown',e=>{const f=e.target.closest('[data-id-ale
 
 /* ---------- Probate leads (Mississippi estate records from county chancery clerk land records) ---------- */
 const STAGE_CLASS=s=>/^Early/.test(s)?'early':/^Sale/.test(s)?'sold':/heirs|heirship|decree/.test(s||'')?'heirs':'check';
+// One card per estate or house (Tori, Dec 11: "there are duplications"). The clerk records one row per recorded document, so one estate
+// can have many deeds and affidavits (up to 10). Rows are joined when they share, in the same county:
+//   the deceased's name (word order and "estate"/"decd" ignored), or a matched street address, or, for rows with no name,
+//   the same executor or administrator on the same day. Every document is kept and listed under Record details.
+function probGroup(rows){const STOP=new Set(['ESTATE','OF','DECD','DECEASED','THE','EST','EXECUTOR','EXECUTRIX','EXECUTORS','ADMINISTRATOR','ADMINISTRATRIX','ADMINISTRATORS','CO','ET','AL']);
+  const nk=v=>{const t=String(v||'').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').split(/\s+/).filter(w=>w&&!STOP.has(w));return t.length?t.sort().join(' '):''};
+  const par=rows.map((_,i)=>i),find=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i]}return i},seen=new Map();
+  rows.forEach((r,i)=>{const keys=[],n=nk(r.deceased);if(n)keys.push('n|'+r.county+'|'+n);
+    splitV(r.property_address).forEach(a=>keys.push('a|'+r.county+'|'+a.toUpperCase().replace(/\s+/g,' ')));
+    // Same piece of land on the same day (a family filing one heirship affidavit per heir) is one lead.
+    const lg=String(r.legal_description||'').toUpperCase().replace(/\s+/g,' ').trim();if(lg&&!/^NO LEGAL/.test(lg))keys.push('l|'+r.county+'|'+lg+'|'+r.recorded_on+(/^S-T-R [\w-]+$/.test(lg)?'|'+nk(r.grantee):'')); // a bare section-township-range is a square mile, so it also needs the same grantee
+    if(!n){const x=nk(r.executor||(/EXECUT|ADMINIST/i.test(r.grantor||'')?r.grantor:''));if(x)keys.push('x|'+r.county+'|'+x);
+      // A name marked as the deceased inside From / To ("HOLDER MYRTIS MARIE DECEDENT", "SHEPHERD JAMES R JR -DEC- ET AL") counts as the estate name.
+      String((r.grantor||'')+';'+(r.grantee||'')).split(';').filter(v=>/\b(DECEDENT|DECEASED|DECD|DEC|ESTATE)\b/i.test(v)).forEach(v=>{const d2=nk(v.replace(/\bDEC\b/ig,' '));if(d2)keys.push('n|'+r.county+'|'+d2)});
+      // Same people on both sides of deeds recorded the same day = one estate handing out several pieces of land.
+      if(r.grantor&&r.grantee&&!/^THE PUBLIC$/i.test(r.grantee.trim()))keys.push('g|'+r.county+'|'+nk(r.grantor)+'|'+nk(r.grantee)+'|'+r.recorded_on)}
+    keys.forEach(k=>{if(seen.has(k))par[find(i)]=find(seen.get(k));else seen.set(k,i)})});
+  const g=new Map();rows.forEach((r,i)=>{const k=find(i);if(!g.has(k))g.set(k,[]);g.get(k).push(r)});
+  const uniq=a=>[...new Set(a.filter(Boolean))],join=a=>uniq(a).join(' | ');
+  return [...g.values()].map(docs=>{docs.sort((a,b)=>String(b.recorded_on||'').localeCompare(String(a.recorded_on||''))||a.id-b.id);
+    if(docs.length===1)return docs[0];
+    // The card's main record: the one with the best phone and address (same order as the list), newest first on a tie.
+    const base=[...docs].sort((a,b)=>probRank(b)-probRank(a))[0],m={...base};
+    const withPh=docs.filter(r=>r.lead_phone),withAddr=docs.filter(r=>r.property_address);
+    m.property_address=join([base.property_address,...withAddr.map(r=>r.property_address)].flatMap(splitV))||null;
+    if(!m.property_address)m.possible_address=join(docs.flatMap(r=>splitV(r.possible_address)))||null;
+    if(withPh.length){const best=base.lead_phone?base:withPh[0];
+      m.lead_phone=join([best,...withPh].flatMap(r=>splitV(r.lead_phone)));m.lead_contact=join([best,...withPh].flatMap(r=>splitV(r.lead_contact)));
+      m.contact_role=join([best,...withPh].flatMap(r=>splitV(r.contact_role)));m.phone_match=join([best,...withPh].flatMap(r=>splitV(r.phone_match)));m.phone_source=join([best,...withPh].flatMap(r=>splitV(r.phone_source)))}
+    else{const pp=docs.find(r=>r.possible_phone);if(pp)Object.assign(m,{possible_phone:pp.possible_phone,possible_contact:pp.possible_contact,possible_phone_basis:pp.possible_phone_basis,possible_phone_source:pp.possible_phone_source})}
+    {const nm=uniq(docs.map(r=>r.deceased&&tcase(r.deceased)));m.deceased=nm.length>3?nm.slice(0,2).join(' · ')+` · and ${nm.length-2} more`:nm.join(' · ')||null}
+    m.recorded_on=docs[0].recorded_on;m.stage=docs[0].stage;m.docs=docs;
+    m._q=docs.map(r=>[r.deceased,r.executor,r.grantor,r.grantee,r.legal_description,r.parcel,r.property_address,r.possible_address,r.lead_contact,r.possible_contact].join(' ')).join(' ');
+    return m})
+  .sort((a,b)=>String(b.recorded_on||'').localeCompare(String(a.recorded_on||''))||a.id-b.id)}
 async function loadProbate(){if(PROB.rows||PROB.busy)return PROB.busy;
   PROB.busy=(async()=>{try{const db=window.FL_DB;let out=[];
       if(db){for(let from=0;;from+=1000){const {data,error}=await db.from('probate_records').select('*').order('recorded_on',{ascending:false}).order('id').range(from,from+999);if(error)throw error;out.push(...data);if(data.length<1000)break}}
       else out=window.FL_PROBATE_DEMO||[];
-      PROB.rows=out;PROB.err=null}catch(e){PROB.err=e;PROB.rows=null}
+      PROB.raw=out.length;PROB.rows=probGroup(out);PROB.err=null}catch(e){PROB.err=e;PROB.rows=null}
     PROB.busy=null;renderNav();if(SECS[route()]==='leads-view')renderLeads();else paintFilterBar();if(route()==='probate')renderProbate()})();
   return PROB.busy}
 const probCounty=()=>{const c=filters.cty&&cSel();return c&&c.st==='MS'?c.name:''};
@@ -1155,7 +1190,7 @@ function probMatches(r,o){const qq=(o.q||'').trim().toLowerCase();
   if(o.cty&&r.county!==o.cty)return false;if(o.stage&&STAGE_CLASS(r.stage)!==o.stage)return false;
   if(o.has==='phone'&&!hasPhone(r))return false;if(o.has==='verified'&&!r.lead_phone)return false;if(o.has==='addr'&&!r.property_address)return false;
   if(o.since&&o.since!=='all'&&r.recorded_on&&(TODAY-d(r.recorded_on))/dayMs>+o.since)return false;
-  if(qq&&![r.deceased,r.executor,r.grantor,r.grantee,r.legal_description,r.parcel,r.county,r.property_address,r.possible_address,r.lead_contact,r.possible_contact].join(' ').toLowerCase().includes(qq))return false;return true}
+  if(qq&&![r._q||'',r.deceased,r.executor,r.grantor,r.grantee,r.legal_description,r.parcel,r.county,r.property_address,r.possible_address,r.lead_contact,r.possible_contact].join(' ').toLowerCase().includes(qq))return false;return true}
 const pv=(k2,v)=>v?`<div class="pd-f"><dt>${k2}</dt><dd>${esc(v)}</dd></div>`:'';
 const srcLinks=v=>{const u=[...new Set(splitV(v).filter(x=>/^https?:\/\//.test(x)))];return u.length?u.map((x,i)=>`<a href="${esc(x)}" target="_blank" rel="noopener">Source${u.length>1?' '+(i+1):''} ↗</a>`).join(' '):''};
 function probCard(r){const st=STAGE_CLASS(r.stage),addrs=splitV(r.property_address),poss=splitV(r.possible_address);
@@ -1170,9 +1205,10 @@ function probCard(r){const st=STAGE_CLASS(r.stage),addrs=splitV(r.property_addre
   let contact;
   if(ph.length)contact=`<div class="pc-contact ok"><p class="pc-k">Contact</p><p class="pc-who">${esc(who.map(tcase).join(' · ')||'Name not given')}${r.contact_role?`<small>${esc(splitV(r.contact_role).join(' · '))}</small>`:''}</p><div class="pc-tels">${ph.map(p=>call(p)).join('')}</div></div>`;
   else if(pph.length)contact=`<div class="pc-contact maybe"><p class="pc-k">Possible contact · confirm it's them first</p><p class="pc-who">${esc(pwho.map(tcase).join(' · ')||'Name not given')}</p><div class="pc-tels">${pph.map(p=>call(p,' maybe')).join('')}</div></div>`;
-  else{const person=r.executor?['Executor or administrator',people(r.executor)]:r.grantee?['Property went to',people(r.grantee)]:null;
+  else{const pub=/^\s*THE PUBLIC\s*$/i.test(r.grantee||'');
+    const person=r.executor?['Executor or administrator',people(r.executor)]:r.grantee&&!pub?['Property went to',people(r.grantee)]:r.grantor?['Signed by',people(r.grantor)]:null;
     contact=`<div class="pc-contact none"><p class="pc-k">${person?esc(person[0]):'Contact'}</p><p class="pc-who">${person?esc(person[1]):'Not on the record'}</p><p class="pc-nophone">No phone number yet</p></div>`}
-  const est=r.deceased?`Estate of ${tcase(r.deceased)}`:'Name of the deceased isn\'t on this record';
+  const est=r.deceased?(r.docs&&r.deceased.includes(' · ')?`Estates of ${r.deceased}`:`Estate of ${tcase(r.deceased)}`):'Name of the deceased isn\'t on this record';
   // Google Street View of the matched street address only (not "possible" addresses), loaded live and never saved, like the house cards.
   const sv=addrs.length?(()=>{const [s1,c1]=street(addrs[0]);return /^\d/.test(s1)?streetView({addr:s1,city:c1}):null})():null;
   const photo=addrs.length?`<div class="ph pc-ph">${media(sv)}</div>`:'';
@@ -1188,7 +1224,8 @@ function probCard(r){const st=STAGE_CLASS(r.stage),addrs=splitV(r.property_addre
       ${pv('Legal description',r.legal_description)}${pv('Parcel #',r.parcel||r.research_parcel)}
       ${addrs.length>1?pv('All matched addresses',addrs.map(tcase).join(' · ')):''}${poss.length&&addrs.length?pv('Possible address',poss.map(tcase).join(' · ')):''}
       ${pv('How the address was found',[...new Set(splitV(r.address_match))].join(' · '))}${ph.length?pv('How the phone was found',[...new Set(splitV(r.phone_match))].join(' · ')):''}${!ph.length&&pph.length?pv('Why it might be them',splitV(r.possible_phone_basis)[0]):''}
-      ${pv('Book / page',r.book_page)}${pv('Record from',r.source)}${r.note?pv('Note',r.note):''}
+      ${r.docs?'':pv('Book / page',r.book_page)}${pv('Record from',r.source)}${r.note?pv('Note',r.note):''}
+      ${r.docs?`<div class="pd-f pc-docs"><dt>${r.docs.length} recorded documents for this estate</dt><dd><ul>${r.docs.map(x=>`<li>${x.recorded_on?esc(d(x.recorded_on).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})):''} · ${esc(x.document_type||'Document')}${x.book_page?' · Book/page '+esc(x.book_page):''}</li>`).join('')}</ul></dd></div>`:''}
     </dl>${(()=>{const l=[srcLinks(r.phone_source),srcLinks(r.possible_phone_source),srcLinks(r.property_source)].filter(Boolean).join(' ');return l?`<p class="pc-links">${l}</p>`:''})()}</details>
   </article>`}
 // Probate leads mixed into All leads (Eric, Dec 11): only on the All leads view, when Probates is checked.
@@ -1207,7 +1244,7 @@ function renderProbate(){const box=$('#probate');if(!box)return;
   const rows=all.filter(r=>probMatches(r,PROB)).sort((x,y)=>probRank(y)-probRank(x));
   const narrowed=PROB.q||PROB.cty||PROB.stage||PROB.has||PROB.since!=='all';
   const nP=all.filter(r=>r.lead_phone).length,nA=all.filter(r=>r.property_address).length;
-  $('#pr-sum').innerHTML=`<b>Showing ${Math.min(rows.length,PROB.shown).toLocaleString()} of ${rows.length.toLocaleString()} records</b>${!narrowed&&(nP||nA)?`<span>${nP} with a phone · ${nA.toLocaleString()} with a street address</span>`:''}${narrowed?` <span>(${all.length.toLocaleString()} in all)</span> <button type="button" class="b3 nw-all sm" id="pr-reset">Show all records</button>`:''}`;
+  $('#pr-sum').innerHTML=`<b>Showing ${Math.min(rows.length,PROB.shown).toLocaleString()} of ${rows.length.toLocaleString()} estates</b>${!narrowed&&(nP||nA)?`<span>${nP} with a phone · ${nA.toLocaleString()} with a street address</span>`:''}${narrowed?` <span>(${all.length.toLocaleString()} in all)</span> <button type="button" class="b3 nw-all sm" id="pr-reset">Show all records</button>`:''}`;
   box.innerHTML=rows.length?`<div class="pr-grid">${rows.slice(0,PROB.shown).map(probCard).join('')}</div>${rows.length>PROB.shown?`<div class="pr-more"><button type="button" class="b3 ghost" id="pr-more">Show ${Math.min(60,rows.length-PROB.shown)} more</button></div>`:''}`:`<div class="empty">${I.wave}<p>No probate record matches. Try another county or clear the search.</p><button type="button" class="b3 nw-all" id="pr-reset2">Show all records</button></div>`}
 (()=>{const on=(id,ev,fn)=>{const e=$(id);if(e)e.addEventListener(ev,fn)};
   on('#pr-q','input',e=>{PROB.q=e.target.value;PROB.shown=60;renderProbate()});
@@ -1217,7 +1254,7 @@ function renderProbate(){const box=$('#probate');if(!box)return;
   on('#pr-has','change',e=>{PROB.has=e.target.value;PROB.shown=60;renderProbate()});
   on('#pr-csv','click',()=>{if(!PROB.rows)return;const rows=PROB.rows.filter(r=>probMatches(r,PROB)),H=['Property address','Possible property address','Lead contact','Contact role','Lead phone','Possible contact','Possible phone (confirm identity)','Deceased / estate','County','Stage','Document type','Recorded date','Executor / administrator','Grantor (from)','Grantee (to)','Parcel #','Property / legal description','Book / page','Note','Source'],F=['property_address','possible_address','lead_contact','contact_role','lead_phone','possible_contact','possible_phone','deceased','county','stage','document_type','recorded_on','executor','grantor','grantee','parcel','legal_description','book_page','note','source'];
     const cq=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-    const blob=new Blob([[H.join(','),...rows.map(r=>F.map(f=>cq(r[f])).join(','))].join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='flipList-probate-leads.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast(`Exported ${rows.length.toLocaleString()} records`)});
+    const blob=new Blob([[H.join(','),...rows.map(r=>F.map(f=>cq(r[f])).join(','))].join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='flipList-probate-leads.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast(`Exported ${rows.length.toLocaleString()} estates`)});
   document.addEventListener('click',e=>{if(e.target.closest('#pr-more')){PROB.shown+=60;renderProbate();return}
     if(e.target.closest('#pr-reset,#pr-reset2')){PROB.q='';PROB.cty='';PROB.stage='';PROB.has='';PROB.since='all';PROB.shown=60;['#pr-q','#pr-cty','#pr-stage','#pr-has','#pr-since'].forEach(id=>{const x=$(id);if(x)x.value=id==='#pr-since'?'all':''});renderProbate()}});
 })();
