@@ -1389,7 +1389,22 @@ table.acct td{padding:14px 8px;border-bottom:1px solid var(--hair);vertical-alig
 #fl-gate .fl-next li.wait::before{border-color:var(--bronze);animation:flpulse 1.2s ease-in-out infinite}
 @keyframes flpulse{50%{box-shadow:0 0 0 6px rgba(153,124,62,.2)}}
 @media (max-width:700px){table.acct thead{display:none}table.acct tr{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:12px 0;border-bottom:1px solid var(--hair)}table.acct td{border:0;padding:2px 0}table.acct td:nth-child(2){display:none}table.acct td:last-child{grid-column:1/-1;text-align:left!important}}
+.pp-flippy{display:flex;align-items:center;gap:14px;width:100%;margin:4px 0 18px;padding:14px 18px;border:1.5px solid rgba(20,83,45,.22);border-radius:16px;background:linear-gradient(100deg,#EEF4EF 0%,#F7F3EA 70%,#F3E9EB 100%);color:#1F2A22;text-align:left;cursor:pointer;font:inherit;transition:border-color .15s,box-shadow .15s}
+.pp-flippy:hover{border-color:#14532D;box-shadow:0 6px 18px rgba(20,83,45,.12)}
+.pp-flippy:focus-visible{outline:3px solid #997C3E;outline-offset:2px}
+.pp-fy-ic{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#14532D,#997C3E);color:#F9F7F2;font-weight:700;font-size:20px}
+.pp-flippy b{display:block;color:#14532D;font-size:17px}.pp-flippy small{display:block;color:#5E6A61;font-size:14px;margin-top:2px}
+.sup-item{border:1px solid #E4DED2;border-radius:14px;padding:14px 16px;margin-bottom:10px;background:#fff}
+.sup-item.done{opacity:.65}
+.sup-top{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;justify-content:space-between}
+.sup-top b{font-size:17px}.sup-meta{color:#5E6A61;font-size:14px}
+.sup-reach{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.sup-reach a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:10px;background:#EEF4EF;color:#14532D;font-weight:600;text-decoration:none}
+.sup-item p{margin:6px 0}.sup-sumtxt{color:#1F2A22}.sup-item details{margin-top:8px}.sup-item summary{cursor:pointer;color:#14532D;font-weight:600}
+.sup-chat{margin:8px 0 0;padding:10px 12px;background:#F9F7F2;border-radius:10px;font-size:14px;max-height:280px;overflow:auto}
+.sup-chat p{margin:0 0 8px}.sup-tog{display:flex;align-items:center;gap:8px;font-size:15px;cursor:pointer}
 </style>
+<link rel="stylesheet" href="assets/css/flippy.css?v=df30091c62">
 </head>
 <body>
 
@@ -1623,6 +1638,8 @@ table.acct td{padding:14px 8px;border-bottom:1px solid var(--hair);vertical-alig
         <div class="panel" style="margin-top:20px"><h3>Calls this week</h3><div id="board" style="margin-top:10px"></div></div>
         <div class="panel accts-panel" id="accts-panel" style="margin-top:20px" hidden><div class="accts-head"><div><h3>Customers</h3><p class="hint" id="accts-sum" style="margin:2px 0 0"></p></div><input type="search" id="accts-q" placeholder="Search name or email" aria-label="Search customers"></div>
           <p class="hint" style="margin:6px 0 12px">Stripe turns access on when someone pays and off when they cancel. Use Turn on access for people who paid another way, testers and friends. Only staff see this.</p><div id="accts"></div></div>
+        <div class="panel accts-panel" id="sup-panel" style="margin-top:20px" hidden><div class="accts-head"><div><h3>Asked for a person</h3><p class="hint" id="sup-sum" style="margin:2px 0 0"></p></div><label class="sup-tog"><input type="checkbox" id="sup-done"> Show finished</label></div>
+          <p class="hint" style="margin:6px 0 12px">People who tapped Talk to a person in Flippy. Each one has Flippy's summary and the chat, so you can pick up where it left off. Mark it done once someone has reached out. Only staff see this.</p><div id="sup"></div></div>
       </section>
 
       <div class="modal" id="add-modal" hidden role="dialog" aria-modal="true" aria-labelledby="af-title"><form class="panel" id="add-form" novalidate></form></div>
@@ -1678,13 +1695,14 @@ table.acct td{padding:14px 8px;border-bottom:1px solid var(--hair);vertical-alig
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script>window.FLIPLIST_VERSION='07ada3c708'</script>
-<script src="config.js?v=55fd4ba9d3"></script>
+<script>window.FLIPLIST_VERSION='13b1c6e91e'</script>
+<script src="config.js?v=ef1ac40b43"></script>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
 <div id="fl-gate"><div class="fl-card"><p class="fl-msg">Loading…</p></div></div>
 <div class="callsheet" id="callsheet" role="dialog" aria-modal="true" aria-labelledby="cs-title" hidden><div class="cs-scrim" data-cs-close></div><div class="cs-panel"><button class="cs-x" type="button" data-cs-close aria-label="Close">&times;</button><div id="cs-body"></div></div></div>
 <script>(function(){const sd=document.querySelector('.side');addEventListener('scroll',()=>sd&&sd.classList.toggle('slim',scrollY>40),{passive:true})})();</script>
 <script src="boot.js?v=94af85233e"></script>
+<script src="assets/js/flippy.js?v=7db32d1761"></script>
 </body>
 </html>

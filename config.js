@@ -7,6 +7,10 @@ window.FLIPLIST_CONFIG = {
   // Google Cloud restrict it to the website ekeyrealty.github.io/* and to the Street View Static API only, and set a daily cap.
   // Leave it empty to turn street photos off.
   streetViewKey: 'AIzaSyATiRaE_rf0fre83fBLqF3Je30ilwg7dVM',
+  // Flippy's "Talk to a person": the support phone number shown as a tap-to-call button, and the hours shown under it.
+  // Leave empty until there's a number; Flippy then offers a call-back form only.
+  supportPhone: '',
+  supportHours: '',
   // Optional: a key with the Maps Embed API turned on, for the map on each lead's page. Empty uses Google's plain embedded map.
   googleEmbedKey: '',
   tiles: {
