@@ -1156,7 +1156,10 @@ function probCard(r){const st=STAGE_CLASS(r.stage),addrs=splitV(r.property_addre
   else{const person=r.executor?['Executor or administrator',people(r.executor)]:r.grantee?['Property went to',people(r.grantee)]:null;
     contact=`<div class="pc-contact none"><p class="pc-k">${person?esc(person[0]):'Contact'}</p><p class="pc-who">${person?esc(person[1]):'Not on the record'}</p><p class="pc-nophone">No phone number yet</p></div>`}
   const est=r.deceased?`Estate of ${tcase(r.deceased)}`:'Name of the deceased isn\'t on this record';
-  return `<article class="pc pc-${st}">
+  // Google Street View of the matched street address only (not "possible" addresses), loaded live and never saved, like the house cards.
+  const sv=addrs.length?(()=>{const [s1,c1]=street(addrs[0]);return /^\d/.test(s1)?streetView({addr:s1,city:c1}):null})():null;
+  const photo=addrs.length?`<div class="ph pc-ph">${media(sv)}${sv?'<span class="pill glass svcap pc-svcap">Google Street View · may show the house next door</span>':''}</div>`:'';
+  return `<article class="pc pc-${st}${photo?' pc-has-ph':''}">${photo}
     <p class="lc-kind pc-kind">${I.estate}Probate lead</p>
     <div class="pc-top"><span class="pc-stage"><i></i>${STAGE_SHORT(r.stage)}</span>${day?`<span class="pc-date">${day}</span>`:''}</div>
     ${place}
