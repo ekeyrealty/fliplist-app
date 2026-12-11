@@ -1370,6 +1370,10 @@ body.fp-lock{overflow:hidden}
 @media (max-width:1100px){.pr-bar{grid-template-columns:1fr 1fr}.pr-search{grid-column:1/-1}}
 @media (max-width:560px){.pr-bar{grid-template-columns:1fr}}
 .pc-kind{margin:2px 0 -2px!important}
+.pc-ph{margin:-18px -20px 4px;aspect-ratio:16/10;border-radius:0}
+.pc-has-ph::before{z-index:2}
+.pc-ph img{width:100%;height:100%;object-fit:cover;display:block}
+.pc-svcap{position:absolute;left:10px;bottom:10px;z-index:2;font:700 11.5px/1.2 var(--f-body);padding:5px 10px;border-radius:999px;background:rgba(10,24,15,.72);color:#fff}
 .gallery.mixed{align-items:start}
 .gallery.mixed .pc{min-width:0}
 /* ---------- Customers panel (staff) ---------- */
@@ -1673,7 +1677,7 @@ table.acct td{padding:14px 8px;border-bottom:1px solid var(--hair);vertical-alig
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script>window.FLIPLIST_VERSION='5d9aa98e62'</script>
+<script>window.FLIPLIST_VERSION='0218631840'</script>
 <script src="config.js?v=55fd4ba9d3"></script>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
