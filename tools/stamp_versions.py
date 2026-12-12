@@ -1,5 +1,5 @@
 """Stamp script URLs in index.html with a short hash of each file, so a browser loads the new file after every update
-instead of a cached old one. Run from the repo root after changing app.js, boot.js or config.js."""
+instead of a cached old one. Run from the repo root after changing app.js, boot.js, config.js or the Flippy files."""
 import hashlib, re, pathlib
 
 root = pathlib.Path(__file__).resolve().parent.parent
@@ -14,3 +14,11 @@ if n == 0:
     html = html.replace('<script src="config.js', stamp + '\n<script src="config.js', 1)
 (root / 'index.html').write_text(html)
 print('stamped', short('config.js'), short('boot.js'), short('app.js'))
+
+# Flippy (the built-in assistant) loads on every page: stamp its script and style the same way.
+for page in ('index.html', 'about.html', 'learn.html'):
+    t = (root / page).read_text()
+    for f in ('assets/js/flippy.js', 'assets/css/flippy.css'):
+        t = re.sub(rf'{re.escape(f)}\?v=[0-9a-z]+', f'{f}?v={short(f)}', t)
+    (root / page).write_text(t)
+print('stamped flippy', short('assets/js/flippy.js'), short('assets/css/flippy.css'))

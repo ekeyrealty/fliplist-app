@@ -11,6 +11,8 @@ The member website for FlipList: sign in, see this week's pre-foreclosure leads,
   - *Lead cards:* each lead shows Google's Street View photo of its address, loaded live from Google (Google's terms don't allow saving copies). Turn it on by putting a Google Maps browser key in `config.js` (`streetViewKey`), restricted to `ekeyrealty.github.io/*` and the Street View Static API, with a daily cap. Where Google has no street photo, the card says "No photo of this house yet". Photos from the MLS or added by hand come first.
   - *Page banners:* `.github/workflows/banner-photos.yml` picks new Unsplash photos every Monday into `data/banner-photos.json` (needs the repo secret `UNSPLASH_ACCESS_KEY`). Photos load from Unsplash, change daily per page, and credit the photographer. Until the secret exists, the built-in photos stay.
 
+- **Flippy (built-in AI assistant and 24/7 support):** `assets/js/flippy.js` and `assets/css/flippy.css` add an "Ask Flippy" button to every page. Answers come from the `flippy` Supabase Edge Function in the private `fliplist` repo, which holds the AI key and looks up leads with the person's own login. "Talk to a person" saves a request that staff see on the Team page. Put the support phone number and hours in `config.js` (`supportPhone`, `supportHours`) to show a tap-to-call button.
+
 Files:
 
 - `index.html` holds the screens and styles.
