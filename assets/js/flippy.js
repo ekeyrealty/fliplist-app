@@ -1,7 +1,9 @@
 /* Flippy: FlipList's built-in assistant and 24/7 support.
    A chat button on every page. Questions go to the "flippy" function in Supabase, which holds the AI key and looks up
-   leads with the person's own login (so it sees only what they can see on the site). "Talk to a person" saves a request
-   for the FlipList team, and shows the support phone number once config.js has one (supportPhone). */
+   leads with the person's own login (so it sees only what they can see on the site). "Talk to a person" opens a live
+   chat with someone on the FlipList team, right in this panel, when a staff member is online (they answer from the
+   Live chat button on the site). When no one is online it says so and offers a form to leave a message, plus the
+   support phone number once config.js has one (supportPhone). */
 (function () {
   'use strict';
   if (window.Flippy) return;
@@ -63,9 +65,18 @@
 
   // ---------- state ----------
   var who = 'guest', msgs = [], busy = false, big = localStorage.getItem('flippy:big') === '1';
+  var live = null, liveTimer = null, unread = 0;   // live = { chat, token, after, status, agent, nudged }
   function storeKey() { return 'flippy:v1:' + who; }
-  function load() { try { msgs = JSON.parse(localStorage.getItem(storeKey()) || '[]').slice(-40); } catch (e) { msgs = []; } }
-  function save() { try { localStorage.setItem(storeKey(), JSON.stringify(msgs.slice(-40))); } catch (e) {} }
+  function load() { try { msgs = JSON.parse(localStorage.getItem(storeKey()) || '[]').slice(-60); } catch (e) { msgs = []; } }
+  function save() { try { localStorage.setItem(storeKey(), JSON.stringify(msgs.slice(-60))); } catch (e) {} }
+  function liveKey() { return 'flippy:live:' + who; }
+  function loadLive() { try { live = JSON.parse(localStorage.getItem(liveKey()) || 'null'); } catch (e) { live = null; } }
+  function saveLive() { try { live ? localStorage.setItem(liveKey(), JSON.stringify(live)) : localStorage.removeItem(liveKey()); } catch (e) {} }
+  function post(route, data) {
+    return session().then(function (s) {
+      return fetch(FN + route, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + (s ? s.access_token : SB_KEY) }, body: JSON.stringify(data || {}) });
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j._status = r.status; return j; }); });
+  }
 
   // ---------- UI ----------
   var ICON = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#14532D"/><path d="M12 25.5 24 15l12 10.5" fill="none" stroke="#F9F7F2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 24v10.5h16V24" fill="none" stroke="#F9F7F2" stroke-width="3" stroke-linejoin="round"/><circle cx="20.5" cy="28" r="1.8" fill="#F9F7F2"/><circle cx="27.5" cy="28" r="1.8" fill="#F9F7F2"/><path d="M21 31.4c1.8 1.4 4.2 1.4 6 0" fill="none" stroke="#F9F7F2" stroke-width="1.8" stroke-linecap="round"/><circle cx="36.5" cy="12.5" r="4.5" fill="#997C3E" stroke="#F9F7F2" stroke-width="1.6"/></svg>';
@@ -78,17 +89,17 @@
     house: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7M6 10v10h12V10" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>'
   };
 
-  var launch = el('button', 'fy-launch', ICON + '<span>Ask Flippy</span>');
+  var launch = el('button', 'fy-launch', ICON + '<span class="fy-lbl">Ask Flippy</span>');
   launch.type = 'button'; launch.setAttribute('aria-haspopup', 'dialog'); launch.setAttribute('aria-controls', 'flippy');
   var panel = el('section', 'fy-panel' + (big ? ' fy-big' : ''));
   panel.id = 'flippy'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Flippy, FlipList assistant'); panel.hidden = true;
   panel.innerHTML =
     '<header class="fy-head">' + ICON +
-      '<div class="fy-title"><b>Flippy</b><span><i class="fy-dot"></i>FlipList help · 24/7</span></div>' +
+      '<div class="fy-title"><b>Flippy</b><span><i class="fy-dot"></i><em class="fy-sub">FlipList help · 24/7</em></span></div>' +
       '<button type="button" class="fy-ic" data-fy="size" title="Change text size" aria-label="Change text size">A<small>A</small></button>' +
       '<button type="button" class="fy-ic" data-fy="close" aria-label="Close Flippy">' + I.x + '</button>' +
     '</header>' +
-    '<div class="fy-bar"><button type="button" class="fy-human" data-fy="human">' + I.person + 'Talk to a person</button><button type="button" class="fy-new" data-fy="new">New chat</button></div>' +
+    '<div class="fy-bar"><button type="button" class="fy-human" data-fy="human">' + I.person + '<span>Talk to a person</span><small class="fy-on" hidden>Online now</small></button><button type="button" class="fy-new" data-fy="new">New chat</button><button type="button" class="fy-endlive" data-fy="endlive" hidden>End live chat</button></div>' +
     '<div class="fy-log" role="log" aria-live="polite" aria-relevant="additions"></div>' +
     '<form class="fy-form" autocomplete="off">' +
       '<label class="fy-sr" for="fy-in">Type your question for Flippy</label>' +
@@ -104,7 +115,7 @@
 
   function chips(list) {
     var box = el('div', 'fy-chips');
-    list.forEach(function (c) { var b = el('button', 'fy-chip', esc(c)); b.type = 'button'; b.onclick = function () { if (c === 'Talk to a person') showHandoff(''); else ask(c); }; box.appendChild(b); });
+    list.forEach(function (c) { var b = el('button', 'fy-chip', esc(c)); b.type = 'button'; b.onclick = function () { if (c === 'Talk to a person') startLive(''); else ask(c); }; box.appendChild(b); });
     return box;
   }
   function suggestions() {
@@ -120,11 +131,17 @@
       : "Hi, I'm **Flippy**. Ask me to find houses, explain a lead, plan a call, run the numbers, or show you how anything on FlipList works. I'm here any time.";
     var m = bubble('assistant', hi, true); m.appendChild(chips(suggestions()));
   }
-  function bubble(role, text, noSave) {
+  function bubble(role, text, noSave, name) {
+    if (role === 'system') {
+      var note = el('p', 'fy-sys', esc(text)); log.appendChild(note); scroll();
+      if (!noSave) { msgs.push({ role: role, content: text }); save(); }
+      return note;
+    }
     var row = el('div', 'fy-msg fy-' + role), body = el('div', 'fy-body', role === 'assistant' ? md(text) : esc(text).replace(/\n/g, '<br>'));
     if (role === 'assistant') row.insertAdjacentHTML('afterbegin', '<span class="fy-av">' + ICON + '</span>');
+    if (role === 'agent') { row.insertAdjacentHTML('afterbegin', '<span class="fy-av fy-av-p">' + esc((name || 'T').charAt(0).toUpperCase()) + '</span>'); body.insertAdjacentHTML('afterbegin', '<span class="fy-who">' + esc(name || 'FlipList team') + ' · FlipList team</span>'); }
     row.appendChild(body); log.appendChild(row); scroll();
-    if (!noSave) { msgs.push({ role: role, content: text }); save(); }
+    if (!noSave) { msgs.push(name ? { role: role, content: text, name: name } : { role: role, content: text }); save(); }
     return body;
   }
   function speakBtn(body, text) {
@@ -151,7 +168,7 @@
   function render() {
     if (!msgs.length) { welcome(); return; }
     log.innerHTML = '';
-    msgs.forEach(function (m) { var b = bubble(m.role, m.content, true); if (m.role === 'assistant') { if (m.leads) leadLinks(b, m.leads); speakBtn(b, m.content); } });
+    msgs.forEach(function (m) { var b = bubble(m.role, m.content, true, m.name); if (m.role === 'assistant') { if (m.leads) leadLinks(b, m.leads); speakBtn(b, m.content); } });
   }
 
   // ---------- talking to Flippy ----------
@@ -169,7 +186,7 @@
       return fetch(FN + 'chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + (s ? s.access_token : SB_KEY) },
-        body: JSON.stringify({ messages: msgs.slice(-24).map(function (m) { return { role: m.role, content: m.content }; }), page: w.page, lead_id: w.lead_id })
+        body: JSON.stringify({ messages: aiTurns(24), page: w.page, lead_id: w.lead_id })
       });
     }).then(function (r) {
       var ct = r.headers.get('Content-Type') || '';
@@ -203,17 +220,21 @@
         msgs.push({ role: 'assistant', content: text2, leads: leads || undefined }); save();
         if (leads) leadLinks(body, leads);
         speakBtn(body, text2);
-        if (handoff) showHandoff(handoff.summary || '');
+        if (handoff) startLive(handoff.summary || '');
         scroll();
       });
   }
 
   // ---------- talk to a person ----------
-  function showHandoff(summary) {
+  function aiTurns(n) { return msgs.filter(function (m) { return m.role === 'user' || m.role === 'assistant'; }).slice(-n).map(function (m) { return { role: m.role, content: m.content }; }); }
+
+  // No one online (or the person prefers it): a form that saves a request on the team's page. Nothing is emailed.
+  function showForm(summary, intro) {
     var old = log.querySelector('.fy-hand:not(.fy-done)'); if (old) old.remove();
     var phone = supportPhone(), hours = supportHours();
     var card = el('div', 'fy-hand');
-    card.innerHTML = '<p class="fy-h">Talk to a person on the FlipList team</p>' +
+    card.innerHTML = '<p class="fy-h">Leave a message for the FlipList team</p>' +
+      (intro ? '<p class="fy-note">' + esc(intro) + '</p>' : '') +
       (phone ? '<a class="fy-call" href="' + telHref(phone) + '">' + I.person + 'Call ' + esc(phone) + '</a>' + (hours ? '<p class="fy-note">' + esc(hours) + '</p>' : '') + '<p class="fy-or">or leave your details and we\'ll reach out</p>'
              : '<p class="fy-note">Leave your details and someone from the team will get back to you. They\'ll see your chat with Flippy, so you won\'t have to repeat yourself.</p>') +
       '<form class="fy-hf">' +
@@ -233,7 +254,7 @@
       e.preventDefault(); err.textContent = '';
       if (!f.phone.value.trim() && !f.email.value.trim()) { err.textContent = 'Please give a phone number or an email so we can reach you.'; f.phone.focus(); return; }
       var btn = f.querySelector('.fy-primary'); btn.disabled = true; btn.textContent = 'Sending…';
-      var data = { name: f.name.value, phone: f.phone.value, email: f.email.value, best_time: f.best_time.value, message: f.message.value, summary: summary, transcript: msgs.slice(-16).map(function (m) { return { role: m.role, content: m.content }; }), page: where().page };
+      var data = { name: f.name.value, phone: f.phone.value, email: f.email.value, best_time: f.best_time.value, message: f.message.value, summary: summary, transcript: aiTurns(16), page: where().page };
       session().then(function (s) {
         return fetch(FN + 'support', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + (s ? s.access_token : SB_KEY) }, body: JSON.stringify(data) });
       }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.ok) throw new Error(j.message || 'We couldn\'t send that. Please try again.'); }); })
@@ -247,19 +268,135 @@
     setTimeout(function () { (f.name.value ? f.phone : f.name).focus(); }, 50);
   }
 
+
+  // ---------- live chat with a person ----------
+  function chime() {
+    try {
+      var C = window.AudioContext || window.webkitAudioContext; if (!C) return; var c = new C(), t = c.currentTime;
+      [880, 1175].forEach(function (f, i) { var o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(0.0001, t + i * .16); g.gain.exponentialRampToValueAtTime(0.18, t + i * .16 + .02); g.gain.exponentialRampToValueAtTime(0.0001, t + i * .16 + .3); o.start(t + i * .16); o.stop(t + i * .16 + .32); });
+      setTimeout(function () { c.close(); }, 900);
+    } catch (e) {}
+  }
+  function badge(n) {
+    unread = n; var b = launch.querySelector('.fy-badge');
+    if (!n) { if (b) b.remove(); return; }
+    if (!b) { b = el('span', 'fy-badge'); launch.appendChild(b); }
+    b.textContent = n > 9 ? '9+' : String(n); b.setAttribute('aria-label', n + ' new message' + (n > 1 ? 's' : '') + ' from the FlipList team');
+  }
+  function liveUI() {
+    var on = !!live, sub = panel.querySelector('.fy-sub');
+    panel.classList.toggle('fy-live-on', on);
+    panel.querySelector('.fy-human').hidden = on; panel.querySelector('.fy-new').hidden = on; panel.querySelector('.fy-endlive').hidden = !on;
+    launch.querySelector('.fy-lbl').textContent = on ? 'Live chat' : 'Ask Flippy';
+    if (!on) { sub.textContent = 'FlipList help · 24/7'; input.placeholder = 'Type your question…'; return; }
+    if (live.status === 'active') { sub.textContent = 'Live chat with ' + (live.agent || 'the FlipList team'); input.placeholder = 'Message ' + (live.agent || 'the team') + '…'; }
+    else { sub.textContent = 'Live chat · waiting for the team'; input.placeholder = 'Type a message to the team…'; }
+  }
+  function teamOnline() {
+    if (live) return;
+    post('live-status').then(function (j) { var t = panel.querySelector('.fy-on'); if (t) t.hidden = !(j && j.online); }).catch(function () {});
+  }
+
+  function startLive(summary) {
+    if (live) { input.focus(); return; }
+    var old = log.querySelector('.fy-hand:not(.fy-done)'); if (old) old.remove();
+    var card = el('div', 'fy-hand fy-connecting', '<p class="fy-status"><i></i><i></i><i></i><span>Checking who\'s online on the FlipList team…</span></p>');
+    log.appendChild(card); scroll();
+    post('live-start', { summary: summary, transcript: aiTurns(16), page: where().page }).then(function (j) {
+      card.remove();
+      if (j.ok && j.chat) {
+        live = { chat: j.chat, token: j.token, after: 0, status: 'waiting', agent: null, nudged: false, at: Date.now() };
+        saveLive(); liveUI();
+        if (!msgs.length) log.innerHTML = ''; else log.querySelectorAll('.fy-chips').forEach(function (c) { c.remove(); });
+        bubble('system', 'You\'re in a live chat with the FlipList team. Someone will answer here shortly. They can see your chat with Flippy, so you don\'t have to repeat yourself.');
+        poll(); input.focus();
+      } else if (j.online === false) {
+        offline('No one from the FlipList team is online right now.', summary);
+      } else {
+        offline(j.message || 'We couldn\'t start a live chat just now.', summary);
+      }
+    }).catch(function () { card.remove(); offline('We couldn\'t reach FlipList. Check your internet connection and try again.', summary); });
+  }
+  function offline(why, summary) {
+    var phone = supportPhone();
+    var card = el('div', 'fy-hand');
+    card.innerHTML = '<p class="fy-h">' + esc(why) + '</p><p class="fy-note">Leave a message and someone will get back to you, or keep asking me in the meantime.</p>' +
+      (phone ? '<a class="fy-call" href="' + telHref(phone) + '">' + I.person + 'Call ' + esc(phone) + '</a>' : '') +
+      '<div class="fy-hacts"><button type="button" class="fy-primary" data-msg>Leave a message</button><button type="button" class="fy-ghost" data-retry>Try again</button><button type="button" class="fy-ghost" data-cancel>Keep chatting with Flippy</button></div>';
+    log.appendChild(card); scroll();
+    card.querySelector('[data-msg]').onclick = function () { card.remove(); showForm(summary); };
+    card.querySelector('[data-retry]').onclick = function () { card.remove(); startLive(summary); };
+    card.querySelector('[data-cancel]').onclick = function () { card.remove(); input.focus(); };
+  }
+  function sendLive(text) {
+    text = (text || '').trim(); if (!text || !live) return;
+    var body = bubble('user', text); input.value = ''; grow();
+    var cur = live;
+    post('live-send', { chat: cur.chat, token: cur.token, body: text }).then(function (j) {
+      if (j.ok) return;
+      body.parentNode.classList.add('fy-failed');
+      body.insertAdjacentHTML('beforeend', '<small class="fy-unsent">' + esc(j.message || 'Not sent. Please try again.') + '</small>');
+      if (j.error === 'ended' || j.error === 'chat') endLocal('This chat has ended. You\'re back with Flippy.');
+    }).catch(function () { body.insertAdjacentHTML('beforeend', '<small class="fy-unsent">Not sent. Check your connection and try again.</small>'); });
+  }
+  function poll() {
+    clearTimeout(liveTimer); if (!live) return;
+    var cur = live;
+    post('live-poll', { chat: cur.chat, token: cur.token, after: cur.after }).then(function (j) {
+      if (live !== cur) return;
+      var fresh = 0;
+      (j.messages || []).forEach(function (m) {
+        cur.after = Math.max(cur.after, m.id);
+        if (m.sender === 'customer') return;                    // already shown when it was typed
+        if (m.sender === 'system' && (/^Chat started/.test(m.body) || / ended the chat\.$/.test(m.body))) return;
+        if (m.sender === 'agent') { bubble('agent', m.body, false, (m.author_name || '').split(' ')[0]); fresh++; }
+        else bubble('system', m.body);
+      });
+      if (j.agent) cur.agent = j.agent;
+      if (j.status && j.status !== cur.status) { var was = cur.status; cur.status = j.status; if (was === 'waiting' && j.status === 'active') { fresh++; } }
+      if (fresh) { if (panel.hidden || document.hidden) { chime(); badge(unread + fresh); } }
+      if (cur.status === 'ended') { endLocal('The live chat has ended. You\'re back with Flippy. Tap Talk to a person any time.', true); return; }
+      if (cur.status === 'waiting' && !cur.nudged && (j.online === false || (j.waited || 0) > 180)) { cur.nudged = true; nudge(j.online === false); }
+      saveLive(); liveUI();
+    }).catch(function () {}).then(function () {
+      if (live === cur) liveTimer = setTimeout(poll, panel.hidden || document.hidden ? 8000 : 2000);
+    });
+  }
+  function nudge(gone) {
+    var card = el('div', 'fy-hand');
+    card.innerHTML = '<p class="fy-h">' + (gone ? 'The team just went offline.' : 'Everyone is busy at the moment.') + '</p><p class="fy-note">You can keep waiting here, or leave a message and someone will get back to you.</p>' +
+      '<div class="fy-hacts"><button type="button" class="fy-primary" data-msg>Leave a message</button><button type="button" class="fy-ghost" data-wait>Keep waiting</button></div>';
+    log.appendChild(card); scroll();
+    card.querySelector('[data-wait]').onclick = function () { card.remove(); input.focus(); };
+    card.querySelector('[data-msg]').onclick = function () { card.remove(); endLive(true); showForm('', 'No problem. Leave your details and someone from the team will get back to you.'); };
+  }
+  function endLocal(note, fromTeam) {
+    clearTimeout(liveTimer); live = null; saveLive(); liveUI(); teamOnline();
+    if (note) bubble('system', note);
+    if (fromTeam && (panel.hidden || document.hidden)) { chime(); badge(unread + 1); }
+  }
+  function endLive(quiet) {
+    if (!live) return; var cur = live;
+    post('live-end', { chat: cur.chat, token: cur.token }).catch(function () {});
+    endLocal(quiet ? '' : 'You ended the live chat. You\'re back with Flippy.');
+  }
+  // Picks up a live chat that was open before the page changed or reloaded.
+  function resume() { loadLive(); liveUI(); if (live) poll(); }
+
   // ---------- open, close, input ----------
   var lastFocus = null;
   function open(opts) {
     opts = opts || {};
     session().then(function (s) {
       var id = s && s.user ? s.user.id : 'guest';
-      if (id !== who || panel.hidden) { who = id; load(); render(); }
+      if (id !== who || panel.hidden) { var changed = id !== who; who = id; load(); render(); if (changed) { clearTimeout(liveTimer); resume(); } }
+      badge(0); if (live) poll(); else teamOnline();
       if (panel.hidden) {
         lastFocus = document.activeElement; panel.hidden = false; launch.setAttribute('aria-expanded', 'true'); document.documentElement.classList.add('fy-open');
         if (!reduce) { panel.classList.add('fy-in'); setTimeout(function () { panel.classList.remove('fy-in'); }, 260); }
       }
-      if (opts.human) showHandoff(opts.summary || '');
-      if (opts.ask) ask(opts.ask); else if (!opts.human) setTimeout(function () { input.focus(); }, 60);
+      if (opts.human) startLive(opts.summary || '');
+      if (opts.ask && !live) ask(opts.ask); else if (!opts.human) setTimeout(function () { input.focus(); }, 60);
     });
   }
   function close() {
@@ -270,15 +407,16 @@
   function grow() { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 140) + 'px'; }
 
   launch.onclick = function () { panel.hidden ? open() : close(); };
-  form.onsubmit = function (e) { e.preventDefault(); ask(input.value); };
+  form.onsubmit = function (e) { e.preventDefault(); live ? sendLive(input.value) : ask(input.value); };
   input.addEventListener('input', grow);
-  input.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(input.value); } });
+  input.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); live ? sendLive(input.value) : ask(input.value); } });
   panel.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
   panel.addEventListener('click', function (e) {
     var b = e.target.closest('[data-fy]'); if (!b) return;
     var a = b.dataset.fy;
     if (a === 'close') close();
-    else if (a === 'human') showHandoff('');
+    else if (a === 'human') startLive('');
+    else if (a === 'endlive') endLive();
     else if (a === 'new') { msgs = []; save(); welcome(); input.focus(); }
     else if (a === 'size') { big = !big; panel.classList.toggle('fy-big', big); localStorage.setItem('flippy:big', big ? '1' : '0'); }
   });
@@ -292,7 +430,7 @@
       rec = new SR(); rec.lang = 'en-US'; rec.interimResults = true;
       mic.classList.add('fy-live'); mic.setAttribute('aria-label', 'Stop listening');
       rec.onresult = function (ev) { var t = ''; for (var i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript; input.value = t; grow(); };
-      rec.onend = function () { rec = null; mic.classList.remove('fy-live'); mic.setAttribute('aria-label', 'Speak your question'); if (input.value.trim()) ask(input.value); };
+      rec.onend = function () { rec = null; mic.classList.remove('fy-live'); mic.setAttribute('aria-label', 'Speak your question'); if (input.value.trim()) { live ? sendLive(input.value) : ask(input.value); } };
       rec.onerror = function () { if (rec) rec.stop(); };
       rec.start();
     };
@@ -300,6 +438,9 @@
 
   // The rest of the site can open Flippy: Flippy.open({ ask: '...' }) or Flippy.open({ human: true }).
   window.Flippy = { open: open, close: close, ask: function (q) { open({ ask: q }); } };
+  // A live chat keeps going when the person moves to another page: check for one as soon as the page loads.
+  session().then(function (s) { who = s && s.user ? s.user.id : 'guest'; resume(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && live) poll(); });
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-flippy]'); if (!t) return;
     e.preventDefault(); var v = t.getAttribute('data-flippy');

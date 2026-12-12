@@ -1154,7 +1154,7 @@ $('#feed').addEventListener('click',e=>{const f=e.target.closest('[data-id-alert
 $('#feed').addEventListener('keydown',e=>{const f=e.target.closest('[data-id-alert]');if(f&&e.key==='Enter')openLead(f.dataset.idAlert)});
 
 /* ---------- Probate leads (Mississippi estate records from county chancery clerk land records) ---------- */
-const STAGE_CLASS=s=>/^Early/.test(s)?'early':/^Sale/.test(s)?'sold':/heirs|heirship|decree/.test(s||'')?'heirs':'check';
+const STAGE_CLASS=s=>/^(Early|Notice to creditors)/.test(s)?'early':/^Heirship summons/.test(s)?'heirs':/^Estate named on parcel/.test(s)?'check':/^Sale/.test(s)?'sold':/heirs|heirship|decree/.test(s||'')?'heirs':'check';
 // One card per estate or house (Tori, Dec 11: "there are duplications"). The clerk records one row per recorded document, so one estate
 // can have many deeds and affidavits (up to 10). Rows are joined when they share, in the same county:
 //   the deceased's name (word order and "estate"/"decd" ignored), or a matched street address, or, for rows with no name,
@@ -1201,7 +1201,7 @@ const probCounty=()=>{const c=filters.cty&&cSel();return c&&c.st==='MS'?c.name:'
 const splitV=v=>String(v||'').split(/\s*\|\s*/).map(x=>x.trim()).filter(Boolean);
 const tcase=v=>String(v||'').toLowerCase().replace(/(^|[\s,.'\-(])([a-z])/g,(m,p,c)=>p+c.toUpperCase()).replace(/\bIi\b/g,'II').replace(/\bIii\b/g,'III').replace(/\bJr\b/g,'Jr').replace(/\bEt Al\b/g,'et al');
 const people=v=>splitV(String(v||'').replace(/;\s*/g,' | ')).map(x=>tcase(x.replace(/,(?=\S)/g,', '))).join(' · ');
-const STAGE_SHORT=s=>{s=s||'';return /^Early/.test(s)?'Will recorded':/^Sale/.test(s)?'Estate sold the house':/heirship/.test(s)?'Heirship affidavit':/decree/.test(s)?'Court decree':/heirs/.test(s)?'Went to the heirs':/affidavit/i.test(s)?'Estate affidavit':'Estate record'};
+const STAGE_SHORT=s=>{s=s||'';return /^Notice to creditors/.test(s)?'Notice to creditors':/^Heirship summons/.test(s)?'Heirship summons':/^Estate named on parcel/.test(s)?'Estate on the tax roll':/^Early/.test(s)?'Will recorded':/^Sale/.test(s)?'Estate sold the house':/heirship/.test(s)?'Heirship affidavit':/decree/.test(s)?'Court decree':/heirs/.test(s)?'Went to the heirs':/affidavit/i.test(s)?'Estate affidavit':'Estate record'};
 const hasPhone=r=>!!(r.lead_phone||r.possible_phone),hasAddr=r=>!!(r.property_address||r.possible_address);
 // Tori (Dec 11): records with a street address and a phone first, then phone only, then address only. Newest first within each group (rows arrive newest first and sort is stable).
 const probRank=r=>{const a=!!r.property_address,p=hasPhone(r);return (a&&p?6:p?4:a?2:0)+(r.lead_phone?1:0)};
@@ -1223,7 +1223,7 @@ function probCard(r){const st=STAGE_CLASS(r.stage),addrs=splitV(r.property_addre
   const call=(p,cls='')=>`<a class="pc-tel${cls}" href="${esc(telOf(p))}">${I.phone}<span>${esc(p)}</span></a>`;
   let contact;
   if(ph.length)contact=`<div class="pc-contact ok"><p class="pc-k">Contact</p><p class="pc-who">${esc(who.map(tcase).join(' · ')||'Name not given')}${r.contact_role?`<small>${esc(splitV(r.contact_role).join(' · '))}</small>`:''}</p><div class="pc-tels">${ph.map(p=>call(p)).join('')}</div></div>`;
-  else if(pph.length)contact=`<div class="pc-contact maybe"><p class="pc-k">Possible contact · confirm it's them first</p><p class="pc-who">${esc(pwho.map(tcase).join(' · ')||'Name not given')}</p><div class="pc-tels">${pph.map(p=>call(p,' maybe')).join('')}</div></div>`;
+  else if(pph.length)contact=`<div class="pc-contact maybe"><p class="pc-k">Possible contact · confirm it's them first</p><p class="pc-who">${esc(pwho.map(tcase).join(' · ')||'Name not given')}${/listing|unverified/i.test(splitV(r.possible_phone_basis)[0]||'')?`<small>${esc(splitV(r.possible_phone_basis)[0])}</small>`:''}</p><div class="pc-tels">${pph.map(p=>call(p,' maybe')).join('')}</div></div>`;
   else{const pub=/^\s*THE PUBLIC\s*$/i.test(r.grantee||'');
     const person=r.executor?['Executor or administrator',people(r.executor)]:r.grantee&&!pub?['Property went to',people(r.grantee)]:r.grantor?['Signed by',people(r.grantor)]:null;
     contact=`<div class="pc-contact none"><p class="pc-k">${person?esc(person[0]):'Contact'}</p><p class="pc-who">${person?esc(person[1]):'Not on the record'}</p><p class="pc-nophone">No phone number yet</p></div>`}
@@ -1236,13 +1236,14 @@ function probCard(r){const st=STAGE_CLASS(r.stage),addrs=splitV(r.property_addre
     <div class="pc-top"><span class="pc-stage"><i></i>${STAGE_SHORT(r.stage)}</span>${day?`<span class="pc-date">${day}</span>`:''}</div>
     ${place}
     <p class="pc-estate${r.deceased?'':' pc-none'}">${esc(est)}</p>
+    ${(()=>{const w=String(r.address_match||'').split(/(?<=\.)\s+/).filter(x=>/lower confidence|commercial|coordinate outreach|share one administrator/i.test(x));return w.length?`<p class="pc-flag">${esc(String(r.address_match).trim())}</p>`:''})()}
     ${contact}
     <details class="pc-more"><summary>Record details</summary><dl>
       ${pv('County',r.county+' County, MS')}${pv('Document',r.document_type)}${pv('Recorded stage',r.stage)}
       ${r.executor?pv('Executor or administrator',people(r.executor)):''}${pv('From',people(r.grantor))}${pv('To',people(r.grantee))}
       ${pv('Legal description',r.legal_description)}${pv('Parcel #',r.parcel||r.research_parcel)}
       ${addrs.length>1?pv('All matched addresses',addrs.map(tcase).join(' · ')):''}${poss.length&&addrs.length?pv('Possible address',poss.map(tcase).join(' · ')):''}
-      ${pv('How the address was found',[...new Set(splitV(r.address_match))].join(' · '))}${ph.length?pv('How the phone was found',[...new Set(splitV(r.phone_match))].join(' · ')):''}${!ph.length&&pph.length?pv('Why it might be them',splitV(r.possible_phone_basis)[0]):''}
+      ${pv('How the address was found',[...new Set(splitV(r.address_match))].join(' · '))}${ph.length?pv('How the phone was found',[...new Set(splitV(r.phone_match))].join(' · ')):''}${!ph.length&&pph.length?pv('Why it might be them',splitV(r.possible_phone_basis).join(' · ')):''}
       ${r.docs?'':pv('Book / page',r.book_page)}${pv('Record from',r.source)}${r.note?pv('Note',r.note):''}
       ${r.docs?`<div class="pd-f pc-docs"><dt>${r.docs.length} recorded documents for this estate</dt><dd><ul>${r.docs.map(x=>`<li>${x.recorded_on?esc(d(x.recorded_on).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})):''} · ${esc(x.document_type||'Document')}${x.book_page?' · Book/page '+esc(x.book_page):''}</li>`).join('')}</ul></dd></div>`:''}
     </dl>${(()=>{const l=[srcLinks(r.phone_source),srcLinks(r.possible_phone_source),srcLinks(r.property_source)].filter(Boolean).join(' ');return l?`<p class="pc-links">${l}</p>`:''})()}</details>
