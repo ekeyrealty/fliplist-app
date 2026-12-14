@@ -15,7 +15,7 @@
   const TABS = mode => `<div class="fl-tabs" role="tablist" aria-label="Sign in or create an account">
       <button type="button" role="tab" id="fl-t-in" aria-selected="${mode === 'in'}" aria-controls="fl-panel" tabindex="${mode === 'in' ? 0 : -1}">Sign in</button>
       <button type="button" role="tab" id="fl-t-up" aria-selected="${mode === 'up'}" aria-controls="fl-panel" tabindex="${mode === 'up' ? 0 : -1}">Create account</button></div>`;
-  const LINKS = `<div class="fl-links"><a class="about-link" href="about.html">What is FlipList? About us →</a><a class="about-link" href="learn.html">New to this? Learn the basics →</a></div>`;
+  const LINKS = `<div class="fl-links"><a class="about-link" href="about.html">What is FlipList? About us →</a><a class="about-link" href="learn.html">New to this? Learn the basics →</a><a class="about-link" href="how-to.html">Watch the how-to videos →</a></div>`;
   function wireTabs() {
     const tabs = [...document.querySelectorAll('.fl-tabs [role=tab]')];
     tabs.forEach((t, i) => {

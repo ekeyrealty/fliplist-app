@@ -114,6 +114,7 @@ const media=(src,seed,mode)=>src?(isSv(src)?`<img src="${esc(src)}" alt="Google 
 /* ---------- Icons ---------- */
 const sv=(p,w=2)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const I={
+ play:sv('<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/>'),
  check:sv('<path d="M5 12l5 5L20 7"/>',3.2),ok:sv('<path d="M5 12l5 5L20 7"/>',2.4),
  spin:'<svg class="spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg>',
  copy:sv('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/>'),down:sv('<path d="M6 9l6 6 6-6"/>',2.2),
@@ -211,10 +212,10 @@ function renderNav(all){
   const groups=[['Leads',[['all','All leads',I.all,ct(c.all)],['todo','To call',I.todo,ct(c.todo)],['hot','Interested',I.hot,ct(c.hot)],['meeting','Meetings',I.meet,ct(c.meeting)]].concat(window.FL_ADMIN?[['inbox','To check',I.todo,INBOX.length?ct(INBOX.length):'']]:[])],
     ['Tools',[['map','Map',I.map],['calc','Flip calculator',I.calc],['lists','Saved lists',I.star,LISTS.length?ct(LISTS.length):''],['alerts','Alerts',I.bell,na?ct(na):''],['pulse','Market pulse',I.pulse]]],
     ['More',[['portfolio','Flip portfolio',I.star],['team','Team',I.team]]]];
-  $('#side-all').innerHTML=`<div class="sidenav">${groups.map(([g,items])=>`<p class="navlabel">${g}</p>${items.map(x=>sn(...x)).join('')}`).join('')}<p class="navlabel">Help</p><button class="nav-btn" type="button" data-flippy>${I.info}<span>Ask Flippy</span></button><a class="nav-btn" href="learn.html">${I.book}<span>Learn the basics</span></a><a class="nav-btn" href="about.html">${I.info}<span>About FlipList</span></a>${window.FL_BILLING&&window.FL_BILLING.has_stripe?`<button class="nav-btn" type="button" data-billing-portal>${I.star}<span>Manage billing</span></button>`:''}</div>`;
+  $('#side-all').innerHTML=`<div class="sidenav">${groups.map(([g,items])=>`<p class="navlabel">${g}</p>${items.map(x=>sn(...x)).join('')}`).join('')}<p class="navlabel">Help</p><button class="nav-btn" type="button" data-flippy>${I.info}<span>Ask Flippy</span></button><a class="nav-btn" href="how-to.html">${I.play}<span>How-to videos</span></a><a class="nav-btn" href="learn.html">${I.book}<span>Learn the basics</span></a><a class="nav-btn" href="about.html">${I.info}<span>About FlipList</span></a>${window.FL_BILLING&&window.FL_BILLING.has_stripe?`<button class="nav-btn" type="button" data-billing-portal>${I.star}<span>Manage billing</span></button>`:''}</div>`;
   const inMore=!['all','map','calc','alerts'].includes(cur);
   $('#tabs').innerHTML=a('all','Leads',I.all,`<span class="ct">${c.all}</span>`)+a('map','Map',I.map)+a('calc','Calculator',I.calc)+a('alerts','Alerts',I.bell)+`<button class="nav-btn" id="more-btn" aria-current="${inMore}">${I.more}<span>More</span></button>`;
-  $('#more').innerHTML=`<span class="grab"></span><p class="navlabel">This week</p>${week}<p class="navlabel">Explore</p>${ex}<p class="navlabel">Tools</p>${tl}`;
+  $('#more').innerHTML=`<span class="grab"></span><p class="navlabel">This week</p>${week}<p class="navlabel">Explore</p>${ex}<p class="navlabel">Tools</p>${tl}<p class="navlabel">Help</p><a class="nav-btn" href="how-to.html">${I.play}<span>How-to videos</span></a>`;
   return c;
 }
 const counted={};

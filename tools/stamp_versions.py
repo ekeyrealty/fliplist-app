@@ -16,7 +16,7 @@ if n == 0:
 print('stamped', short('config.js'), short('boot.js'), short('app.js'))
 
 # Flippy (the built-in assistant) loads on every page: stamp its script and style the same way.
-for page in ('index.html', 'about.html', 'learn.html'):
+for page in ('index.html', 'about.html', 'learn.html', 'how-to.html'):
     t = (root / page).read_text()
     for f in ('assets/js/flippy.js', 'assets/js/flippy-staff.js', 'assets/css/flippy.css'):
         t = re.sub(rf'{re.escape(f)}\?v=[0-9a-z]+', f'{f}?v={short(f)}', t)
