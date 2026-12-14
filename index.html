@@ -1404,6 +1404,59 @@ table.acct td{padding:14px 8px;border-bottom:1px solid var(--hair);vertical-alig
 .sup-item p{margin:6px 0}.sup-sumtxt{color:#1F2A22}.sup-item details{margin-top:8px}.sup-item summary{cursor:pointer;color:#14532D;font-weight:600}
 .sup-chat{margin:8px 0 0;padding:10px 12px;background:#F9F7F2;border-radius:10px;font-size:14px;max-height:280px;overflow:auto}
 .sup-chat p{margin:0 0 8px}.sup-tog{display:flex;align-items:center;gap:8px;font-size:15px;cursor:pointer}
+
+/* Sale-day board on the signed-out landing page (2026-12-14). Totals only: date, county, how many houses. */
+#fl-board{color:var(--cream);background:rgba(12,44,25,.90);border:1px solid rgba(204,195,178,.35);border-top:3px solid var(--bronze);border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.35);overflow:hidden;font-family:var(--f-body);backdrop-filter:blur(6px)}
+#fl-board .sb-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 10px}
+#fl-board h2{margin:0;display:flex;align-items:center;gap:10px;font:500 17px/1.2 var(--f-head);letter-spacing:.14em;text-transform:uppercase;color:#fff}
+#fl-board h2::before{content:"";width:10px;height:10px;transform:rotate(45deg);background:var(--bronze-lt);flex:none}
+#fl-board .sb-all{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 4px;border:0;background:none;color:var(--taupe);font:800 15px/1 var(--f-body);cursor:pointer;text-decoration:underline;text-decoration-color:rgba(204,195,178,.45);text-underline-offset:4px;white-space:nowrap}
+#fl-board .sb-all:hover{color:#fff}
+#fl-board .sb-all:focus-visible,#fl-board .sb-kinds input:focus-visible + span{outline:3px solid var(--bronze-lt);outline-offset:2px}
+#fl-board .sb-kinds{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0 20px 14px;border:0}
+#fl-board .sb-kinds legend{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#fl-board .sb-kinds label{position:relative;cursor:pointer;margin:0!important;text-transform:none!important;letter-spacing:0!important;font:inherit!important}
+#fl-board .sb-kinds input{position:absolute;opacity:0;width:1px;height:1px}
+#fl-board .sb-kinds span{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:0 16px 0 12px;border-radius:999px;border:2px solid rgba(204,195,178,.55);font:800 15px/1 var(--f-body);letter-spacing:0;text-transform:none;color:var(--cream);transition:background-color .15s,border-color .15s}
+#fl-board .sb-kinds span::before{content:"";width:20px;height:20px;border-radius:5px;border:2px solid var(--taupe);background:transparent;flex:none;box-sizing:border-box}
+#fl-board .sb-kinds input:checked + span{background:var(--cream);border-color:var(--cream);color:var(--green)}
+#fl-board .sb-kinds input:checked + span::before{border-color:var(--green);background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/14px no-repeat}
+#fl-board ol{list-style:none;margin:0;padding:0}
+#fl-board li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px;padding:10px 20px;border-top:1px solid rgba(204,195,178,.18)}
+#fl-board .sb-tile{width:60px;border-radius:10px;overflow:hidden;text-align:center;background:var(--cream);color:var(--green);box-shadow:inset 0 0 0 1px rgba(153,124,62,.35)}
+#fl-board .sb-tile b,#fl-board .sb-tile i{display:block;font:800 11px/1 var(--f-body);letter-spacing:.08em;text-transform:uppercase;font-style:normal}
+#fl-board .sb-tile b{background:var(--bronze);color:#fff;padding:5px 0 4px}
+#fl-board .sb-tile strong{display:block;font:500 26px/1.1 var(--f-head);padding-top:2px}
+#fl-board .sb-tile i{color:var(--wine);padding:1px 0 6px}
+#fl-board .sb-tile.nd strong{font-size:15px;line-height:1.2;padding:6px 0 2px}
+#fl-board .sb-where{min-width:0}
+#fl-board .sb-where p{margin:0;font:700 18px/1.25 var(--f-body);color:#fff}
+#fl-board .sb-where small{display:block;margin-top:3px;font-size:15px;color:var(--taupe)}
+#fl-board .sb-when{padding:7px 12px;border-radius:999px;font:800 13.5px/1 var(--f-body);white-space:nowrap;background:rgba(204,195,178,.16);color:var(--cream);box-shadow:inset 0 0 0 1px rgba(204,195,178,.35)}
+#fl-board .sb-when.now{background:var(--wine);color:#fff;box-shadow:none}
+#fl-board .sb-when.soon{background:var(--bronze);color:#fff;box-shadow:none}
+#fl-board .sb-foot{margin:0;padding:12px 20px 16px;border-top:1px solid rgba(204,195,178,.18);font-size:15px;line-height:1.45;color:var(--taupe)}
+#fl-board .sb-foot b{color:#fff}
+#fl-board .sb-empty{padding:18px 20px;border-top:1px solid rgba(204,195,178,.18);margin:0;font-size:16px;line-height:1.5}
+.fl-board-note{margin:0;padding:12px 14px;border-radius:10px;background:rgba(153,124,62,.12);border-left:4px solid var(--bronze);font-size:15px;line-height:1.45;color:var(--ink)}
+@media (min-width:861px){
+  #fl-gate.has-board{grid-template-rows:auto 1fr}
+  #fl-gate.has-board::before{grid-column:1;grid-row:1;align-self:end;margin:40px 64px 18px!important;font-size:clamp(30px,2.9vw,44px)!important}
+  #fl-gate.has-board #fl-board{grid-column:1;grid-row:2;align-self:start;margin:0 64px 56px;max-width:620px;max-height:calc(100vh - 190px);overflow-y:auto}
+  #fl-gate.has-board .fl-card{grid-row:1 / span 2}
+}
+@media (max-width:860px){
+  #fl-gate.has-board{grid-template-rows:auto auto auto}
+  #fl-gate.has-board #fl-board{overflow:visible}
+  #fl-gate.has-board #fl-board{grid-row:2;margin:0 16px 24px}
+  #fl-gate.has-board .fl-card{grid-row:3}
+  #fl-board li{gap:12px;padding:12px 16px}
+  #fl-board .sb-head{padding:14px 16px 8px}
+  #fl-board .sb-kinds{padding:0 16px 12px}
+  #fl-board .sb-where p{font-size:17px}
+  #fl-board .sb-foot,#fl-board .sb-empty{padding-left:16px;padding-right:16px}
+}
+@media (max-width:520px){#fl-board li{grid-template-columns:auto 1fr;row-gap:6px}#fl-board .sb-tile{width:54px;grid-row:span 2}#fl-board .sb-when{grid-column:2;justify-self:start;font-size:13px;padding:6px 10px}#fl-board .sb-kinds{gap:6px}#fl-board .sb-kinds span{font-size:14px;padding:0 12px 0 10px;gap:7px}#fl-board .sb-all{font-size:14px}}
 </style>
 <link rel="stylesheet" href="assets/css/flippy.css?v=bad453df2b">
 </head>
@@ -1473,7 +1526,8 @@ table.acct td{padding:14px 8px;border-bottom:1px solid var(--hair);vertical-alig
         <aside class="rail" aria-label="Choose which houses to show">
           <div class="rail-card">
             <h3>Show me</h3>
-            <label class="rchk"><input type="checkbox" id="t-fore" checked><span class="bx" aria-hidden="true"></span><span class="tx"><b>Foreclosures</b><small id="t-fore-n"></small></span></label>
+            <label class="rchk"><input type="checkbox" id="t-pre" checked><span class="bx" aria-hidden="true"></span><span class="tx"><b>Pre-foreclosures</b><small id="t-pre-n"></small></span></label>
+            <label class="rchk"><input type="checkbox" id="t-fore" checked><span class="bx" aria-hidden="true"></span><span class="tx"><b>Foreclosure sales</b><small id="t-fore-n"></small></span></label>
             <label class="rchk"><input type="checkbox" id="t-prob"><span class="bx" aria-hidden="true"></span><span class="tx"><b>Probates</b><small id="t-prob-n">Estate records · Mississippi</small></span></label>
             <label class="rchk"><input type="checkbox" id="t-abs"><span class="bx" aria-hidden="true"></span><span class="tx"><b>Absentee owners only</b><small id="t-abs-n"></small></span></label>
           </div>
@@ -1696,14 +1750,14 @@ table.acct td{padding:14px 8px;border-bottom:1px solid var(--hair);vertical-alig
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script>window.FLIPLIST_VERSION='a15bbac386'</script>
+<script>window.FLIPLIST_VERSION='a45df27291'</script>
 <script src="config.js?v=ef1ac40b43"></script>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
 <div id="fl-gate"><div class="fl-card"><p class="fl-msg">Loading…</p></div></div>
 <div class="callsheet" id="callsheet" role="dialog" aria-modal="true" aria-labelledby="cs-title" hidden><div class="cs-scrim" data-cs-close></div><div class="cs-panel"><button class="cs-x" type="button" data-cs-close aria-label="Close">&times;</button><div id="cs-body"></div></div></div>
 <script>(function(){const sd=document.querySelector('.side');addEventListener('scroll',()=>sd&&sd.classList.toggle('slim',scrollY>40),{passive:true})})();</script>
-<script src="boot.js?v=62d0be5e82"></script>
+<script src="boot.js?v=1950e4065a"></script>
 <script src="assets/js/flippy.js?v=ed90849e60"></script>
 <script src="assets/js/flippy-staff.js?v=a99d45e03f"></script>
 </body>

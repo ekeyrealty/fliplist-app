@@ -16,6 +16,92 @@
       <button type="button" role="tab" id="fl-t-in" aria-selected="${mode === 'in'}" aria-controls="fl-panel" tabindex="${mode === 'in' ? 0 : -1}">Sign in</button>
       <button type="button" role="tab" id="fl-t-up" aria-selected="${mode === 'up'}" aria-controls="fl-panel" tabindex="${mode === 'up' ? 0 : -1}">Create account</button></div>`;
   const LINKS = `<div class="fl-links"><a class="about-link" href="about.html">What is FlipList? About us →</a><a class="about-link" href="learn.html">New to this? Learn the basics →</a><a class="about-link" href="how-to.html">Watch the how-to videos →</a></div>`;
+  // Sale-day board on the signed-out landing page: upcoming sale days by county, from the public totals-only
+  // function sale_day_board (date, county, state, kind, count; no addresses or owners). Hidden if it can't load.
+  const BOARD = { rows: null, kinds: { sale: true, pre: true }, timer: null, max: 6 };
+  try { Object.assign(BOARD.kinds, JSON.parse(localStorage.getItem('fliplist:board-kinds') || '{}')); } catch (e) { /* private window */ }
+  const ctToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const dayDiff = (a, b) => Math.round((Date.parse(a + 'T00:00:00Z') - Date.parse(b + 'T00:00:00Z')) / 864e5);
+  const fmtUTC = (d, o) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', Object.assign({ timeZone: 'UTC' }, o));
+  const plural = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+  async function loadBoard() {
+    const { data, error } = await db.rpc('sale_day_board', { p_days: 45 });
+    if (error || !Array.isArray(data)) { if (BOARD.rows == null) { BOARD.rows = []; BOARD.off = true; } }
+    else { BOARD.rows = data; BOARD.off = false; }
+    renderBoard();
+  }
+  function boardEl() {
+    let el = document.getElementById('fl-board');
+    if (!el) {
+      el = document.createElement('section'); el.id = 'fl-board'; el.setAttribute('aria-labelledby', 'sb-title');
+      gate.insertBefore(el, gate.querySelector('.fl-card'));
+      el.addEventListener('change', e => {
+        const k = e.target && e.target.dataset.kind; if (!k) return;
+        BOARD.kinds[k] = e.target.checked;
+        try { localStorage.setItem('fliplist:board-kinds', JSON.stringify(BOARD.kinds)); } catch (err) { /* private window */ }
+        renderBoard(true);
+      });
+      el.addEventListener('click', e => { if (e.target.closest('.sb-all')) allUpcoming(); });
+    }
+    return el;
+  }
+  function renderBoard(keepFocus) {
+    if (BOARD.rows == null) return;
+    if (BOARD.off) { const el = document.getElementById('fl-board'); if (el) el.remove(); gate.classList.remove('has-board'); return; }
+    const el = boardEl(); gate.classList.add('has-board');
+    const focusKind = keepFocus && document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.kind : null;
+    const K = BOARD.kinds, today = ctToday(), days = new Map();
+    let undated = 0; const undatedCounties = new Set();
+    for (const r of BOARD.rows) {
+      if (!K[r.kind]) continue;
+      if (!r.sale_on) { undated += r.properties; undatedCounties.add(r.county + r.state); continue; }
+      const key = r.sale_on + '|' + r.county + '|' + r.state;
+      const d = days.get(key) || { date: r.sale_on, county: r.county, state: r.state, sale: 0, pre: 0 };
+      d[r.kind === 'pre' ? 'pre' : 'sale'] += r.properties; days.set(key, d);
+    }
+    const list = [...days.values()].sort((a, b) => a.date.localeCompare(b.date) || (b.sale + b.pre) - (a.sale + a.pre) || a.county.localeCompare(b.county));
+    BOARD.max = innerWidth <= 860 ? 3 : innerHeight >= 1000 ? 6 : innerHeight >= 840 ? 5 : innerHeight >= 740 ? 4 : 3;
+    const shown = list.slice(0, BOARD.max);
+    const kindTxt = d => d.sale && d.pre ? `${plural(d.sale, 'foreclosure sale', 'foreclosure sales')}, ${plural(d.pre, 'pre-foreclosure', 'pre-foreclosures')}` : d.sale ? 'foreclosure sale' : 'pre-foreclosure';
+    const when = d => { const n = dayDiff(d.date, today); return n <= 0 ? ['now', 'Today'] : n === 1 ? ['soon', 'Tomorrow'] : n <= 6 ? ['soon', `In ${n} days`] : ['', fmtUTC(d.date, { month: 'short', day: 'numeric' })]; };
+    const rows = shown.map(d => {
+      const [cls, lab] = when(d), n = d.sale + d.pre;
+      return `<li><span class="sb-tile" aria-hidden="true"><b>${fmtUTC(d.date, { weekday: 'short' })}</b><strong>${fmtUTC(d.date, { day: 'numeric' })}</strong><i>${fmtUTC(d.date, { month: 'short' })}</i></span>
+        <span class="sb-where"><p>${esc(d.county)}, ${esc(d.state)}</p><small>${plural(n, 'house', 'houses')} · ${kindTxt(d)}</small><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Sale day ${fmtUTC(d.date, { weekday: 'long', month: 'long', day: 'numeric' })}</span></span>
+        <span class="sb-when ${cls}">${lab}</span></li>`;
+    }).join('');
+    const more = list.length - shown.length, moreHouses = list.slice(BOARD.max).reduce((a, d) => a + d.sale + d.pre, 0);
+    const foot = [];
+    if (more > 0) foot.push(`<b>${more.toLocaleString()} more on the calendar</b> (${plural(moreHouses, 'house', 'houses')}) in the next 45 days.`);
+    if (K.pre && undated) foot.push(`Plus <b>${plural(undated, 'pre-foreclosure', 'pre-foreclosures')}</b> with no sale date yet, in ${plural(undatedCounties.size, 'county', 'counties')}.`);
+    foot.push('Houses priced below their area value, Mississippi and Georgia.');
+    const none = !K.sale && !K.pre ? 'Check Pre-foreclosures or Foreclosure sales to see sale days.' : 'No sale days on the calendar in the next 45 days yet. New notices come in every day.';
+    el.innerHTML = `<div class="sb-head"><h2 id="sb-title">Sale-day board</h2><button type="button" class="sb-all">All upcoming <span aria-hidden="true">→</span></button></div>
+      <fieldset class="sb-kinds"><legend>Show on the board</legend>
+        <label><input type="checkbox" data-kind="pre"${K.pre ? ' checked' : ''}><span>Pre-foreclosures</span></label>
+        <label><input type="checkbox" data-kind="sale"${K.sale ? ' checked' : ''}><span>Foreclosure sales</span></label></fieldset>
+      ${rows ? `<ol>${rows}</ol>` : `<p class="sb-empty">${none}</p>`}
+      <p class="sb-foot">${foot.join(' ')}</p>`;
+    if (focusKind) { const f = el.querySelector(`input[data-kind="${focusKind}"]`); if (f) f.focus(); }
+  }
+  function startBoard() {
+    if (BOARD.timer) return;
+    loadBoard();
+    BOARD.timer = setInterval(() => { if (!gate.hidden && !document.hidden) loadBoard(); }, 300000);
+  }
+  // "All upcoming" leads to the payment wall: Subscribe when signed in, otherwise a free account first (Stripe needs one).
+  async function allUpcoming() {
+    const { data } = await db.auth.getSession();
+    const sub = document.getElementById('fl-sub');
+    if (data.session && sub) { sub.scrollIntoView({ block: 'center', behavior: 'smooth' }); sub.click(); return; }
+    if (data.session) return;
+    history.replaceState(null, '', '#signup');
+    signUpForm();
+    const panel = document.getElementById('fl-panel');
+    if (panel) panel.insertAdjacentHTML('afterbegin', '<p class="fl-board-note">To see every sale day and house, create your free account, then choose Subscribe. It takes about a minute.</p>');
+    const name = document.getElementById('fl-name'); if (name) name.focus();
+  }
+
   function wireTabs() {
     const tabs = [...document.querySelectorAll('.fl-tabs [role=tab]')];
     tabs.forEach((t, i) => {
@@ -298,7 +384,7 @@
     show('<p class="fl-msg">Loading this week\'s leads…</p>');
     const { data: ws, error: wsErr } = await db.rpc('my_workspace');
     if (wsErr) { show(`<p class="fl-msg">Could not load your account: ${esc(wsErr.message)}</p>`); return; }
-    if (!ws.has_access) { noAccess(session.user.email); return; }
+    if (!ws.has_access) { noAccess(session.user.email); startBoard(); return; }
 
     const today = new Date(); const t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
     const monday = new Date(t0); monday.setDate(t0.getDate() - ((t0.getDay() + 6) % 7));
@@ -410,6 +496,6 @@
     document.body.appendChild(s);
   }
 
-  db.auth.getSession().then(({ data }) => data.session ? start(data.session) : (location.hash === '#signup' ? signUpForm() : signInForm()));
+  db.auth.getSession().then(({ data }) => { if (data.session) start(data.session); else { if (location.hash === '#signup') signUpForm(); else signInForm(); startBoard(); } });
   db.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN' && session) start(session); });
 })();
