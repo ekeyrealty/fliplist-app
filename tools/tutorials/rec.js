@@ -26,12 +26,21 @@ async function main(name){
   const p=await ctx.newPage();const t0=Date.now();
   p.on('pageerror',e=>console.log('ERR',e.message));
   const sleep=ms=>p.waitForTimeout(ms);
-  let n=0;
+  let n=0;const lines=[];
+  // Narration: voice/<name>/NN.mp3 (from ElevenLabs) is used when voice/<name>/lines.json has the same text for that line.
+  // Without it, the wait is a slow speaking-time estimate, so silent and narrated takes line up.
+  const vdir=path.join(__dirname,'voice',name);let vtext=[];try{vtext=JSON.parse(fs.readFileSync(path.join(vdir,'lines.json'),'utf8'))}catch(e){}
+  const {execFileSync}=require('child_process');
+  const speechMs=(i,t)=>{const f=path.join(vdir,String(i).padStart(2,'0')+'.mp3');
+    if(vtext[i]===t&&fs.existsSync(f))return Math.round(parseFloat(execFileSync('ffprobe',['-v','error','-show_entries','format=duration','-of','csv=p=0',f]).toString())*1000)+450;
+    return t.split(/\s+/).length*400+700};
+  const speak=async(t,min)=>{const i=lines.length;lines.push({i,text:t,at:(Date.now()-t0)/1000});await sleep(Math.max(min||0,speechMs(i,t)))};
   const h={p,sleep,
     async card(k,t,s,f){await p.evaluate(([k,t,s,f])=>VT.card(k,t,s,f),[k,t,s,f])},
     async hideCard(){await p.evaluate(()=>VT.hideCard());await sleep(700)},
-    async cap(t,ms=3200,num=true){await p.evaluate(([t,nn])=>VT.cap(t,nn),[t,num&&t?++n:null]);if(ms)await sleep(ms)},
-    async say(t,ms=3200){await h.cap(t,ms,false)},
+    // Show a caption and speak it; waits until the line has been spoken (at least ms).
+    async cap(t,ms=0,num=true){await p.evaluate(([t,nn])=>VT.cap(t,nn),[t,num&&t?++n:null]);if(t)await speak(t.replace(/<[^>]+>/g,''),ms);else if(ms)await sleep(ms)},
+    async say(t,ms=0){await h.cap(t,ms,false)},
     async point(loc,{hl=true,wait=900}={}){await loc.scrollIntoViewIfNeeded();const bb=await loc.boundingBox();
       await p.evaluate(([x,y])=>VT.move(x,y),[bb.x+bb.width/2,bb.y+bb.height/2]);await sleep(wait);
       if(hl)await loc.evaluate(e=>VT.hl(e,true));return bb},
@@ -48,13 +57,14 @@ async function main(name){
   await h.card(...script.title);
   await p.waitForLoadState('networkidle').catch(()=>{});
   await p.evaluate(()=>document.fonts.ready);await sleep(300);shown=Date.now();
-  await sleep(4200);
+  await sleep(600);await speak(script.title[1]+'.',3600);
   await h.hideCard();
   try{await script.run(h)}catch(e){console.log('RUN FAILED',e.message.split('\n')[0]);await p.screenshot({path:path.join(__dirname,'raw',name+'-failed.png')})}
   await h.cap(null,0);await sleep(400);
-  await h.card(...script.end);await sleep(4000);
+  await h.card(...script.end);await sleep(300);await speak(script.end[1]+'. '+script.end[2],3600);await sleep(500);
   const v=p.video();await ctx.close();await b.close();
   const src=await v.path();const out=path.join(__dirname,'raw',name+'.webm');fs.renameSync(src,out);
+  fs.writeFileSync(path.join(__dirname,'raw',name+'.lines.json'),JSON.stringify(lines,null,1));
   fs.writeFileSync(path.join(__dirname,'raw',name+'.trim'),String(((shown-t0)/1000+0.15).toFixed(2)));
   console.log('done',name,((Date.now()-t0)/1000).toFixed(1)+'s');
 }
