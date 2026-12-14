@@ -109,7 +109,7 @@ function houseArt(seed,mode='normal'){
   if(before)s+=`<rect x="${W-80}" y="${yB-24}" width="3" height="36" fill="#6E6A66"/><rect x="${W-100}" y="${yB-30}" width="44" height="18" rx="2" fill="#E5E2DD"/><text x="${W-78}" y="${yB-17}" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="8" fill="#6E6A66">NOTICE</text>`;
   return s+`</svg>`;
 }
-const media=(src,seed,mode)=>src?(isSv(src)?`<img src="${esc(src)}" alt="Google Street View of this address" crossorigin="anonymous"${svOk.has(src)?' class="sv-ok"':''} loading="lazy">`:`<img src="${esc(src)}" alt="" loading="lazy">`):house(seed,mode);
+const media=(src,seed,mode)=>src?(isSv(src)?`<img src="${esc(src)}" alt="${isSat(src)?'Google satellite view of this lot':'Google Street View of this address'}" crossorigin="anonymous"${svOk.has(src)?' class="sv-ok"':''} loading="lazy">`:`<img src="${esc(src)}" alt="" loading="lazy">`):house(seed,mode);
 
 /* ---------- Icons ---------- */
 const sv=(p,w=2)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -173,11 +173,15 @@ const SHARED_PHOTOS={
 /* Google Street View: a real street photo of each lead's address, loaded live from Google every time (Google's terms don't allow saving copies).
    Off until config.js has streetViewKey. Google answers "not found" when it has no street photo there, and the card then shows "No photo". */
 const SV_KEY=((window.FLIPLIST_CONFIG||{}).streetViewKey||'').trim(),svBad=new Set();
-const isSv=src=>typeof src==='string'&&src.startsWith('https://maps.googleapis.com/maps/api/streetview');
+const isSv=src=>typeof src==='string'&&/^https:\/\/maps\.googleapis\.com\/maps\/api\/(streetview|staticmap)/.test(src);
+const isSat=src=>typeof src==='string'&&src.startsWith('https://maps.googleapis.com/maps/api/staticmap');
 function streetView(l){if(!SV_KEY)return null;
   const where=l.addr&&/^\d/.test(l.addr)?`${l.addr}, ${l.city}`:(l.lat!=null&&l.lng!=null?`${l.lat},${l.lng}`:null);if(!where)return null;
   const u='https://maps.googleapis.com/maps/api/streetview?size=640x400&source=outdoor&return_error_code=true&location='+encodeURIComponent(where)+'&key='+encodeURIComponent(SV_KEY);
-  return svBad.has(u)?null:u}
+  if(!svBad.has(u))return u;
+  // No street photo here: show Google's satellite photo of the lot instead (needs "Maps Static API" turned on for the same key).
+  const s='https://maps.googleapis.com/maps/api/staticmap?size=640x400&scale=2&zoom=20&maptype=satellite&center='+encodeURIComponent(where)+'&markers='+encodeURIComponent('color:0x997C3E|'+where)+'&key='+encodeURIComponent(SV_KEY);
+  return svBad.has(s)?null:s}
 function svFail(t){svBad.add(t.getAttribute('src'));
   const box=t.parentElement;t.remove();if(box&&!box.querySelector(':scope>img,:scope>svg,:scope>.nophoto'))box.insertAdjacentHTML('afterbegin',house());
   clearTimeout(svT);svT=setTimeout(()=>{if(!$('#leads-view').hidden)renderLeads();if(current)paintDrawer()},400)}
