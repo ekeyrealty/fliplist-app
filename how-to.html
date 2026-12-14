@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How to use FlipList · Short video tutorials</title>
+<meta name="description" content="Six short videos, about a minute each, that show how to use FlipList: signing in, reading a lead card, finding houses by county, calling owners, saving lists and alerts.">
+<link rel="icon" href="logo-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Nunito:wght@300;400;600;700;800&display=swap">
+<link rel="stylesheet" href="assets/css/site.css?v=4">
+<link rel="stylesheet" href="assets/css/flippy.css?v=bad453df2b">
+<style>
+.vt-tips{display:flex;flex-wrap:wrap;gap:14px;margin:26px 0 0;padding:0;list-style:none}
+.vt-tips li{display:flex;align-items:center;gap:12px;background:var(--cream);border:1px solid var(--line);border-radius:14px;padding:14px 18px;font-size:18px;font-weight:600;flex:1 1 240px}
+.vt-tips svg{flex:none;width:28px;height:28px;color:var(--bronze)}
+.vt-nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;margin:30px 0 0;padding:0;list-style:none;counter-reset:v}
+.vt-nav a{display:flex;align-items:center;gap:14px;min-height:64px;padding:12px 18px;border:2px solid var(--line);border-radius:14px;text-decoration:none;color:var(--ink);font-weight:800;font-size:18px;line-height:1.3;transition:border-color .15s,background-color .15s}
+.vt-nav a:hover{border-color:var(--green);background:var(--cream)}
+.vt-n{flex:none;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:var(--green);color:#fff;font:600 20px var(--f-head)}
+.vt-list{display:grid;gap:56px;margin-top:10px}
+.vt{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:34px;align-items:start;scroll-margin-top:96px}
+.vt-player{position:relative;border-radius:16px;overflow:hidden;background:var(--green);box-shadow:0 14px 36px rgba(20,40,28,.18);border-bottom:6px solid var(--bronze)}
+.vt-player video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:var(--green)}
+.vt-body .vt-meta{display:flex;align-items:center;gap:12px;margin:0 0 10px}
+.vt-body .vt-meta .label{margin:0}
+.vt-time{font-weight:800;font-size:15px;color:var(--grey);background:var(--cream);border:1px solid var(--line);border-radius:999px;padding:3px 12px}
+.vt-body h2{font-size:clamp(30px,3.4vw,42px);color:var(--green)}
+.vt-body p{font-size:18px;margin:12px 0 0}
+.vt-steps{margin:18px 0 0;padding:0;list-style:none;counter-reset:s}
+.vt-steps li{counter-increment:s;position:relative;padding:8px 0 8px 46px;font-size:18px;line-height:1.5;border-top:1px solid var(--line)}
+.vt-steps li::before{content:counter(s);position:absolute;left:0;top:9px;width:30px;height:30px;border-radius:50%;background:var(--bronze);color:#fff;font:800 15px/30px var(--f-body);text-align:center}
+.vt-note{margin-top:14px !important;font-size:16px !important;color:var(--grey)}
+@media (max-width:860px){.vt{grid-template-columns:1fr;gap:20px}.vt-list{gap:44px}}
+</style>
+</head>
+<body>
+<header class="hdr" id="hdr"><div class="wrap">
+  <a class="logo" href="about.html" aria-label="FlipList home"><img class="icon" src="logo-icon.png" alt=""><img class="word" src="logo-word.png" alt="FlipList"></a>
+  <nav aria-label="Main">
+    <a href="about.html">About</a><a href="learn.html">Learn</a><a href="how-to.html" aria-current="page">How to use</a>
+    <a class="btn outline" href="./">Log in</a>
+  </nav>
+</div></header>
+<nav class="subnav" id="subnav" aria-label="On this page"><div class="wrap">
+  <a href="#v1">Sign in</a><a href="#v2">Read a card</a><a href="#v3">Find houses</a><a href="#v4">Call an owner</a><a href="#v5">Save a list</a><a href="#v6">Alerts</a>
+</div></nav>
+
+<main>
+<section class="hero short" style="background-image:url(assets/photos/brick-porch.webp);--pos:70% 40%">
+  <div class="wrap">
+    <p class="label fx">How to use FlipList</p>
+    <h1 class="fx" style="--d:1">Short videos, one step at a time</h1>
+    <p class="sub fx" style="--d:2">Six videos, about a minute each. Every video shows one task, slowly, with large captions, so you can watch with the sound off.</p>
+  </div>
+  <p class="credit">Photo: <a href="https://unsplash.com/@rstar50?utm_source=fliplist&amp;utm_medium=referral" target="_blank" rel="noopener">Roger Starnes Sr</a> on <a href="https://unsplash.com/?utm_source=fliplist&amp;utm_medium=referral" target="_blank" rel="noopener">Unsplash</a></p>
+</section>
+
+<section class="sec" id="start">
+  <div class="wrap">
+    <p class="label fx">Start here</p>
+    <h2 class="two-tone fx" style="--d:1"><span class="a">Pick a video</span> <span class="b">to watch</span></h2>
+    <ul class="vt-tips fx" style="--d:2">
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M10 8l6 4-6 4z" fill="currentColor"/></svg>Click a video to play it. Click again to pause.</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>Click the square in the corner of the video to make it fill the screen.</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>The steps are also written out next to each video.</li>
+    </ul>
+    <ol class="vt-nav fx" style="--d:3">
+      <li><a href="#v1"><span class="vt-n">1</span>Sign in and change your password</a></li>
+      <li><a href="#v2"><span class="vt-n">2</span>How to read a lead card</a></li>
+      <li><a href="#v3"><span class="vt-n">3</span>Find houses by state, county and city</a></li>
+      <li><a href="#v4"><span class="vt-n">4</span>Call an owner and keep notes</a></li>
+      <li><a href="#v5"><span class="vt-n">5</span>Save a list and download a spreadsheet</a></li>
+      <li><a href="#v6"><span class="vt-n">6</span>Get alerts about new houses</a></li>
+    </ol>
+  </div>
+</section>
+
+<section class="sec alt" id="videos">
+  <div class="wrap">
+    <div class="vt-list">
+
+      <article class="vt" id="v1">
+        <div class="vt-player"><video controls playsinline preload="none" poster="assets/video/1-sign-in.jpg" aria-describedby="v1-steps"><source src="assets/video/1-sign-in.mp4" type="video/mp4">Your browser can't play this video. The steps are written out next to it.</video></div>
+        <div class="vt-body">
+          <div class="vt-meta"><p class="label">Video 1 of 6</p><span class="vt-time">1 min</span></div>
+          <h2>Sign in and change your password</h2>
+          <ol class="vt-steps" id="v1-steps">
+            <li>Open FlipList. You'll see the sign-in box.</li>
+            <li>Type the email address you signed up with.</li>
+            <li>Type your password, then click <b>Sign in</b>.</li>
+            <li>To pick your own password, scroll down the menu on the left and click <b>Change password</b>.</li>
+            <li>Type a new password (at least 8 characters) and click <b>Save password</b>.</li>
+          </ol>
+          <p class="vt-note">Forgot your password? On the sign-in box, click <b>Email me a sign-in link instead</b>.</p>
+        </div>
+      </article>
+
+      <article class="vt" id="v2">
+        <div class="vt-player"><video controls playsinline preload="none" poster="assets/video/2-read-card.jpg" aria-describedby="v2-steps"><source src="assets/video/2-read-card.mp4" type="video/mp4">Your browser can't play this video. The steps are written out next to it.</video></div>
+        <div class="vt-body">
+          <div class="vt-meta"><p class="label">Video 2 of 6</p><span class="vt-time">1 min</span></div>
+          <h2>How to read a lead card</h2>
+          <ol class="vt-steps" id="v2-steps">
+            <li>The big number is how far below its area value the house is. Bigger is better.</li>
+            <li><b>Area</b> is what homes in that neighborhood are usually worth.</li>
+            <li><b>This house</b> is the value of this one house.</li>
+            <li>The tag on the photo counts the days left until the sale.</li>
+            <li>The <b>Score</b> rolls it all into one number. Higher scores come first.</li>
+            <li>Click a card to open the full page for that house. Blank boxes mean no public record had that fact.</li>
+          </ol>
+          <p class="vt-note">More detail: <a class="tlink" href="learn.html#g-read-a-card">How to read a FlipList card</a>.</p>
+        </div>
+      </article>
+
+      <article class="vt" id="v3">
+        <div class="vt-player"><video controls playsinline preload="none" poster="assets/video/3-filter.jpg" aria-describedby="v3-steps"><source src="assets/video/3-filter.mp4" type="video/mp4">Your browser can't play this video. The steps are written out next to it.</video></div>
+        <div class="vt-body">
+          <div class="vt-meta"><p class="label">Video 3 of 6</p><span class="vt-time">1 min</span></div>
+          <h2>Find houses by state, county and city</h2>
+          <ol class="vt-steps" id="v3-steps">
+            <li>Find the box called <b>Where</b>.</li>
+            <li>Under <b>State</b>, pick Mississippi or Georgia. The list changes right away.</li>
+            <li>Under <b>County</b>, pick your county.</li>
+            <li>Under <b>City or ZIP</b>, pick one town if you like.</li>
+            <li>Click <b>Show all</b> to start over.</li>
+            <li>Or type a street, city, ZIP or county in the <b>Find a house</b> box. Click the X to clear it.</li>
+          </ol>
+        </div>
+      </article>
+
+      <article class="vt" id="v4">
+        <div class="vt-player"><video controls playsinline preload="none" poster="assets/video/4-call.jpg" aria-describedby="v4-steps"><source src="assets/video/4-call.mp4" type="video/mp4">Your browser can't play this video. The steps are written out next to it.</video></div>
+        <div class="vt-body">
+          <div class="vt-meta"><p class="label">Video 4 of 6</p><span class="vt-time">1 min</span></div>
+          <h2>Call an owner and keep notes</h2>
+          <ol class="vt-steps" id="v4-steps">
+            <li>On a lead card, click the green <b>Call</b> button.</li>
+            <li>You'll see the owner's phone numbers. Numbers found in 2 sources are the most reliable.</li>
+            <li>After the call, pick how it went (for example <b>Call back</b>) and click <b>Save</b>.</li>
+            <li>Click the card to open the house's page, then type in the <b>Notepad</b>. Notes save by themselves and your team sees them.</li>
+            <li>Open <b>Talking points</b> for a friendly way to start the call.</li>
+            <li>Under <b>Assigned to</b>, pick who makes the next call.</li>
+          </ol>
+          <p class="vt-note">Before you dial, read <a class="tlink" href="learn.html#g-first-call">Your first call to an owner</a>.</p>
+        </div>
+      </article>
+
+      <article class="vt" id="v5">
+        <div class="vt-player"><video controls playsinline preload="none" poster="assets/video/5-save-list.jpg" aria-describedby="v5-steps"><source src="assets/video/5-save-list.mp4" type="video/mp4">Your browser can't play this video. The steps are written out next to it.</video></div>
+        <div class="vt-body">
+          <div class="vt-meta"><p class="label">Video 5 of 6</p><span class="vt-time">1 min</span></div>
+          <h2>Save a list and download a spreadsheet</h2>
+          <ol class="vt-steps" id="v5-steps">
+            <li>Pick the houses you want with the <b>Where</b> box.</li>
+            <li>Click <b>Save list</b>, give it a name, and click <b>Save</b>.</li>
+            <li>To keep one house, check the <b>Save</b> box on its card. It goes to <b>My picks</b>.</li>
+            <li>Click <b>Saved lists</b> in the menu on the left to see your lists. Your team sees them too.</li>
+            <li>Click <b>Export CSV</b> to download a list. Open the file with Excel or Google Sheets.</li>
+          </ol>
+        </div>
+      </article>
+
+      <article class="vt" id="v6">
+        <div class="vt-player"><video controls playsinline preload="none" poster="assets/video/6-alerts.jpg" aria-describedby="v6-steps"><source src="assets/video/6-alerts.mp4" type="video/mp4">Your browser can't play this video. The steps are written out next to it.</video></div>
+        <div class="vt-body">
+          <div class="vt-meta"><p class="label">Video 6 of 6</p><span class="vt-time">1 min</span></div>
+          <h2>Get alerts about new houses</h2>
+          <ol class="vt-steps" id="v6-steps">
+            <li>Save a list for the area you want (see video 5).</li>
+            <li>Click <b>Alerts</b> in the menu on the left.</li>
+            <li>When a new house that fits your list is filed, it shows up here and the Alerts button shows a number.</li>
+            <li>Click an alert to open that house.</li>
+            <li>Click <b>Mark all as seen</b> to clear them.</li>
+          </ol>
+          <p class="vt-note">Alerts also tell you when a sale on your list is 7 days away, or when a house comes off the list.</p>
+        </div>
+      </article>
+
+    </div>
+    <p class="fine" style="margin-top:48px">The houses, owners and phone numbers in these videos are made up for the tutorial. Real leads are only shown after you sign in.</p>
+  </div>
+</section>
+
+<section class="cta">
+  <div class="wrap">
+    <h2 class="fx">Still have a question?</h2>
+    <p class="fx" style="--d:1" data-cta-note>Click Ask Flippy at the bottom of any page, any time. Or log in and try it yourself.</p>
+    <div class="acts fx" style="--d:2"><a class="btn" href="./#signup">Create an account</a><a class="btn outline on-photo" href="./">Log in</a></div>
+  </div>
+</section>
+</main>
+
+<footer class="ftr"><div class="wrap">
+  <div class="row1">
+    <div class="logo"><img src="logo-icon.png" alt="" width="36"><img src="logo-word.png" alt="FlipList" height="21"></div>
+    <nav aria-label="Footer"><a href="about.html">About</a><a href="learn.html">Learn</a><a href="how-to.html">How to use</a><a href="./">Log in</a></nav>
+  </div>
+  <p class="src">Leads come from county foreclosure notices and county property records. Area values: county appraisal, or ZIP home values (Data provided by Zillow Group). Photos from <a href="https://unsplash.com/?utm_source=fliplist&amp;utm_medium=referral" target="_blank" rel="noopener">Unsplash</a>.</p>
+  <div class="row2"><span>© 2026 FlipList</span><span>For real estate professionals and investors · Mississippi and Georgia</span></div>
+</div></footer>
+
+<script src="assets/js/signed-in.js?v=1"></script>
+<script src="assets/js/flippy.js?v=ed90849e60"></script>
+<script>
+(function(){
+  const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+  const hdr=$('#hdr'),sub=$('#subnav'),hero=$('.hero');
+  const onScroll=()=>{const y=scrollY;hdr.classList.toggle('slim',y>40);sub.classList.toggle('show',y>hero.offsetHeight-120)};
+  addEventListener('scroll',onScroll,{passive:true});onScroll();
+  const links=$$('#subnav a'),secs=links.map(a=>document.querySelector(a.getAttribute('href')));
+  const so=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-45% 0px -50% 0px'});
+  secs.forEach(s=>s&&so.observe(s));
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;e.target.classList.add('in');io.unobserve(e.target)}),{threshold:.12});
+  $$('.fx').forEach(el=>io.observe(el));
+  // One video at a time: starting one pauses any other that is playing.
+  const vids=$$('video');
+  vids.forEach(v=>v.addEventListener('play',()=>vids.forEach(o=>{if(o!==v&&!o.paused)o.pause()})));
+})();
+</script>
+</body>
+</html>
