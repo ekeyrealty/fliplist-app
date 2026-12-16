@@ -38,6 +38,8 @@ const venueOf=l=>l.venue||(countyOf(l)||{}).venue||(l.st==='GA'?l.cty+' County C
 const STAGES={pre:['Pre-Foreclosure','pre','Default document filed (NOD, lis pendens, or notice of sale)'],auction:['Auction','auction','Trustee or sheriff sale notice filed, with a sale date'],reo:['Bank Owned / REO','reo','Lender-owned after a failed auction'],cured:['Cured / Sold','cured','Loan brought current, or sold before the sale'],postponed:['Postponed','auction','Sale date moved; still headed to auction'],cancelled:['Cancelled','cured','Sale cancelled'],sold:['Sold','cured','Sold at or after the sale']};
 const LISTED=['pre','auction','postponed'];
 const stageOf=l=>l.stage||(l.sale?'auction':'pre');
+// Eric asked (Dec 16) to drop pre-foreclosures (behind on the loan, no sale date yet) from the site. Leads stay in the database; the site just doesn't load them.
+const notPre=l=>stageOf(l)!=='pre';STATES.forEach(s=>{const keep=LEADS[s].filter(notPre);LEADS[s].splice(0,LEADS[s].length,...keep)});
 /* Balance: the lender's figure when public, else the database's estimate from the original loan amount and date.
    Equity and LTV worked out from an estimate are marked ≈ wherever they show. */
 const balOf=l=>l.bal!=null?l.bal:l.estBal;
@@ -138,7 +140,7 @@ const VIEWS=[['all','All leads',I.all],['todo','To call',I.todo],['hot','Interes
 /* ---------- Leads ---------- */
 let q='';
 const PROB={rows:null,err:null,busy:null,shown:60,mainShown:24,q:'',cty:'',stage:'',since:'all',has:''};
-let county=window.FL_START_MARKET||'ALL',filters={cty:'',place:'',filed:9999,days:14,spread:1,stage:'',from:'',to:'',equity:false,absentee:false,vacant:false,beds:0,baths:0,fore:true,pre:true,prob:true,ids:null},area=null,view='all',sortBy='score',layout=store.get('layout2','grid');
+let county=window.FL_START_MARKET||'ALL',filters={cty:'',place:'',filed:9999,days:14,spread:1,stage:'',from:'',to:'',equity:false,absentee:false,vacant:false,beds:0,baths:0,fore:true,prob:true,ids:null},area=null,view='all',sortBy='score',layout=store.get('layout2','grid');
 const isHot=l=>['interested','meeting'].includes(S(l.id).outcome);
 const occTxt=l=>l.occ==='Absentee'?'Absentee owner':l.occ==='Occupied'?'Owner lives there':l.occ||'Occupancy not checked';
 const nv=v=>v==null?'—':v;
@@ -155,7 +157,7 @@ const scoreCol=s=>s>=70?'var(--sea)':s>=50?'var(--coral)':'#C4BFB6';
 function inArea(l){if(!area)return true;if(l.lat==null)return false;if(area.type==='circle')return miles(area.c,[l.lat,l.lng])*1609.34<=area.r;
   const p=area.pts,x=l.lng,y=l.lat;let inside=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const yi=p[i][0],xi=p[i][1],yj=p[j][0],xj=p[j][1];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))inside=!inside}return inside}
 function matches(l,f,st){const age=l.hasFiled===false||!l.filed?null:Math.round((TODAY-d(l.filed))/dayMs),gp=gapOf(l);
-  return inSt(l.st,st)&&(stageOf(l)==='pre'?f.pre!==false:f.fore!==false)&&(!f.ids||f.ids.includes(l.id))&&LISTED.includes(stageOf(l))&&ctyHit(l,f.cty)&&(!f.place||l.town===f.place||l.zip===f.place)
+  return inSt(l.st,st)&&(stageOf(l)!=='pre'&&f.fore!==false)&&(!f.ids||f.ids.includes(l.id))&&LISTED.includes(stageOf(l))&&ctyHit(l,f.cty)&&(!f.place||l.town===f.place||l.zip===f.place)
     &&(f.filed>=9999||(age!=null&&age<=f.filed))&&(!f.days||l.sale==null||daysTo(l.sale)>=f.days)&&(!f.from||(l.sale&&l.sale>=f.from))&&(!f.to||(l.sale&&l.sale<=f.to))
     &&(!f.stage||stageOf(l)===f.stage)&&(!f.beds||(l.bd!=null&&l.bd>=f.beds))&&(!f.baths||(l.ba!=null&&l.ba>=f.baths))&&(!f.equity||isHighEq(l))&&(!f.absentee||isAbs(l))&&(!f.vacant||l.vacant===true)
     &&(f.spread===0||(f.spread===1?(gp==null||gp>0):(gp!=null&&gp>=f.spread)))}
@@ -224,7 +226,7 @@ function renderNav(all){
 }
 const counted={};
 function countUp(el,to,key,fmtFn=v=>Math.round(v)){const from=counted[key]??0;counted[key]=to;if(reduce||from===to){el.textContent=fmtFn(to);return}const t0=performance.now(),dur=700;(function f(t){const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);el.textContent=fmtFn(from+(to-from)*e);if(p<1)requestAnimationFrame(f)})(t0)}
-function emptyMsg(){if(filters.fore===false&&filters.pre===false)return filters.prob?'No probate leads match. Check Pre-foreclosures or Foreclosure sales on the right to see houses too.':'Check Pre-foreclosures, Foreclosure sales or Probates on the right to see leads.';if(filters.ids)return 'None of your checked houses are on the list right now.';const c=filters.cty&&cSel(),s=c?statusOf(c):null;
+function emptyMsg(){if(filters.fore===false)return filters.prob?'No probate leads match. Check Foreclosure sales on the right to see houses too.':'Check Foreclosure sales or Probates on the right to see leads.';if(filters.ids)return 'None of your checked houses are on the list right now.';const c=filters.cty&&cSel(),s=c?statusOf(c):null;
   if(c&&s==='not_yet')return `${c.name} County is not covered yet: ${c.note||STATUS.not_yet[1].toLowerCase()}. Pick a Live county, or check back.`;
   if(!LEADS[county].length){const on=countiesOf(county).filter(x=>['live','partial'].includes(statusOf(x))).map(x=>x.name+' County');return on.length?`No ${COUNTY[county]} leads yet. ${on.join(', ')} ${on.length===1?'is':'are'} connected, and new filings show up here as they're found.`:`No ${COUNTY[county]} leads yet. No county here is connected to a notice source yet. Each county's status is shown under the picker.`}
   return 'No leads match these filters. Try a longer filing window, any sale date, or Show all.'}
@@ -295,7 +297,7 @@ $('#lay-grid').addEventListener('click',()=>{layout='grid';store.set('layout2',l
 $('#lay-list').addEventListener('click',()=>{layout='list';store.set('layout2',layout);renderLeads()});
 $('#q-search').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();$('#q-x').hidden=!e.target.value;renderLeads();suggest(e.target.value)});
 /* ---------- Search suggestions: places (county, city, ZIP) and houses, matched letters in bold ---------- */
-const FDEF={filed:9999,days:14,spread:1,stage:'',from:'',to:'',equity:false,absentee:false,vacant:false,beds:0,baths:0,fore:true,pre:true,prob:true,ids:null};
+const FDEF={filed:9999,days:14,spread:1,stage:'',from:'',to:'',equity:false,absentee:false,vacant:false,beds:0,baths:0,fore:true,prob:true,ids:null};
 const AC_IC={county:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2z"/><path d="M9 3v16M15 5v16"/></svg>',
   city:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
   house:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>'};
@@ -342,11 +344,11 @@ $('#q-ac').addEventListener('mousedown',e=>e.preventDefault());
 $('#q-ac').addEventListener('click',e=>{const b=e.target.closest('.ac-i');if(b)pickAc([...document.querySelectorAll('#q-ac .ac-i')].indexOf(b))});
 document.addEventListener('click',e=>{if(!e.target.closest('.bigsearch'))closeAc()});
 $('#q-x').addEventListener('click',()=>{$('#q-search').value='';q='';$('#q-x').hidden=true;closeAc();renderLeads();$('#q-search').focus()});
-/* ---------- Right side: Show me (Foreclosures, Probates, Absentee owners) ---------- */
-function paintFilterBar(){const base={...filters,absentee:false,fore:true,pre:true},pool=LEADS[county].filter(l=>matches(l,base,county)&&inArea(l)),ab=pool.filter(isAbs).length,npre=pool.filter(l=>stageOf(l)==='pre').length,nfore=pool.length-npre;
-  $('#t-fore').checked=filters.fore!==false;$('#t-pre').checked=filters.pre!==false;$('#t-prob').checked=!!filters.prob;$('#t-abs').checked=!!filters.absentee;
-  $('#t-fore-n').textContent=`${nfore} ${nfore===1?'house':'houses'} · auction date set`;$('#t-pre-n').textContent=`${npre} ${npre===1?'house':'houses'} · behind on the loan, no auction yet`;$('#t-prob-n').textContent=PROB.rows?`${PROB.rows.length.toLocaleString()} estates · Mississippi`:PROB.err?'Could not load right now':'Estate records · Mississippi';$('#t-abs-n').textContent=`${ab} ${ab===1?'house':'houses'} · owner lives somewhere else`}
-[['#t-fore','fore'],['#t-pre','pre'],['#t-prob','prob'],['#t-abs','absentee']].forEach(([id,k])=>$(id).addEventListener('change',e=>{filters[k]=e.target.checked;if(k==='prob'){PROB.mainShown=24;if(e.target.checked)loadProbate()}renderLeads();buildDealPick()}));
+/* ---------- Right side: Show me (Foreclosures, Probates, Absentee owners). Pre-foreclosures (no sale date yet) are not listed: Eric asked to drop that category. ---------- */
+function paintFilterBar(){const base={...filters,absentee:false,fore:true},pool=LEADS[county].filter(l=>matches(l,base,county)&&inArea(l)),ab=pool.filter(isAbs).length,nfore=pool.length;
+  $('#t-fore').checked=filters.fore!==false;$('#t-prob').checked=!!filters.prob;$('#t-abs').checked=!!filters.absentee;
+  $('#t-fore-n').textContent=`${nfore} ${nfore===1?'house':'houses'} · auction date set`;$('#t-prob-n').textContent=PROB.rows?`${PROB.rows.length.toLocaleString()} estates · Mississippi`:PROB.err?'Could not load right now':'Estate records · Mississippi';$('#t-abs-n').textContent=`${ab} ${ab===1?'house':'houses'} · owner lives somewhere else`}
+[['#t-fore','fore'],['#t-prob','prob'],['#t-abs','absentee']].forEach(([id,k])=>$(id).addEventListener('change',e=>{filters[k]=e.target.checked;if(k==='prob'){PROB.mainShown=24;if(e.target.checked)loadProbate()}renderLeads();buildDealPick()}));
 $('#sort').addEventListener('change',e=>{sortBy=e.target.value;renderLeads()});
 let uploadFor=null;
 $('#leads').addEventListener('click',e=>{
@@ -421,9 +423,9 @@ function fieldHtml([key,lab,type='text',req,hint],val,pre){const id=pre+'-'+key,
   else input=`<input id="${id}" name="${key}" type="${type==='date'?'date':type==='url'?'url':'text'}" ${type==='money'?'inputmode="decimal" data-money="1"':''} ${req?'required':''} value="${esc(v)}" autocomplete="off">`;
   return `<div class="field${type==='area'?' wide':''}"><label for="${id}">${lab}${req?' *':''}</label>${input}${hint?`<small class="hint" style="margin:0">${hint}</small>`:''}</div>`}
 const readVal=el=>{const v=el.value.trim();if(el.name==='vacant')return v===''?'':v==='true';if(el.dataset.money)return v===''?'':Number(v.replace(/[^0-9.]/g,''));return v};
-function replaceLeads(by,owners){for(const s of STATES)LEADS[s].splice(0,LEADS[s].length,...(by[s]||[]));ALL.splice(0,ALL.length,...STATES.flatMap(s=>LEADS[s]));Object.assign(OWNERS,owners);fillPicker();go()}
+function replaceLeads(by,owners){for(const s of STATES)LEADS[s].splice(0,LEADS[s].length,...(by[s]||[]).filter(notPre));ALL.splice(0,ALL.length,...STATES.flatMap(s=>LEADS[s]));Object.assign(OWNERS,owners);fillPicker();go()}
 window.FL_REPLACE=replaceLeads;
-function upsertLead(l,owner){for(const s of STATES){const i=LEADS[s].findIndex(x=>x.id===l.id);if(i>=0)LEADS[s].splice(i,1)}(LEADS[l.st]=LEADS[l.st]||[]).push(l);const j=ALL.findIndex(x=>x.id===l.id);j>=0?ALL.splice(j,1,l):ALL.push(l);OWNERS[l.id]=owner}
+function upsertLead(l,owner){for(const s of STATES){const i=LEADS[s].findIndex(x=>x.id===l.id);if(i>=0)LEADS[s].splice(i,1)}if(notPre(l))(LEADS[l.st]=LEADS[l.st]||[]).push(l);const j=ALL.findIndex(x=>x.id===l.id);j>=0?ALL.splice(j,1,l):ALL.push(l);OWNERS[l.id]=owner}
 function openAdd(pre){if(!pre||pre instanceof Event){pre=null;INBOX_PICK=null}
   const def=(realCounties(county).find(c=>cHit(c,filters.cty))||realCounties(county)[0]||{}).id;
   $('#add-form').innerHTML=`<h3 id="af-title" style="font-size:22px">Add a lead found by hand</h3><p class="hint" style="margin:0">For houses found on auction or notice sites. If the same house is already open in that county, it's merged into that lead instead of added twice.</p>
@@ -968,7 +970,7 @@ function metricOf(m,ls){if(!ls.length)return null;if(m==='count')return ls.lengt
 function drawCounties(){
   if(!lmap||!countyLayer)return;countyLayer.clearLayers();
   const metric=$('#heat').value,cs=countiesOf(county).filter(c=>c.shape),vals={};
-  if(metric)cs.forEach(c=>{vals[c.st+c.name]=metricOf(metric,LEADS[county].filter(l=>l.cty===c.name&&l.st===c.st&&['pre','auction'].includes(stageOf(l))))});
+  if(metric)cs.forEach(c=>{vals[c.st+c.name]=metricOf(metric,LEADS[county].filter(l=>l.cty===c.name&&l.st===c.st&&stageOf(l)==='auction'))});
   const nums=Object.values(vals).filter(v=>v!=null),lo=Math.min(...nums),hi=Math.max(...nums);
   const colOf=v=>v==null?null:RAMP[hi===lo?2:Math.min(4,Math.floor((v-lo)/(hi-lo)*5))];
   cs.forEach(c=>{const sel=cHit(c,filters.cty),v=vals[c.st+c.name],fill=metric?colOf(v):null,n=LEADS[county].filter(l=>l.cty===c.name&&l.st===c.st).length;
