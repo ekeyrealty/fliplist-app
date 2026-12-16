@@ -550,6 +550,32 @@ let leadFrom='all',leadPushed=false,baseTitle=document.title;
 const leadHash=()=>{const m=location.hash.match(/^#lead\/(.+)$/);return m?decodeURIComponent(m[1]):null};
 function openLead(id){if(!byId(id))return;if(leadHash()===id){showLead(id);return}if(!leadHash())leadFrom=route();leadPushed=true;location.hash='lead/'+encodeURIComponent(id)}
 function showLead(id){current=byId(id);if(!current)return;lastId=id;gi=0;paintDrawer();$('#d-scroll').scrollTop=0;document.title=current.addr+' · FlipList';$('#drawer').classList.add('open');$('#drawer').setAttribute('aria-hidden','false');$('#scrim').classList.add('open');document.body.style.overflow='hidden';setTimeout(()=>{const x=$('#d-close');x&&x.focus()},60)}
+/* ---------- Deed of trust (Eric, Dec 16 2026): a PDF copy of the recorded deed of trust per house.
+   Staff upload it; anyone who can see the lead can view or download it. Files live in the private
+   Supabase Storage bucket "deeds" at <lead id>/deed-of-trust.pdf (bucket and rules: fliplist repo migration). ---------- */
+const DEED_FILE='deed-of-trust.pdf';
+async function loadDeed(id){
+  const box=$('#dot-box');if(!box)return;
+  const st=window.FL_DB&&window.FL_DB.storage,still=()=>document.contains(box)&&current&&current.id===id;
+  const up=has=>ADMIN?`<label class="b3 ghost sm" style="cursor:pointer">${I.up}${has?'Replace PDF':'Upload PDF'}<input type="file" accept="application/pdf,.pdf" data-deed-up hidden></label>`:'';
+  const wire=()=>{const inp=box.querySelector('[data-deed-up]');if(!inp)return;inp.addEventListener('change',async()=>{const f=inp.files[0];if(!f)return;
+    if(!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name)){toast('Choose a PDF file');return}
+    if(f.size>25*1024*1024){toast('That PDF is over 25 MB');return}
+    box.innerHTML='<p class="hint" style="margin:0">Uploading…</p>';
+    const {error}=await st.from('deeds').upload(`${id}/${DEED_FILE}`,f,{upsert:true,contentType:'application/pdf'});
+    if(error){toast('Upload failed: '+error.message)}else toast('Deed of trust saved');loadDeed(id)})};
+  if(!st){box.innerHTML='<p class="hint" style="margin:0">No copy on file yet.</p>';return}
+  try{
+    const {data,error}=await st.from('deeds').list(id,{limit:10});if(error)throw error;if(!still())return;
+    const f=(data||[]).find(x=>x.name===DEED_FILE);
+    if(!f){box.innerHTML=`<p class="hint" style="margin:0 0 10px">No copy on file yet.${ADMIN?' Upload the recorded deed of trust as a PDF and the whole team can open it.':''}</p>${up(false)}`;wire();return}
+    const path=`${id}/${DEED_FILE}`,name=('Deed of trust - '+(current.addr||id)).replace(/[^\w .,#-]/g,'')+'.pdf';
+    const [v,dl]=await Promise.all([st.from('deeds').createSignedUrl(path,3600),st.from('deeds').createSignedUrl(path,3600,{download:name})]);
+    if(v.error)throw v.error;if(!still())return;
+    const when=f.updated_at||f.created_at;
+    box.innerHTML=`<div class="checks"><a class="b3 sea sm" href="${esc(v.data.signedUrl)}" target="_blank" rel="noopener">${I.book}View deed of trust ↗</a>${dl.data?`<a class="b3 ghost sm" href="${esc(dl.data.signedUrl)}">${I.down}Download PDF</a>`:''}${up(true)}</div>${when?`<p class="hint" style="margin-top:8px">Added ${esc(short(String(when).slice(0,10)))}.</p>`:''}`;wire();
+  }catch(e){if(!still())return;box.innerHTML=/not found|bucket/i.test(e.message||'')?'<p class="hint" style="margin:0">Deed of trust copies aren\'t switched on yet.</p>':'<p class="hint" style="margin:0">Couldn\'t check for a copy right now. Try again in a minute.</p>'}
+}
 function paintDrawer(){
   const l=current,id=l.id,st=S(id),n=daysTo(l.sale),ph=allPhotos(l),ownN=(photos[id]||[]).length,sc=score(l);
   const todayPos=l.sale?Math.max(0,Math.min(100,(TODAY-d(l.filed))/Math.max(1,d(l.sale)-d(l.filed))*100)):0;
@@ -596,6 +622,7 @@ function paintDrawer(){
      <div class="checks" style="margin-top:12px"><a class="b3 ghost sm" href="${gmaps(l)}" target="_blank" rel="noopener">${I.route}Google Maps ↗</a>${l.approx?'':`<a class="b3 ghost sm" href="${street(l)}" target="_blank" rel="noopener">${I.cam}Open in Google Street View ↗</a>`}${l.url?`<a class="b3 ghost sm" href="${esc(l.url)}" target="_blank" rel="noopener">${I.todo}${l.src==='listing'?'View the listing':'View the notice'} ↗</a>`:''}</div>
      ${l.approx?'<p class="hint" style="margin-top:8px">New street. The map pin is approximate.</p>':''}
        ${flags(l)}</section>
+     <section class="pp-sec" id="dot-sec"><h3>Deed of trust</h3><div id="dot-box"><p class="hint" style="margin:0">Checking for a copy…</p></div></section>
      <section class="pp-sec"><h3>Owner and contact</h3>
      ${facts([['Owner on title',OWNERS[id]],['Owner mailing address',l.mail,'Not in the record'],['Absentee Owner',isAbs(l)?'Yes':l.absentee===false||l.occ==='Occupied'?'No, lives there':null,'Not checked'],['Out-of-state owner',isOOS(l)?'Yes':l.mail?'No':null,'Not checked'],['Vacant',l.vacant===true?'Yes'+(l.vacSrc?' ('+l.vacSrc+')':''):l.vacant===false?'No'+(l.vacSrc?' ('+l.vacSrc+')':''):null,'Not checked']])}
      ${l.dnc?`<p class="rnote dnc" style="margin:10px 0 0">${I.warn}<b>Do not call this owner.</b> Contact the estate instead. See the research notes below.</p>`:''}
@@ -663,6 +690,7 @@ function paintDrawer(){
   ['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('over')}));
   ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('over')}));
   dz.addEventListener('drop',async e=>{const files=[...e.dataTransfer.files].filter(f=>f.type.startsWith('image/'));if(!files.length)return;const urls=await Promise.all(files.map(f=>shrink(f)));setPhotos(id,[...(photos[id]||[]),...urls]);gi=photos[id].length-urls.length;paintDrawer();renderLeads();toast('Photos added');burst(innerWidth-200,200,30)});
+  loadDeed(id);
 }
 function facts(rows){return `<div class="d-facts">${rows.map(([k2,v,blank])=>`<div><div class="k">${k2}</div><div class="v${v==null||v===''?' blank':''}">${v==null||v===''?esc(blank||'—'):esc(v)}</div></div>`).join('')}</div>`}
 function compsBlock(l){
