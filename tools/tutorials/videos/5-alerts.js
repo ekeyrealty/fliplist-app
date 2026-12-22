@@ -3,7 +3,7 @@ title:['How to use FlipList · Video 5 of 5','Get alerts about new houses','Aler
 end:['Video 5 of 5 · Done','You are all set','Questions? Click Ask Flippy, or read the guides on the Learn page.'],
 async run(h){const p=h.p;
   await h.say('Alerts work from your saved lists. First, save a list for the area you want.');
-  const st=p.locator('select').filter({has:p.locator('option',{hasText:'Both states'})}).first();
+  const st=p.locator('select').filter({has:p.locator('option',{hasText:'All States'})}).first();
   await h.scrollTo(st,'center');await h.select(st,await st.locator('option',{hasText:'Mississippi'}).first().innerText());
   const cty=p.locator('select').filter({has:p.locator('option',{hasText:/counties/})}).first();
   await h.select(cty,await cty.locator('option',{hasText:'DeSoto'}).first().innerText());

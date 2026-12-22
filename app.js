@@ -399,7 +399,7 @@ const radio=n=>(document.querySelector(`input[name="${n}"]:checked`)||{value:''}
 const setRadio=(n,v)=>{const r=document.querySelector(`input[name="${n}"][value="${v}"]`);if(r)r.checked=true};
 function readQuery(){county=$('#q-state').value;filters={...filters,cty:$('#q-county').value,place:$('#q-place').value};if(typeof lmap!=='undefined'&&lmap)lmap._fitted=false}
 function fillPicker(){
-  $('#q-state').innerHTML=['ALL',...STATES].map(s=>`<option value="${s}">${s==='ALL'?'Both states':COUNTY[s]}${LEADS[s].length?` (${LEADS[s].length})`:''}</option>`).join('');$('#q-state').value=county;
+  $('#q-state').innerHTML=['ALL',...STATES].map(s=>`<option value="${s}">${s==='ALL'?'All States':COUNTY[s]}${LEADS[s].length?` (${LEADS[s].length})`:''}</option>`).join('');$('#q-state').value=county;
   const cs=countiesOf(county),cnt=c=>LEADS[county].filter(l=>l.cty===c.name&&l.st===c.st).length;
   $('#q-county').innerHTML=`<option value="">All ${cs.length} counties</option>`+[...cs].sort((x,y)=>(cnt(y)>0)-(cnt(x)>0)).map(c=>`<option value="${esc(ctyKey(c))}">${esc(c.name)} County${county==='ALL'?', '+c.st:''} · ${cnt(c)?'🟢 '+cnt(c)+(cnt(c)===1?' house':' houses'):'🔴 0'}</option>`).join('');$('#q-county').value=filters.cty;
   const pool=LEADS[county].filter(l=>ctyHit(l,filters.cty)),towns=[...new Set(pool.map(l=>l.town).filter(Boolean))].sort(),zips=[...new Set(pool.map(l=>l.zip).filter(Boolean))].sort();

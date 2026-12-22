@@ -2,7 +2,7 @@ module.exports={
 title:['How to use FlipList · Video 4 of 5','Save a list and download a spreadsheet','Keep the houses you care about, and take them into Excel or Google Sheets.'],
 end:['Video 4 of 5 · Done','Your list is saved','Next video: get alerts about new houses.'],
 async run(h){const p=h.p;
-  const st=p.locator('select').filter({has:p.locator('option',{hasText:'Both states'})}).first();
+  const st=p.locator('select').filter({has:p.locator('option',{hasText:'All States'})}).first();
   await h.scrollTo(st,'center');
   await h.say('First, pick the houses you want. Here we choose Mississippi.');
   await h.select(st,await st.locator('option',{hasText:'Mississippi'}).first().innerText());

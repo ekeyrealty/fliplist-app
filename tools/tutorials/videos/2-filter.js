@@ -3,7 +3,7 @@ title:['How to use FlipList · Video 2 of 5','Find houses by state, county and c
 end:['Video 2 of 5 · Done','Now you can narrow the list','Next video: call an owner and keep notes.'],
 async run(h){const p=h.p;
   await h.say('The list starts with houses in both Mississippi and Georgia.');
-  const st=p.locator('select').filter({has:p.locator('option',{hasText:'Both states'})}).first();
+  const st=p.locator('select').filter({has:p.locator('option',{hasText:'All States'})}).first();
   await h.scrollTo(st,'center');await h.point(st);
   await h.cap('To pick a state, go to the box called Where, and choose from the State list.');
   await h.select(st,await st.locator('option',{hasText:'Mississippi'}).first().innerText());
