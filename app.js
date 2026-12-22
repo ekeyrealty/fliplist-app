@@ -51,6 +51,29 @@ const isHighEq=l=>{const p=eqPct(l),t=ltvOf(l),e=eqOf(l);return (p!=null&&p>=.5)
 const isUpside=l=>{const e=eqOf(l);return e!=null&&e<0};
 const isAbs=l=>l.absentee===true||l.occ==='Absentee';
 const isOOS=l=>l.oos!=null?l.oos:!!(l.mail&&/,\s*([A-Z]{2})\s+\d{5}/.test(l.mail)&&RegExp.$1!==l.st);
+/* FEMA flood zone at the map pin, from FEMA's free National Flood Hazard Layer. A job in the fliplist repo saves it for every lead;
+   a house page asks FEMA itself when none is saved yet. No FEMA map says so, and a failed lookup stays blank. */
+const FLOOD={high:'High risk',moderate:'Moderate risk',low:'Low risk',levee:'Protected by a levee',undetermined:'Not determined by FEMA',unmapped:'No FEMA digital map here'};
+const floodTxt=l=>FLOOD[l.flood]?FLOOD[l.flood]+(l.floodZone?` (Zone ${l.floodZone})`:''):null;
+const FEMA_ZONES='https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28/query';
+function floodRisk(a){const z=(a.FLD_ZONE||'').trim().toUpperCase(),s=(a.ZONE_SUBTY||'').toUpperCase();
+  if((a.SFHA_TF||'').trim().toUpperCase()==='T'||(/^[AV]/.test(z)&&!z.startsWith('AREA')))return 'high';
+  if(s.includes('LEVEE'))return 'levee';
+  if(z==='B'||(z==='X'&&/\b(0\.2|1) PCT/.test(s)))return 'moderate';
+  return z==='X'||z==='C'?'low':'undetermined'}
+async function femaZones(lat,lng,meters){
+  const p=new URLSearchParams({geometry:lng+','+lat,geometryType:'esriGeometryPoint',inSR:4326,spatialRel:'esriSpatialRelIntersects',outFields:'FLD_ZONE,ZONE_SUBTY,SFHA_TF',returnGeometry:'false',f:'json'});
+  if(meters){p.set('distance',meters);p.set('units','esriSRUnit_Meter')}
+  const r=await fetch(FEMA_ZONES+'?'+p);if(!r.ok)throw new Error('FEMA map '+r.status);
+  const j=await r.json();if(!j.features)throw new Error('FEMA map error');return j.features.map(f=>f.attributes)}
+// The zone at the pin, plus whether a high-risk zone starts within 30 m, because a pin can sit on the street.
+async function floodLookup(l){
+  const order=['high','levee','moderate','undetermined','low'],here=(await femaZones(l.lat,l.lng)).sort((x,y)=>order.indexOf(floodRisk(x))-order.indexOf(floodRisk(y)));
+  if(!here.length)return {risk:'unmapped',zone:null,near:null};
+  const risk=floodRisk(here[0]);
+  return {risk,zone:(here[0].FLD_ZONE||'').trim()||null,near:risk!=='high'&&(await femaZones(l.lat,l.lng,30)).some(x=>floodRisk(x)==='high')}}
+const setFlood=(l,f)=>{l.flood=f.risk;l.floodZone=f.zone;l.floodNear=!!f.near};
+const femaMap=l=>'https://msc.fema.gov/portal/search?AddressQuery='+encodeURIComponent(l.addr+', '+l.city);
 const longDate=s=>!s?'not scheduled yet':d(s).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
 const asOf=l=>l.asof?new Date(l.asof).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):null;
 function badges(l){const s=STAGES[stageOf(l)],b=[`<span class="bdg ${s[1]}" title="${esc(s[2])}">${s[0]}</span>`];
@@ -261,6 +284,7 @@ function card(l,i){
      <p class="lc-price">${gp==null?'<b class="none">Value not matched yet</b>':gp>0?`<b>${k(gp)}</b><span>below area value</span>`:`<b class="over">${k(-gp)}</b><span>over area value</span>`}<span class="lc-score" data-tip="<b>Deal score ${sc}</b><br>Gap below area value, time left, equity, phone match and owner, rolled into one number.">Score ${sc}</span></p>
      <p class="lc-vals"${l.val!=null&&l.valSrc?` title="This house: ${esc(l.valSrc)}"`:''}><b>Area ${kOr(l.nbhd)}</b> · <b>This house ${kOr(l.val)}</b></p>
      <p class="lc-spec">${spec.length?spec.join('<i>|</i>'):'Beds, baths and size not listed'}</p>
+     ${l.flood==='high'?`<p class="lc-flood">${I.warn}High flood risk${l.floodZone?' (Zone '+esc(l.floodZone)+')':''}</p>`:''}
      <h3 class="lc-addr">${esc(l.addr)}, <span>${esc(l.city)}</span></h3>
      <p class="lc-stage"><i class="pp-dot ${stg}"></i><span>${l.sale?'Sale '+short(l.sale)+(l.time?', '+esc(l.time):''):'No sale date yet'}${l.open!=null?' · Opening bid '+k(l.open):''}</span></p>
      <div class="cfoot"><span class="status ${st.outcome?'s-'+st.outcome:''}">${l.dnc&&!st.outcome?'Do not call':st.outcome?outLabel[st.outcome]:'Not called'}</span>
@@ -375,7 +399,7 @@ const radio=n=>(document.querySelector(`input[name="${n}"]:checked`)||{value:''}
 const setRadio=(n,v)=>{const r=document.querySelector(`input[name="${n}"][value="${v}"]`);if(r)r.checked=true};
 function readQuery(){county=$('#q-state').value;filters={...filters,cty:$('#q-county').value,place:$('#q-place').value};if(typeof lmap!=='undefined'&&lmap)lmap._fitted=false}
 function fillPicker(){
-  $('#q-state').innerHTML=['ALL',...STATES].map(s=>`<option value="${s}">${s==='ALL'?'Both states':COUNTY[s]}${LEADS[s].length?` (${LEADS[s].length})`:''}</option>`).join('');$('#q-state').value=county;
+  $('#q-state').innerHTML=['ALL',...STATES].map(s=>`<option value="${s}">${s==='ALL'?'All States':COUNTY[s]}${LEADS[s].length?` (${LEADS[s].length})`:''}</option>`).join('');$('#q-state').value=county;
   const cs=countiesOf(county),cnt=c=>LEADS[county].filter(l=>l.cty===c.name&&l.st===c.st).length;
   $('#q-county').innerHTML=`<option value="">All ${cs.length} counties</option>`+[...cs].sort((x,y)=>(cnt(y)>0)-(cnt(x)>0)).map(c=>`<option value="${esc(ctyKey(c))}">${esc(c.name)} County${county==='ALL'?', '+c.st:''} · ${cnt(c)?'🟢 '+cnt(c)+(cnt(c)===1?' house':' houses'):'🔴 0'}</option>`).join('');$('#q-county').value=filters.cty;
   const pool=LEADS[county].filter(l=>ctyHit(l,filters.cty)),towns=[...new Set(pool.map(l=>l.town).filter(Boolean))].sort(),zips=[...new Set(pool.map(l=>l.zip).filter(Boolean))].sort();
@@ -480,8 +504,8 @@ $('#savebar').addEventListener('submit',async e=>{e.preventDefault();const ls=fi
   try{const s=await listsApi.save(li);LISTS.unshift(s);$('#savebar').hidden=true;renderNav();toast(`Saved “${s.name}”`)}catch(err){toast('Could not save the list: '+(err.message||err))}});
 const csvCell=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 function exportCsv(ls,name){
-  const H=['Address','City','State','ZIP','County','Stage','Notice type','Filed','Sale date','Sale time','Sale venue','Days to sale','Opening bid','Default amount','Est. value','Est. value source','Area value','Below area value','Original loan','Loan balance','Est. balance','Est. balance note','ARV','ARV source','Equity','LTV %','Owner','Owner mailing address','Absentee owner','Vacant','APN','Source','Source link','Data as of'];
-  const rows=ls.map(l=>[l.addr,l.town,l.st,l.zip,l.cty,STAGES[stageOf(l)][0],l.ntype,l.hasFiled===false?'':l.filed,l.sale,l.time,venueOf(l),daysTo(l.sale),l.open,l.def,l.val,l.val!=null?l.valSrc:null,l.nbhd,gapOf(l),l.bid,l.bal,l.estBal,l.estBalNote,l.arv,l.arvSrc,eqOf(l),ltvOf(l)==null?'':Math.round(ltvOf(l)*100),OWNERS[l.id],l.mail,isAbs(l)?'Yes':l.absentee===false?'No':'',l.vacant===true?'Yes':l.vacant===false?'No':'',l.parcel,l.srcName,l.url,l.asof?String(l.asof).slice(0,10):'']);
+  const H=['Address','City','State','ZIP','County','Stage','Notice type','Filed','Sale date','Sale time','Sale venue','Days to sale','Opening bid','Default amount','Est. value','Est. value source','Area value','Below area value','Original loan','Loan balance','Est. balance','Est. balance note','ARV','ARV source','Equity','LTV %','Owner','Owner mailing address','Absentee owner','Vacant','Flood risk','FEMA flood zone','High-risk flood zone nearby','APN','Source','Source link','Data as of'];
+  const rows=ls.map(l=>[l.addr,l.town,l.st,l.zip,l.cty,STAGES[stageOf(l)][0],l.ntype,l.hasFiled===false?'':l.filed,l.sale,l.time,venueOf(l),daysTo(l.sale),l.open,l.def,l.val,l.val!=null?l.valSrc:null,l.nbhd,gapOf(l),l.bid,l.bal,l.estBal,l.estBalNote,l.arv,l.arvSrc,eqOf(l),ltvOf(l)==null?'':Math.round(ltvOf(l)*100),OWNERS[l.id],l.mail,isAbs(l)?'Yes':l.absentee===false?'No':'',l.vacant===true?'Yes':l.vacant===false?'No':'',l.flood?FLOOD[l.flood]:'',l.floodZone,l.flood&&l.flood!=='unmapped'?(l.floodNear||l.flood==='high'?'Yes':'No'):'',l.parcel,l.srcName,l.url,l.asof?String(l.asof).slice(0,10):'']);
   const csv=[H,...rows].map(r=>r.map(csvCell).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download=(name||'fliplist').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast(`Exported ${ls.length} ${ls.length===1?'lead':'leads'}`)}
 $('#export-csv').addEventListener('click',()=>exportCsv(filtered().filter(inView),suggestName()));
@@ -535,9 +559,17 @@ function flags(l){const out=[];
   if(l.dnc)out.push(['stop','Do not call','Contact the estate instead. See the research notes.']);
   if(isAbs(l))out.push(['info','Absentee owner','The owner\'s mailing address is somewhere else.']);
   else if(l.absentee===false||l.occ==='Occupied')out.push(['warn','Owner lives there','Treat it as occupied. Don\'t disturb the people living there; trespassing is a crime.']);
+  if(l.flood==='high')out.push(['warn','High-risk flood area','FEMA maps this location in Zone '+(l.floodZone||'A')+'. Lenders usually require flood insurance here, so get a quote before you bid.']);
+  else if(l.floodNear)out.push(['warn','High-risk flood area close by','A FEMA high-risk zone starts within about 100 feet of the map pin. Check the FEMA map for the house itself.']);
   if(l.vacant===true)out.push(['info','Vacant',l.vacSrc?'Source: '+l.vacSrc:'Marked vacant by staff.']);
   out.push(['warn','Title and liens not checked','Other liens may survive the sale. Run a title search before you bid.']);
   return `<ul class="pp-flags">${out.map(([t,h,p])=>`<li class="${t}">${t==='stop'||t==='warn'?I.warn:I.ok}<div><b>${esc(h)}</b><span>${esc(p)}</span></div></li>`).join('')}</ul>`}
+function floodBox(l,msg){return `<p style="margin:0;font-weight:600">${esc(floodTxt(l)||msg||(l.lat==null?'Not checked: no map location for this house yet':'Checking FEMA\'s map…'))}</p>
+  <p class="hint" style="margin:6px 0 0">From FEMA's map at this home's map location, not a survey of the house. <a href="${esc(femaMap(l))}" target="_blank" rel="noopener" style="color:var(--deep);font-weight:700">Check FEMA's official map ↗</a></p>`}
+async function loadFlood(l){
+  if(l.flood||l.lat==null)return;let msg='';
+  try{setFlood(l,await floodLookup(l))}catch(e){msg='Couldn\'t reach FEMA\'s map right now'}
+  if(current!==l||!$('#flood-box'))return;$('#flood-box').innerHTML=floodBox(l,msg);$('#flags-box').innerHTML=flags(l)}
 function similarTo(l){const same=ALL.filter(x=>x.id!==l.id&&x.st===l.st&&x.cty===l.cty);
   return same.sort((a,b)=>(b.zip===l.zip)-(a.zip===l.zip)||(gapOf(b)||0)-(gapOf(a)||0)).slice(0,8)}
 const simCard=x=>`<button class="pp-sim" type="button" data-sim="${x.id}"><span class="ph">${media(cover(x),x.id)}</span><span class="pp-sim-b"><b>${gapOf(x)==null?'Value not matched':gapTxt(gapOf(x))+' below area'}</b><span>${esc(x.addr)}</span><small>${esc(x.city)} · ${bdba(x)}${x.sf?' · '+x.sf.toLocaleString()+' sq ft':''}</small><small>${x.sale?'Sale '+short(x.sale):'No sale date yet'}</small></span></button>`;
@@ -614,6 +646,8 @@ function paintDrawer(){
      <section class="pp-sec"><h3>Property details</h3>
      <p class="d-sub" style="margin-top:0">Characteristics</p>
      ${ptable([['Beds',l.bd,'Not listed'],['Baths',l.ba,'Not listed'],['Square footage',l.sf?l.sf.toLocaleString():null,'Not listed'],['Year built',l.yr,'Not listed'],['Parcel number (APN)',l.parcel,'Not matched yet'],['County',l.cty+' County, '+l.st],['Owner occupancy',isAbs(l)?'Absentee owner':l.absentee===false||l.occ==='Occupied'?'Owner lives there':null,'Not checked'],['Vacant',l.vacant===true?'Yes':l.vacant===false?'No':null,'Not checked']])}
+     <p class="d-sub">Flood zone</p>
+     <div id="flood-box">${floodBox(l)}</div>
      ${l.legal?`<p class="hint" style="margin-top:8px"><b>Legal description:</b> ${esc(l.legal)}</p>`:''}
      <p class="d-sub">Tax and liens</p>
      ${facts([['Tax assessed value',l.val==null?null:fmt(l.val),'Not matched yet'],['Tax delinquent',null,'Not checked'],['Other liens',null,'Not checked']])}
@@ -621,7 +655,7 @@ function paintDrawer(){
      ${facts([['Last sale date',null,'Not in our data'],['Last sale price',null,l.st==='GA'?'Not in our data':'Not public in '+l.st]])}
      <div class="checks" style="margin-top:12px"><a class="b3 ghost sm" href="${gmaps(l)}" target="_blank" rel="noopener">${I.route}Google Maps ↗</a>${l.approx?'':`<a class="b3 ghost sm" href="${street(l)}" target="_blank" rel="noopener">${I.cam}Open in Google Street View ↗</a>`}${l.url?`<a class="b3 ghost sm" href="${esc(l.url)}" target="_blank" rel="noopener">${I.todo}${l.src==='listing'?'View the listing':'View the notice'} ↗</a>`:''}</div>
      ${l.approx?'<p class="hint" style="margin-top:8px">New street. The map pin is approximate.</p>':''}
-       ${flags(l)}</section>
+       <div id="flags-box">${flags(l)}</div></section>
      <section class="pp-sec" id="dot-sec"><h3>Deed of trust</h3><div id="dot-box"><p class="hint" style="margin:0">Checking for a copy…</p></div></section>
      <section class="pp-sec"><h3>Owner and contact</h3>
      ${facts([['Owner on title',OWNERS[id]],['Owner mailing address',l.mail,'Not in the record'],['Absentee Owner',isAbs(l)?'Yes':l.absentee===false||l.occ==='Occupied'?'No, lives there':null,'Not checked'],['Out-of-state owner',isOOS(l)?'Yes':l.mail?'No':null,'Not checked'],['Vacant',l.vacant===true?'Yes'+(l.vacSrc?' ('+l.vacSrc+')':''):l.vacant===false?'No'+(l.vacSrc?' ('+l.vacSrc+')':''):null,'Not checked']])}
@@ -690,7 +724,7 @@ function paintDrawer(){
   ['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('over')}));
   ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('over')}));
   dz.addEventListener('drop',async e=>{const files=[...e.dataTransfer.files].filter(f=>f.type.startsWith('image/'));if(!files.length)return;const urls=await Promise.all(files.map(f=>shrink(f)));setPhotos(id,[...(photos[id]||[]),...urls]);gi=photos[id].length-urls.length;paintDrawer();renderLeads();toast('Photos added');burst(innerWidth-200,200,30)});
-  loadDeed(id);
+  loadDeed(id);loadFlood(l);
 }
 function facts(rows){return `<div class="d-facts">${rows.map(([k2,v,blank])=>`<div><div class="k">${k2}</div><div class="v${v==null||v===''?' blank':''}">${v==null||v===''?esc(blank||'—'):esc(v)}</div></div>`).join('')}</div>`}
 function compsBlock(l){
