@@ -51,6 +51,10 @@ const isHighEq=l=>{const p=eqPct(l),t=ltvOf(l),e=eqOf(l);return (p!=null&&p>=.5)
 const isUpside=l=>{const e=eqOf(l);return e!=null&&e<0};
 const isAbs=l=>l.absentee===true||l.occ==='Absentee';
 const isOOS=l=>l.oos!=null?l.oos:!!(l.mail&&/,\s*([A-Z]{2})\s+\d{5}/.test(l.mail)&&RegExp.$1!==l.st);
+/* FEMA flood zone at the map pin (filled by the daily job in the fliplist repo). Blank means not checked yet. */
+const FLOOD={high:'High risk',moderate:'Moderate risk',low:'Low risk',levee:'Protected by a levee',undetermined:'Not determined by FEMA',unmapped:'No FEMA digital map here'};
+const floodTxt=l=>FLOOD[l.flood]?FLOOD[l.flood]+(l.floodZone?` (Zone ${l.floodZone})`:''):null;
+const femaMap=l=>'https://msc.fema.gov/portal/search?AddressQuery='+encodeURIComponent(l.addr+', '+l.city);
 const longDate=s=>!s?'not scheduled yet':d(s).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
 const asOf=l=>l.asof?new Date(l.asof).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):null;
 function badges(l){const s=STAGES[stageOf(l)],b=[`<span class="bdg ${s[1]}" title="${esc(s[2])}">${s[0]}</span>`];
@@ -58,6 +62,7 @@ function badges(l){const s=STAGES[stageOf(l)],b=[`<span class="bdg ${s[1]}" titl
   if(isUpside(l))b.push('<span class="bdg under" title="Loan balance is above the estimated value">Upside-Down</span>');
   if(l.vacant===true&&LISTED.includes(stageOf(l)))b.push('<span class="bdg zombie" title="Pre-foreclosure and vacant">Zombie Property</span>');
   else if(l.vacant===true)b.push('<span class="bdg vac">Vacant</span>');
+  if(l.flood==='high')b.push('<span class="bdg flood" title="FEMA high-risk flood area at the map location">High Flood Risk</span>');
   if(isOOS(l))b.push('<span class="bdg abs" title="Owner mailing address is in another state">Out-of-State Owner</span>');
   else if(isAbs(l))b.push('<span class="bdg abs" title="Owner mailing address differs from the property address">Absentee Owner</span>');
   return b.join('')}
@@ -480,8 +485,8 @@ $('#savebar').addEventListener('submit',async e=>{e.preventDefault();const ls=fi
   try{const s=await listsApi.save(li);LISTS.unshift(s);$('#savebar').hidden=true;renderNav();toast(`Saved “${s.name}”`)}catch(err){toast('Could not save the list: '+(err.message||err))}});
 const csvCell=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 function exportCsv(ls,name){
-  const H=['Address','City','State','ZIP','County','Stage','Notice type','Filed','Sale date','Sale time','Sale venue','Days to sale','Opening bid','Default amount','Est. value','Est. value source','Area value','Below area value','Original loan','Loan balance','Est. balance','Est. balance note','ARV','ARV source','Equity','LTV %','Owner','Owner mailing address','Absentee owner','Vacant','APN','Source','Source link','Data as of'];
-  const rows=ls.map(l=>[l.addr,l.town,l.st,l.zip,l.cty,STAGES[stageOf(l)][0],l.ntype,l.hasFiled===false?'':l.filed,l.sale,l.time,venueOf(l),daysTo(l.sale),l.open,l.def,l.val,l.val!=null?l.valSrc:null,l.nbhd,gapOf(l),l.bid,l.bal,l.estBal,l.estBalNote,l.arv,l.arvSrc,eqOf(l),ltvOf(l)==null?'':Math.round(ltvOf(l)*100),OWNERS[l.id],l.mail,isAbs(l)?'Yes':l.absentee===false?'No':'',l.vacant===true?'Yes':l.vacant===false?'No':'',l.parcel,l.srcName,l.url,l.asof?String(l.asof).slice(0,10):'']);
+  const H=['Address','City','State','ZIP','County','Stage','Notice type','Filed','Sale date','Sale time','Sale venue','Days to sale','Opening bid','Default amount','Est. value','Est. value source','Area value','Below area value','Original loan','Loan balance','Est. balance','Est. balance note','ARV','ARV source','Equity','LTV %','Owner','Owner mailing address','Absentee owner','Vacant','Flood risk','FEMA flood zone','High-risk flood zone nearby','APN','Source','Source link','Data as of'];
+  const rows=ls.map(l=>[l.addr,l.town,l.st,l.zip,l.cty,STAGES[stageOf(l)][0],l.ntype,l.hasFiled===false?'':l.filed,l.sale,l.time,venueOf(l),daysTo(l.sale),l.open,l.def,l.val,l.val!=null?l.valSrc:null,l.nbhd,gapOf(l),l.bid,l.bal,l.estBal,l.estBalNote,l.arv,l.arvSrc,eqOf(l),ltvOf(l)==null?'':Math.round(ltvOf(l)*100),OWNERS[l.id],l.mail,isAbs(l)?'Yes':l.absentee===false?'No':'',l.vacant===true?'Yes':l.vacant===false?'No':'',l.flood?FLOOD[l.flood]:'',l.floodZone,l.flood&&l.flood!=='unmapped'?(l.floodNear||l.flood==='high'?'Yes':'No'):'',l.parcel,l.srcName,l.url,l.asof?String(l.asof).slice(0,10):'']);
   const csv=[H,...rows].map(r=>r.map(csvCell).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download=(name||'fliplist').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast(`Exported ${ls.length} ${ls.length===1?'lead':'leads'}`)}
 $('#export-csv').addEventListener('click',()=>exportCsv(filtered().filter(inView),suggestName()));
@@ -535,6 +540,8 @@ function flags(l){const out=[];
   if(l.dnc)out.push(['stop','Do not call','Contact the estate instead. See the research notes.']);
   if(isAbs(l))out.push(['info','Absentee owner','The owner\'s mailing address is somewhere else.']);
   else if(l.absentee===false||l.occ==='Occupied')out.push(['warn','Owner lives there','Treat it as occupied. Don\'t disturb the people living there; trespassing is a crime.']);
+  if(l.flood==='high')out.push(['warn','High-risk flood area','FEMA maps this location in Zone '+(l.floodZone||'A')+'. Lenders usually require flood insurance here, so get a quote before you bid.']);
+  else if(l.floodNear)out.push(['warn','High-risk flood area close by','A FEMA high-risk zone starts within about 100 feet of the map pin. Check the FEMA map for the house itself.']);
   if(l.vacant===true)out.push(['info','Vacant',l.vacSrc?'Source: '+l.vacSrc:'Marked vacant by staff.']);
   out.push(['warn','Title and liens not checked','Other liens may survive the sale. Run a title search before you bid.']);
   return `<ul class="pp-flags">${out.map(([t,h,p])=>`<li class="${t}">${t==='stop'||t==='warn'?I.warn:I.ok}<div><b>${esc(h)}</b><span>${esc(p)}</span></div></li>`).join('')}</ul>`}
@@ -613,7 +620,8 @@ function paintDrawer(){
      <a class="b3 coral" href="#calc" data-calc="${id}" style="margin-top:12px;width:100%">${I.calc}Run the numbers: rehab, MAO and profit</a></section>
      <section class="pp-sec"><h3>Property details</h3>
      <p class="d-sub" style="margin-top:0">Characteristics</p>
-     ${ptable([['Beds',l.bd,'Not listed'],['Baths',l.ba,'Not listed'],['Square footage',l.sf?l.sf.toLocaleString():null,'Not listed'],['Year built',l.yr,'Not listed'],['Parcel number (APN)',l.parcel,'Not matched yet'],['County',l.cty+' County, '+l.st],['Owner occupancy',isAbs(l)?'Absentee owner':l.absentee===false||l.occ==='Occupied'?'Owner lives there':null,'Not checked'],['Vacant',l.vacant===true?'Yes':l.vacant===false?'No':null,'Not checked']])}
+     ${ptable([['Beds',l.bd,'Not listed'],['Baths',l.ba,'Not listed'],['Square footage',l.sf?l.sf.toLocaleString():null,'Not listed'],['Year built',l.yr,'Not listed'],['Parcel number (APN)',l.parcel,'Not matched yet'],['County',l.cty+' County, '+l.st],['Owner occupancy',isAbs(l)?'Absentee owner':l.absentee===false||l.occ==='Occupied'?'Owner lives there':null,'Not checked'],['Vacant',l.vacant===true?'Yes':l.vacant===false?'No':null,'Not checked'],['Flood zone',floodTxt(l),'Not checked yet']])}
+     ${l.flood?`<p class="hint" style="margin-top:8px">Flood zone is from FEMA's map at this home's map location, not a survey of the house. <a href="${femaMap(l)}" target="_blank" rel="noopener">Check FEMA's official map ↗</a></p>`:''}
      ${l.legal?`<p class="hint" style="margin-top:8px"><b>Legal description:</b> ${esc(l.legal)}</p>`:''}
      <p class="d-sub">Tax and liens</p>
      ${facts([['Tax assessed value',l.val==null?null:fmt(l.val),'Not matched yet'],['Tax delinquent',null,'Not checked'],['Other liens',null,'Not checked']])}
