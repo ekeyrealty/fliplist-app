@@ -511,8 +511,8 @@ const csvCell=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/
 const proOnly=what=>{if(!window.FL_BILLING||window.FL_BILLING.plan!=='founding')return false;toast(`${what} with the Pro plan`);return true};
 function exportCsv(ls,name){
   if(proOnly('Spreadsheet downloads come'))return;
-  const H=['Address','City','State','ZIP','County','Stage','Notice type','Filed','Sale date','Sale time','Sale venue','Days to sale','Opening bid','Default amount','Est. value','Est. value source','Area value','Below area value','Original loan','Loan balance','Est. balance','Est. balance note','ARV','ARV source','Equity','LTV %','Owner','Owner mailing address','Absentee owner','Vacant','Flood risk','FEMA flood zone','High-risk flood zone nearby','APN','Source','Source link','Data as of'];
-  const rows=ls.map(l=>[l.addr,l.town,l.st,l.zip,l.cty,STAGES[stageOf(l)][0],l.ntype,l.hasFiled===false?'':l.filed,l.sale,l.time,venueOf(l),daysTo(l.sale),l.open,l.def,l.val,l.val!=null?l.valSrc:null,l.nbhd,gapOf(l),l.bid,l.bal,l.estBal,l.estBalNote,l.arv,l.arvSrc,eqOf(l),ltvOf(l)==null?'':Math.round(ltvOf(l)*100),OWNERS[l.id],l.mail,isAbs(l)?'Yes':l.absentee===false?'No':'',l.vacant===true?'Yes':l.vacant===false?'No':'',l.flood?FLOOD[l.flood]:'',l.floodZone,l.flood&&l.flood!=='unmapped'?(l.floodNear||l.flood==='high'?'Yes':'No'):'',l.parcel,l.srcName,l.url,l.asof?String(l.asof).slice(0,10):'']);
+  const H=['Address','City','State','ZIP','County','Stage','Notice type','Filed','Sale date','Sale time','Sale venue','Days to sale','Opening bid','Default amount','Est. value','Est. value source','Area value','Below area value','Original loan','Loan balance','Est. balance','Est. balance note','ARV','ARV source','Equity','LTV %','Owner','Owner mailing address','Absentee owner','Vacant','Flood risk','FEMA flood zone','High-risk flood zone nearby','APN','Lot size sq ft','County tax value','Unpaid property tax','Last sale date','Last sale price','Last deed on record','Same owner since','Source','Source link','Data as of'];
+  const rows=ls.map(l=>[l.addr,l.town,l.st,l.zip,l.cty,STAGES[stageOf(l)][0],l.ntype,l.hasFiled===false?'':l.filed,l.sale,l.time,venueOf(l),daysTo(l.sale),l.open,l.def,l.val,l.val!=null?l.valSrc:null,l.nbhd,gapOf(l),l.bid,l.bal,l.estBal,l.estBalNote,l.arv,l.arvSrc,eqOf(l),ltvOf(l)==null?'':Math.round(ltvOf(l)*100),OWNERS[l.id],l.mail,isAbs(l)?'Yes':l.absentee===false?'No':'',l.vacant===true?'Yes':l.vacant===false?'No':'',l.flood?FLOOD[l.flood]:'',l.floodZone,l.flood&&l.flood!=='unmapped'?(l.floodNear||l.flood==='high'?'Yes':'No'):'',l.parcel,l.lot,l.taxVal,taxSaleText(l),l.lastSale,l.salePrice,l.deedOn,l.ownSince,l.srcName,l.url,l.asof?String(l.asof).slice(0,10):'']);
   const csv=[H,...rows].map(r=>r.map(csvCell).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download=(name||'fliplist').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast(`Exported ${ls.length} ${ls.length===1?'lead':'leads'}`)}
 $('#export-csv').addEventListener('click',()=>exportCsv(filtered().filter(inView),suggestName()));
@@ -657,9 +657,9 @@ function paintDrawer(){
      <div id="flood-box">${floodBox(l)}</div>
      ${l.legal?`<p class="hint" style="margin-top:8px"><b>Legal description:</b> ${esc(l.legal)}</p>`:''}
      <p class="d-sub">Tax and liens</p>
-     ${facts([['Tax assessed value',isAbsList(l)?(l.taxVal==null?null:fmt(l.taxVal)):l.val==null?null:fmt(l.val),isAbsList(l)?'Not in the record':'Not matched yet'],['Tax delinquent',null,'Not checked'],['Other liens',null,'Not checked']])}
-     <p class="d-sub">Sales history</p>
-     ${facts([['Last sale date',l.lastSale?longDate(l.lastSale):null,'Not in our data'],['Last sale price',null,l.st==='GA'?'Not in our data':'Not public in '+l.st]])}
+     ${taxBlock(l)}
+     <p class="d-sub">Ownership and sales history</p>
+     ${salesBlock(l)}
      <div class="checks" style="margin-top:12px"><a class="b3 ghost sm" href="${gmaps(l)}" target="_blank" rel="noopener">${I.route}Google Maps ↗</a>${l.approx?'':`<a class="b3 ghost sm" href="${street(l)}" target="_blank" rel="noopener">${I.cam}Open in Google Street View ↗</a>`}${l.url?`<a class="b3 ghost sm" href="${esc(l.url)}" target="_blank" rel="noopener">${I.todo}${l.src==='listing'?'View the listing':'View the notice'} ↗</a>`:''}</div>
      ${l.approx?'<p class="hint" style="margin-top:8px">New street. The map pin is approximate.</p>':''}
        <div id="flags-box">${flags(l)}</div></section>
@@ -733,6 +733,25 @@ function paintDrawer(){
   dz.addEventListener('drop',async e=>{const files=[...e.dataTransfer.files].filter(f=>f.type.startsWith('image/'));if(!files.length)return;const urls=await Promise.all(files.map(f=>shrink(f)));setPhotos(id,[...(photos[id]||[]),...urls]);gi=photos[id].length-urls.length;paintDrawer();renderLeads();toast('Photos added');burst(innerWidth-200,200,30)});
   loadDeed(id);loadFlood(l);
 }
+/* Tax, lien and ownership facts. Each figure names the record it came from, and says plainly when no free record has it. */
+const plainDate=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+// Absentee-list pages carry no source line, except the credit Fulton County's license (CC BY-SA) requires.
+const srcNote=(l,xs)=>{const t=[...new Set(xs.filter(Boolean))];if(!t.length)return '';
+  if(isAbsList(l))return t.some(x=>/Fulton County/.test(x))?'<p class="hint" style="margin-top:8px">Data provided by Fulton County GIS (CC BY-SA).</p>':'';
+  return `<p class="hint" style="margin-top:8px"><b>Source:</b> ${t.map(esc).join('. ')}.</p>`};
+function taxSaleText(l){if(!l.taxSale)return null;const d=l.taxSaleOn?plainDate(l.taxSaleOn):'the last';
+  const amt=l.taxSaleAmt!=null?fmt(l.taxSaleAmt):null;
+  return l.taxSale==='sold'?`Sold at the ${d} tax sale${amt?': '+amt:''}`:l.taxSale==='listed'?`Listed for the ${d} tax sale${amt?': '+amt:''}`:`Not on the ${d} tax sale list`}
+function taxBlock(l){
+  return facts([['County tax value',l.taxVal==null?null:fmt(l.taxVal),'Not in the record'],...(l.yrTax!=null?[['Property tax'+(l.yrTaxYear?' ('+l.yrTaxYear+')':''),fmt(l.yrTax)]]:[]),['Unpaid property tax',taxSaleText(l),'Not checked. Ask the county tax office'],['Other liens',null,'Not checked. Order a title search']])
+    +(l.taxSale==='sold'||l.taxSale==='listed'?'<p class="hint" style="margin-top:8px">The owner may have paid since then. Confirm the amount with the county tax office.</p>':'')
+    +srcNote(l,[l.taxValSrc,l.taxSaleSrc])}
+// A deed dated January 1 is a county placeholder for "some time that year", so only the year is shown.
+function salesBlock(l){
+  const own=l.ownSince?(/oldest one available/.test(l.ownSinceNote||'')?`${l.ownSince} or earlier`:String(l.ownSince)):null;
+  return facts([['Last sale date',l.lastSale?plainDate(l.lastSale):null,'Not in our data'],['Last sale price',l.salePrice==null?null:fmt(l.salePrice),l.st==='GA'?'Not in our data':'Not public in '+l.st],...(l.st==='MS'?[['Last deed on record',l.deedOn?(/-01-01$/.test(l.deedOn)?l.deedOn.slice(0,4):plainDate(l.deedOn))+(l.deedRef?` (${l.deedRef})`:''):l.deedRef,'Not in the record']]:[]),...(own?[['Same owner since',own]]:[])])
+    +(isAbsList(l)&&l.deedOn?'<p class="hint" style="margin-top:8px">A later deed may exist.</p>':'')
+    +(isAbsList(l)&&/Fulton County/.test(l.taxValSrc||'')?'':srcNote(l,[l.saleSrc,l.deedSrc,l.ownSinceNote]))}
 function facts(rows){return `<div class="d-facts">${rows.map(([k2,v,blank])=>`<div><div class="k">${k2}</div><div class="v${v==null||v===''?' blank':''}">${v==null||v===''?esc(blank||'—'):esc(v)}</div></div>`).join('')}</div>`}
 function compsBlock(l){
   const arv=l.arv!=null?`<p class="honest" style="background:var(--sea-soft)"><b>ARV ${fmt(l.arv)}</b> · Source: ${esc(l.arvSrc||'not given')}. Entered by the team, not computed from comps.</p>`:'';

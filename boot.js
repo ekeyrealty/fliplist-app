@@ -312,7 +312,13 @@
       estBal: n(r.est_balance), estBalNote: r.est_balance_note || null, arv: n(r.arv), arvSrc: r.arv_source || null, vacSrc: r.vacant_source || null,
       firstSeen: r.first_seen_on || null, statusAt: r.status_updated_at || null, addedBy: r.added_by || null, review: r.match_status === 'needs_review',
       flood: r.flood_risk || null, floodZone: r.flood_zone || null, floodNear: !!r.flood_high_nearby, stageRaw: r.stage || null, loanDate: r.original_loan_date || null, photo: r.photo_url || null,
-      ptype: r.property_type || null, lot: r.lot_sqft || null, lastSale: r.last_sale_on || null, taxVal: n(r.assessed_value), listPrice: n(r.list_price)
+      ptype: r.property_type || null, lot: r.lot_sqft || null, lastSale: r.last_sale_on || null, taxVal: n(r.assessed_value), listPrice: n(r.list_price),
+      // Filled daily from county and state records (fliplist repo, sync/property_details.py). Blank when no free record has it.
+      taxValSrc: r.assessed_source || null, salePrice: n(r.last_sale_price), saleSrc: r.last_sale_source || null,
+      deedOn: r.last_deed_on || null, deedRef: r.last_deed_ref || null, deedSrc: r.last_deed_source || null,
+      ownSince: r.owner_since_year || null, ownSinceNote: r.owner_since_note || null,
+      yrTax: n(r.annual_tax), yrTaxYear: r.annual_tax_year || null,
+      taxSale: r.tax_sale_status || null, taxSaleAmt: n(r.tax_sale_amount), taxSaleOn: r.tax_sale_on || null, taxSaleSrc: r.tax_sale_source || null
     };
   }
 
