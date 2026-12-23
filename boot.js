@@ -280,7 +280,7 @@
   // States the app knows, in picker order. Leads are grouped by the county's state.
   const STATES = ['MS', 'GA'];
   const shortName = c => (c.name || c.id).replace(/ County$/i, '');
-  const STAGE = { preforeclosure: 'pre', pre_foreclosure: 'pre', auction: 'auction', postponed: 'postponed', cancelled: 'cancelled', cured_sold: 'cured', reo: 'reo', sold: 'sold' };
+  const STAGE = { preforeclosure: 'pre', pre_foreclosure: 'pre', auction: 'auction', postponed: 'postponed', cancelled: 'cancelled', cured_sold: 'cured', reo: 'reo', sold: 'sold', absentee: 'absentee' };
 
   function toLead(r, counties) {
     const clerk = (r.source || '').startsWith('Harris County Clerk');
@@ -308,7 +308,8 @@
       notes: r.notes, dnc: !!r.do_not_call, nsrc: r.neighborhood_source,
       estBal: n(r.est_balance), estBalNote: r.est_balance_note || null, arv: n(r.arv), arvSrc: r.arv_source || null, vacSrc: r.vacant_source || null,
       firstSeen: r.first_seen_on || null, statusAt: r.status_updated_at || null, addedBy: r.added_by || null, review: r.match_status === 'needs_review',
-      flood: r.flood_risk || null, floodZone: r.flood_zone || null, floodNear: !!r.flood_high_nearby, stageRaw: r.stage || null, loanDate: r.original_loan_date || null, photo: r.photo_url || null
+      flood: r.flood_risk || null, floodZone: r.flood_zone || null, floodNear: !!r.flood_high_nearby, stageRaw: r.stage || null, loanDate: r.original_loan_date || null, photo: r.photo_url || null,
+      ptype: r.property_type || null, lot: r.lot_sqft || null, lastSale: r.last_sale_on || null, taxVal: n(r.assessed_value), listPrice: n(r.list_price)
     };
   }
 
