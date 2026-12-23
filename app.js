@@ -735,19 +735,23 @@ function paintDrawer(){
 }
 /* Tax, lien and ownership facts. Each figure names the record it came from, and says plainly when no free record has it. */
 const plainDate=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
-const srcNote=xs=>{const t=[...new Set(xs.filter(Boolean))];return t.length?`<p class="hint" style="margin-top:8px"><b>Source:</b> ${t.map(esc).join('. ')}.</p>`:''};
+// Absentee-list pages carry no source line, except the credit Fulton County's license (CC BY-SA) requires.
+const srcNote=(l,xs)=>{const t=[...new Set(xs.filter(Boolean))];if(!t.length)return '';
+  if(isAbsList(l))return t.some(x=>/Fulton County/.test(x))?'<p class="hint" style="margin-top:8px">Data provided by Fulton County GIS (CC BY-SA).</p>':'';
+  return `<p class="hint" style="margin-top:8px"><b>Source:</b> ${t.map(esc).join('. ')}.</p>`};
 function taxSaleText(l){if(!l.taxSale)return null;const d=l.taxSaleOn?plainDate(l.taxSaleOn):'the last';
   const amt=l.taxSaleAmt!=null?fmt(l.taxSaleAmt):null;
   return l.taxSale==='sold'?`Sold at the ${d} tax sale${amt?': '+amt:''}`:l.taxSale==='listed'?`Listed for the ${d} tax sale${amt?': '+amt:''}`:`Not on the ${d} tax sale list`}
 function taxBlock(l){
   return facts([['County tax value',l.taxVal==null?null:fmt(l.taxVal),'Not in the record'],...(l.yrTax!=null?[['Property tax'+(l.yrTaxYear?' ('+l.yrTaxYear+')':''),fmt(l.yrTax)]]:[]),['Unpaid property tax',taxSaleText(l),'Not checked. Ask the county tax office'],['Other liens',null,'Not checked. Order a title search']])
     +(l.taxSale==='sold'||l.taxSale==='listed'?'<p class="hint" style="margin-top:8px">The owner may have paid since then. Confirm the amount with the county tax office.</p>':'')
-    +srcNote([l.taxValSrc,l.taxSaleSrc])}
+    +srcNote(l,[l.taxValSrc,l.taxSaleSrc])}
 // A deed dated January 1 is a county placeholder for "some time that year", so only the year is shown.
 function salesBlock(l){
   const own=l.ownSince?(/oldest one available/.test(l.ownSinceNote||'')?`${l.ownSince} or earlier`:String(l.ownSince)):null;
   return facts([['Last sale date',l.lastSale?plainDate(l.lastSale):null,'Not in our data'],['Last sale price',l.salePrice==null?null:fmt(l.salePrice),l.st==='GA'?'Not in our data':'Not public in '+l.st],...(l.st==='MS'?[['Last deed on record',l.deedOn?(/-01-01$/.test(l.deedOn)?l.deedOn.slice(0,4):plainDate(l.deedOn))+(l.deedRef?` (${l.deedRef})`:''):l.deedRef,'Not in the record']]:[]),...(own?[['Same owner since',own]]:[])])
-    +srcNote([l.saleSrc,l.deedSrc,l.ownSinceNote])}
+    +(isAbsList(l)&&l.deedOn?'<p class="hint" style="margin-top:8px">A later deed may exist.</p>':'')
+    +(isAbsList(l)&&/Fulton County/.test(l.taxValSrc||'')?'':srcNote(l,[l.saleSrc,l.deedSrc,l.ownSinceNote]))}
 function facts(rows){return `<div class="d-facts">${rows.map(([k2,v,blank])=>`<div><div class="k">${k2}</div><div class="v${v==null||v===''?' blank':''}">${v==null||v===''?esc(blank||'—'):esc(v)}</div></div>`).join('')}</div>`}
 function compsBlock(l){
   const arv=l.arv!=null?`<p class="honest" style="background:var(--sea-soft)"><b>ARV ${fmt(l.arv)}</b> · Source: ${esc(l.arvSrc||'not given')}. Entered by the team, not computed from comps.</p>`:'';
