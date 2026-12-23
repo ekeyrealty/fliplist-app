@@ -1229,24 +1229,25 @@ $('#al-seen').addEventListener('click',async()=>{for(const li of LISTS){const no
 $('#feed').addEventListener('click',e=>{const f=e.target.closest('[data-id-alert]');if(f)openLead(f.dataset.idAlert)});
 $('#feed').addEventListener('keydown',e=>{const f=e.target.closest('[data-id-alert]');if(f&&e.key==='Enter')openLead(f.dataset.idAlert)});
 
-/* ---------- Probate leads (Mississippi estate records from county chancery clerk land records) ---------- */
+/* ---------- Probate leads (Mississippi estate records from county chancery clerk land records; Fulton County, GA homes the tax roll lists under an estate) ---------- */
 const STAGE_CLASS=s=>/^(Early|Notice to creditors)/.test(s)?'early':/^Heirship summons/.test(s)?'heirs':/^Estate named on parcel/.test(s)?'check':/^Sale/.test(s)?'sold':/heirs|heirship|decree/.test(s||'')?'heirs':'check';
 // One card per estate or house (Tori, Dec 11: "there are duplications"). The clerk records one row per recorded document, so one estate
 // can have many deeds and affidavits (up to 10). Rows are joined when they share, in the same county:
 //   the deceased's name (word order and "estate"/"decd" ignored), or a matched street address, or, for rows with no name,
 //   the same executor or administrator on the same day. Every document is kept and listed under Record details.
-function probGroup(rows){const STOP=new Set(['ESTATE','OF','DECD','DECEASED','THE','EST','EXECUTOR','EXECUTRIX','EXECUTORS','ADMINISTRATOR','ADMINISTRATRIX','ADMINISTRATORS','CO','ET','AL']);
+function probGroup(rows){const cty=r=>(r.state||'MS')+':'+r.county; // Mississippi and Georgia share county names
+  const STOP=new Set(['ESTATE','OF','DECD','DECEASED','THE','EST','EXECUTOR','EXECUTRIX','EXECUTORS','ADMINISTRATOR','ADMINISTRATRIX','ADMINISTRATORS','CO','ET','AL']);
   const nk=v=>{const t=String(v||'').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').split(/\s+/).filter(w=>w&&!STOP.has(w));return t.length?t.sort().join(' '):''};
   const par=rows.map((_,i)=>i),find=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i]}return i},seen=new Map();
-  rows.forEach((r,i)=>{const keys=[],n=nk(r.deceased);if(n)keys.push('n|'+r.county+'|'+n);
-    splitV(r.property_address).forEach(a=>keys.push('a|'+r.county+'|'+a.toUpperCase().replace(/\s+/g,' ')));
+  rows.forEach((r,i)=>{const keys=[],n=nk(r.deceased);if(n)keys.push('n|'+cty(r)+'|'+n);
+    splitV(r.property_address).forEach(a=>keys.push('a|'+cty(r)+'|'+a.toUpperCase().replace(/\s+/g,' ')));
     // Same piece of land on the same day (a family filing one heirship affidavit per heir) is one lead.
-    const lg=String(r.legal_description||'').toUpperCase().replace(/\s+/g,' ').trim();if(lg&&!/^NO LEGAL/.test(lg))keys.push('l|'+r.county+'|'+lg+'|'+r.recorded_on+(/^S-T-R [\w-]+$/.test(lg)?'|'+nk(r.grantee):'')); // a bare section-township-range is a square mile, so it also needs the same grantee
-    if(!n){const x=nk(r.executor||(/EXECUT|ADMINIST/i.test(r.grantor||'')?r.grantor:''));if(x)keys.push('x|'+r.county+'|'+x);
+    const lg=String(r.legal_description||'').toUpperCase().replace(/\s+/g,' ').trim();if(lg&&!/^NO LEGAL/.test(lg))keys.push('l|'+cty(r)+'|'+lg+'|'+r.recorded_on+(/^S-T-R [\w-]+$/.test(lg)?'|'+nk(r.grantee):'')); // a bare section-township-range is a square mile, so it also needs the same grantee
+    if(!n){const x=nk(r.executor||(/EXECUT|ADMINIST/i.test(r.grantor||'')?r.grantor:''));if(x)keys.push('x|'+cty(r)+'|'+x);
       // A name marked as the deceased inside From / To ("HOLDER MYRTIS MARIE DECEDENT", "SHEPHERD JAMES R JR -DEC- ET AL") counts as the estate name.
-      String((r.grantor||'')+';'+(r.grantee||'')).split(';').filter(v=>/\b(DECEDENT|DECEASED|DECD|DEC|ESTATE)\b/i.test(v)).forEach(v=>{const d2=nk(v.replace(/\bDEC\b/ig,' '));if(d2)keys.push('n|'+r.county+'|'+d2)});
+      String((r.grantor||'')+';'+(r.grantee||'')).split(';').filter(v=>/\b(DECEDENT|DECEASED|DECD|DEC|ESTATE)\b/i.test(v)).forEach(v=>{const d2=nk(v.replace(/\bDEC\b/ig,' '));if(d2)keys.push('n|'+cty(r)+'|'+d2)});
       // Same people on both sides of deeds recorded the same day = one estate handing out several pieces of land.
-      if(r.grantor&&r.grantee&&!/^THE PUBLIC$/i.test(r.grantee.trim()))keys.push('g|'+r.county+'|'+nk(r.grantor)+'|'+nk(r.grantee)+'|'+r.recorded_on)}
+      if(r.grantor&&r.grantee&&!/^THE PUBLIC$/i.test(r.grantee.trim()))keys.push('g|'+cty(r)+'|'+nk(r.grantor)+'|'+nk(r.grantee)+'|'+r.recorded_on)}
     keys.forEach(k=>{if(seen.has(k))par[find(i)]=find(seen.get(k));else seen.set(k,i)})});
   const g=new Map();rows.forEach((r,i)=>{const k=find(i);if(!g.has(k))g.set(k,[]);g.get(k).push(r)});
   const uniq=a=>[...new Set(a.filter(Boolean))],join=a=>uniq(a).join(' | ');
@@ -1291,10 +1292,11 @@ const srcLinks=v=>{const u=[...new Set(splitV(v).filter(x=>/^https?:\/\//.test(x
 function probCard(r){const st=STAGE_CLASS(r.stage),addrs=splitV(r.property_address),poss=splitV(r.possible_address);
   const day=r.recorded_on?d(r.recorded_on).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'';
   const street=a=>{const i=a.indexOf(',');return i<0?[a,'']:[a.slice(0,i),a.slice(i+1).trim()]};
+  const cityOf=c=>/^[A-Z]{2}$/.test(c)?`${r.county} County, ${c}`:tcase(c).replace(/\b(Ms|Ga)(?=$| \d)/,x=>x.toUpperCase());
   let place;
-  if(addrs.length){const [s1,c1]=street(addrs[0]);place=`<h3 class="pc-addr">${esc(tcase(s1))}</h3><p class="pc-city">${esc(tcase(c1).replace(/\bMs\b/,'MS'))}${addrs.length>1?` · <b>+${addrs.length-1} more ${addrs.length===2?'house':'houses'}</b>`:''}</p>`}
-  else if(poss.length){const [s1,c1]=street(poss[0]);place=`<h3 class="pc-addr">${esc(tcase(s1))}</h3><p class="pc-city">${esc(tcase(c1).replace(/\bMs\b/,'MS'))} · <span class="pc-check">Possible address, check it</span></p>`}
-  else place=`<h3 class="pc-addr pc-none">Street address not found yet</h3><p class="pc-city">${esc(r.county)} County, MS</p>`;
+  if(addrs.length){const [s1,c1]=street(addrs[0]);place=`<h3 class="pc-addr">${esc(tcase(s1))}</h3><p class="pc-city">${esc(cityOf(c1))}${addrs.length>1?` · <b>+${addrs.length-1} more ${addrs.length===2?'house':'houses'}</b>`:''}</p>`}
+  else if(poss.length){const [s1,c1]=street(poss[0]);place=`<h3 class="pc-addr">${esc(tcase(s1))}</h3><p class="pc-city">${esc(cityOf(c1))} · <span class="pc-check">Possible address, check it</span></p>`}
+  else place=`<h3 class="pc-addr pc-none">Street address not found yet</h3><p class="pc-city">${esc(r.county)} County, ${esc(r.state||'MS')}</p>`;
   const ph=splitV(r.lead_phone),who=splitV(r.lead_contact),pph=splitV(r.possible_phone),pwho=splitV(r.possible_contact);
   const call=(p,cls='')=>`<a class="pc-tel${cls}" href="${esc(telOf(p))}">${I.phone}<span>${esc(p)}</span></a>`;
   let contact;
@@ -1315,7 +1317,7 @@ function probCard(r){const st=STAGE_CLASS(r.stage),addrs=splitV(r.property_addre
     ${(()=>{const w=String(r.address_match||'').split(/(?<=\.)\s+/).filter(x=>/lower confidence|commercial|coordinate outreach|share one administrator/i.test(x));return w.length?`<p class="pc-flag">${esc(String(r.address_match).trim())}</p>`:''})()}
     ${contact}
     <details class="pc-more"><summary>Record details</summary><dl>
-      ${pv('County',r.county+' County, MS')}${pv('Document',r.document_type)}${pv('Recorded stage',r.stage)}
+      ${pv('County',r.county+' County, '+(r.state||'MS'))}${pv('Document',r.document_type)}${pv('Recorded stage',r.stage)}
       ${r.executor?pv('Executor or administrator',people(r.executor)):''}${pv('From',people(r.grantor))}${pv('To',people(r.grantee))}
       ${pv('Legal description',r.legal_description)}${pv('Parcel #',r.parcel||r.research_parcel)}
       ${addrs.length>1?pv('All matched addresses',addrs.map(tcase).join(' · ')):''}${poss.length&&addrs.length?pv('Possible address',poss.map(tcase).join(' · ')):''}
