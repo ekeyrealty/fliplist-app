@@ -236,22 +236,25 @@
   const billingFlag = new URLSearchParams(location.search).get('billing');
   const dropFlag = () => { const u = new URL(location.href); u.searchParams.delete('billing'); history.replaceState(null, '', u.pathname + u.search + u.hash); };
 
-  function noAccess(email) {
+  // Once pricing is open, people choose a plan on the pricing page instead of the older single subscription.
+  async function noAccess(email) {
     const paid = billingFlag === 'success';
+    const { data: board } = paid ? {} : await db.rpc('pricing_board');
+    const plans = !!(board && board.open);
     show(`<img src="logo-icon.png" alt="" class="fl-logo"><h1>${paid ? 'Thank you!' : 'Your account is ready'}</h1>
       <p>You're signed in as <b>${esc(email)}</b>.</p>
       <ol class="fl-next"><li class="done"><b>Account created</b><span>Welcome to FlipList.</span></li>
-        <li class="${paid ? 'wait' : ''}"><b>Subscription</b><span>${paid ? 'Payment received. Turning on your access, this takes a few seconds…' : 'One simple monthly price. No hidden fees and no contract. Cancel any time from your account.'}</span></li>
+        <li class="${paid ? 'wait' : ''}"><b>Subscription</b><span>${paid ? 'All set. Turning on your access, this takes a few seconds…' : 'One simple monthly price. No hidden fees and no contract. Cancel any time from your account.'}</span></li>
         <li><b>This week's leads</b><span>Houses below their area value, at least two weeks before the sale.</span></li></ol>
       <p class="fl-msg" role="status">${billingFlag === 'cancel' ? 'Checkout was canceled. You have not been charged.' : ''}</p>
-      ${paid ? '' : '<button class="b3" id="fl-sub" type="button">Subscribe</button>'}
+      ${paid ? '' : plans ? `<a class="b3" id="fl-sub" href="pricing.html">${board.trial_days ? 'Choose a plan and start your free trial' : 'Choose a plan'}</a>` : '<button class="b3" id="fl-sub" type="button">Subscribe</button>'}
       <a class="b3 ghost" href="learn.html">Read the guides</a>
       <button class="fl-tlink" id="fl-out" type="button">Sign out</button>
       <p class="fl-fine">On a FlipList team? Ask your team owner to turn on your access, then reload this page.</p>`);
     const say = t => { document.querySelector('.fl-msg').textContent = t; };
     document.getElementById('fl-out').onclick = () => db.auth.signOut().then(() => location.reload());
     const sub = document.getElementById('fl-sub');
-    if (sub) sub.onclick = () => goBilling('checkout', sub, say);
+    if (sub && !plans) sub.onclick = () => goBilling('checkout', sub, say);
     if (billingFlag === 'cancel') dropFlag();
     if (paid) {
       // Stripe tells the database a moment after checkout; check a few times, then open the list.
@@ -261,7 +264,7 @@
         const { data } = await db.rpc('my_workspace');
         if (data && data.has_access) { dropFlag(); location.reload(); return; }
         if (tries < 20) setTimeout(poll, 3000);
-        else say('Your payment went through, but access isn\'t on yet. Reload this page in a minute. If it still isn\'t on, contact us and we\'ll fix it.');
+        else say('Checkout went through, but access isn\'t on yet. Reload this page in a minute. If it still isn\'t on, contact us and we\'ll fix it.');
       };
       setTimeout(poll, 2000);
     }
@@ -385,7 +388,7 @@
     show('<p class="fl-msg">Loading this week\'s leads…</p>');
     const { data: ws, error: wsErr } = await db.rpc('my_workspace');
     if (wsErr) { show(`<p class="fl-msg">Could not load your account: ${esc(wsErr.message)}</p>`); return; }
-    if (!ws.has_access) { noAccess(session.user.email); startBoard(); return; }
+    if (!ws.has_access) { await noAccess(session.user.email); startBoard(); return; }
 
     const today = new Date(); const t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
     const monday = new Date(t0); monday.setDate(t0.getDate() - ((t0.getDay() + 6) % 7));
@@ -395,10 +398,11 @@
       const d = new Date(); const day = new Date(d.getFullYear(), d.getMonth(), d.getDate());
       return all(() => db.from('leads').select('*,lead_phones(phone,line_type,source_count,sources,verified_at)').or('sale_on.gte.' + iso(day) + ',sale_on.is.null').order('sale_on', { nullsFirst: false }).order('address'));
     };
-    const [{ data: cs }, leads, acts] = await Promise.all([
+    const [{ data: cs }, leads, acts, bill] = await Promise.all([
       db.from('counties').select('*').order('state').order('name'),
       fetchLeads(),
-      all(() => db.from('lead_activity').select('lead_id,called,outcome,note,assigned_to').eq('team_id', ws.team_id))
+      all(() => db.from('lead_activity').select('lead_id,called,outcome,note,assigned_to').eq('team_id', ws.team_id)),
+      db.rpc('my_billing')
     ]);
     const counties = Object.fromEntries((cs || []).map(c => [c.id, c]));
     const group = rows => {
@@ -444,8 +448,8 @@
         }
       };
     }
-    if (billingFlag === 'success') { dropFlag(); setTimeout(() => window.toast && window.toast('Payment received. Welcome to FlipList!'), 1500); }
-    db.rpc('my_billing').then(({ data }) => { window.FL_BILLING = data || {}; if (window.FL_RENDER_NAV) window.FL_RENDER_NAV(); }).catch(() => {});
+    if (billingFlag === 'success') { dropFlag(); setTimeout(() => window.toast && window.toast('You\'re all set. Welcome to FlipList!'), 1500); }
+    window.FL_BILLING = bill.data || {};
     window.__OWNERS = owners(leads);
     window.FL_TEAM = (ws.members || []).map((m, i) => ({ id: m.id, name: m.name, role: m.role === 'owner' ? 'Owner' : 'Caller', col: COLORS[i % COLORS.length] }));
     window.FL_WEEK = md(monday);

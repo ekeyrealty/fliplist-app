@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FlipList plans, free trial and sample leads</title>
+<meta name="description" content="Plans for FlipList, the call-first list of foreclosure and probate leads in Mississippi and Georgia. Only 3 spots in each county. See sample leads before you sign up.">
+<link rel="icon" href="logo-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Nunito:wght@300;400;600;700;800&display=swap">
+<link rel="stylesheet" href="assets/css/site.css?v=4">
+<link rel="stylesheet" href="assets/css/flippy.css?v=bad453df2b">
+<style>
+.pr-msg{margin:28px 0 0;padding:16px 20px;border-radius:14px;border-left:5px solid var(--bronze);background:var(--cream);font-weight:700}
+.pr-msg.bad{border-left-color:var(--burgundy)}
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:44px;align-items:stretch}
+.plan{display:flex;flex-direction:column;gap:16px;background:#fff;border-radius:16px;border-top:6px solid var(--green);box-shadow:0 4px 18px rgba(20,40,28,.10);padding:28px 26px}
+.plan:nth-child(2){border-top-color:var(--bronze)}.plan:nth-child(3){border-top-color:var(--burgundy)}
+.plan h3{font-size:30px;color:var(--green)}
+.plan .cost{font:500 60px/1 var(--f-head);color:var(--ink)}
+.plan .cost small{font:700 18px/1 var(--f-body);color:var(--grey);margin-left:6px}
+.plan ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.plan li{position:relative;padding-left:30px;line-height:1.45}
+.plan li::before{content:"✓";position:absolute;left:0;font-weight:800;color:var(--green)}
+.plan .buy{margin-top:auto;display:grid;gap:12px;padding-top:18px;border-top:1px solid var(--line)}
+.plan .btn{width:100%;font-size:17px}
+.plan .btn[disabled]{opacity:.6;cursor:default}
+.plan .after{font-size:15px;color:var(--grey);line-height:1.5}
+.plan .wait{font-size:16px;background:var(--cream);border-radius:10px;padding:12px 14px;line-height:1.5}
+.fld{display:grid;gap:6px;font-weight:800}
+.fld select,.fld input{width:100%;min-height:52px;padding:0 14px;border:2px solid var(--taupe);border-radius:12px;background:#fff;font:600 17px/1.2 var(--f-body);color:var(--ink)}
+.addc{justify-self:start;background:none;border:0;padding:8px 0;font:800 16px/1.3 var(--f-body);color:var(--green);text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}
+.ctools{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;margin-top:32px;max-width:760px}
+.clist{list-style:none;margin:24px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.clist li{display:flex;align-items:center;gap:16px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.clist .nm{flex:1;min-width:0}
+.clist b{display:block;font-size:19px;line-height:1.3}
+.clist .nm span{color:var(--grey);font-size:16px}
+.left{flex:none;font-weight:800;font-size:16px;text-align:right;color:var(--green)}
+.left.few{color:#7A5E22}.left.none{color:var(--burgundy)}
+.smp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:28px}
+.smp article{background:#fff;border:1px solid var(--line);border-top:5px solid var(--green);border-radius:14px;padding:22px;display:grid;gap:12px;align-content:start}
+.smp article.prob{border-top-color:var(--burgundy)}
+.smp h3{font-size:22px}
+.smp .label{color:var(--grey)}
+.smp dl{margin:0;display:grid;gap:8px}
+.smp dl div{display:flex;justify-content:space-between;gap:14px;border-top:1px solid var(--line);padding-top:8px}
+.smp dt{color:var(--grey)}.smp dd{margin:0;font-weight:800;text-align:right}
+.note{margin-top:20px;font-size:16px;color:var(--grey);max-width:52em}
+[hidden]{display:none!important}
+@media (max-width:960px){.plans,.smp{grid-template-columns:minmax(0,1fr)}.clist{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){.ctools{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="hdr" id="hdr"><div class="wrap">
+  <a class="logo" href="about.html" aria-label="FlipList home"><img class="icon" src="logo-icon.png" alt=""><img class="word" src="logo-word.png" alt="FlipList"></a>
+  <nav aria-label="Main">
+    <a href="about.html">About</a><a href="learn.html">Learn</a><a href="how-to.html">How to use</a><a href="pricing.html" aria-current="page">Pricing</a>
+    <a class="btn outline" href="./">Log in</a>
+  </nav>
+</div></header>
+
+<main>
+<section class="hero short" style="background-image:url(assets/photos/brick-porch.webp);--pos:70% 40%">
+  <div class="wrap">
+    <p class="label">Plans</p>
+    <h1 id="pr-title">See what you get</h1>
+    <p class="sub" id="pr-sub">Foreclosure and probate leads in Mississippi and Georgia, ready to call.</p>
+    <div class="acts"><a class="btn" href="#samples">See sample leads</a></div>
+  </div>
+  <p class="credit">Photo: <a href="https://unsplash.com/@rstar50?utm_source=fliplist&amp;utm_medium=referral" target="_blank" rel="noopener">Roger Starnes Sr</a> on <a href="https://unsplash.com/?utm_source=fliplist&amp;utm_medium=referral" target="_blank" rel="noopener">Unsplash</a></p>
+</section>
+
+<section class="sec alt" id="plans">
+  <div class="wrap">
+    <h2 class="two-tone"><span class="a">Pick</span> <span class="b">your plan</span></h2>
+    <p class="lead" id="pr-lead">Loading plans…</p>
+    <p class="pr-msg" id="pr-msg" role="status" hidden></p>
+    <div class="plans" id="pr-plans"></div>
+  </div>
+</section>
+
+<section class="sec" id="counties">
+  <div class="wrap">
+    <h2 class="two-tone"><span class="a">Find</span> <span class="b">your county</span></h2>
+    <p class="lead" id="pr-clead">These are the counties with leads right now.</p>
+    <div class="ctools">
+      <label class="fld">Search by county name<input id="c-q" type="search" autocomplete="off" placeholder="Hinds"></label>
+      <label class="fld">State<select id="c-st"><option value="">Both states</option><option value="MS">Mississippi</option><option value="GA">Georgia</option></select></label>
+    </div>
+    <ul class="clist" id="c-list" aria-live="polite"></ul>
+    <button class="addc" type="button" id="c-more" hidden></button>
+  </div>
+</section>
+
+<section class="sec alt" id="samples">
+  <div class="wrap">
+    <h2 class="two-tone"><span class="a">Sample leads</span> <span class="b">by county</span></h2>
+    <p class="lead">These are real leads from our list. The street address, the owner's name and the phone number show after you subscribe.</p>
+    <div class="ctools"><label class="fld">County<select id="s-c"></select></label></div>
+    <div class="smp" id="s-list" aria-live="polite"></div>
+    <p class="note">House and area values are rounded to the nearest $1,000. Samples come from county clerk records, so only some counties have them. Not every lead has a phone number.<span id="s-z" hidden> Some area values: Data provided by Zillow Group.</span></p>
+  </div>
+</section>
+
+<section class="sec" id="questions" hidden>
+  <div class="wrap narrow">
+    <h2 class="two-tone center"><span class="a">Questions</span> <span class="b">about plans</span></h2>
+    <div class="faq" id="pr-faq"></div>
+  </div>
+</section>
+</main>
+
+<footer class="ftr"><div class="wrap">
+  <div class="row1">
+    <div class="logo"><img src="logo-icon.png" alt="" width="36"><img src="logo-word.png" alt="FlipList" height="21"></div>
+    <nav aria-label="Footer"><a href="about.html">About</a><a href="learn.html">Learn</a><a href="how-to.html">How to use</a><a href="./">Log in</a></nav>
+  </div>
+  <p class="src">Leads come from county foreclosure notices and county property records. Area values: county appraisal, or ZIP home values (Data provided by Zillow Group). Photos from <a href="https://unsplash.com/?utm_source=fliplist&amp;utm_medium=referral" target="_blank" rel="noopener">Unsplash</a>.</p>
+  <div class="row2"><span>© 2026 FlipList</span><span>For real estate professionals and investors · Mississippi and Georgia</span></div>
+</div></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js?v=ef1ac40b43"></script>
+<script src="assets/js/pricing.js?v=4609f5604e"></script>
+<script src="assets/js/signed-in.js?v=1"></script>
+<script src="assets/js/pricing-link.js?v=7e73a8c24b"></script>
+<script src="assets/js/flippy.js?v=3c28d9b565"></script>
+</body>
+</html>
