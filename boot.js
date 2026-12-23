@@ -307,7 +307,7 @@
       parcel: r.apn || r.parcel_id, legal: r.legal_desc, mail: r.owner_mailing, lat: r.lat, lng: r.lng, approx: r.lat == null,
       notes: r.notes, dnc: !!r.do_not_call, nsrc: r.neighborhood_source,
       estBal: n(r.est_balance), estBalNote: r.est_balance_note || null, arv: n(r.arv), arvSrc: r.arv_source || null, vacSrc: r.vacant_source || null,
-      firstSeen: r.first_seen_on || null, statusAt: r.status_updated_at || null, addedBy: r.added_by || null, review: r.match_status === 'needs_review',
+      added: r.created_at || null, firstSeen: r.first_seen_on || null, statusAt: r.status_updated_at || null, addedBy: r.added_by || null, review: r.match_status === 'needs_review',
       flood: r.flood_risk || null, floodZone: r.flood_zone || null, floodNear: !!r.flood_high_nearby, stageRaw: r.stage || null, loanDate: r.original_loan_date || null, photo: r.photo_url || null
     };
   }
