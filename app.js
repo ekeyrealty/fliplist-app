@@ -231,19 +231,19 @@ function renderNav(all){
   const c={all:all.length,todo:all.filter(l=>!S(l.id).called).length,hot:all.filter(isHot).length,meeting:all.filter(l=>S(l.id).outcome==='meeting').length};
   const cur=route(),a=(v,lab,ic,extra='')=>`<a class="nav-btn" href="#${v}" aria-current="${cur===v}">${ic}<span>${lab}</span>${extra}</a>`;
   const EX=[['map','Map areas and drive route',I.map],['pulse','Market pulse',I.pulse]];
-  const na=alertItems().length;const TL=[['lists','Saved lists',I.star,LISTS.length?`<span class="ct">${LISTS.length}</span>`:''],['alerts','Alerts',I.bell,na?`<span class="ct">${na}</span>`:''],['calc','Flip Calculator',I.calc],['portfolio','Flip portfolio',I.star],['team','Team',I.team]];if(window.FL_ADMIN)TL.unshift(['inbox','To check',I.todo,INBOX.length?`<span class="ct">${INBOX.length}</span>`:'']);
+  const na=alertItems().length;const TL=[['lists','Saved lists',I.star,LISTS.length?`<span class="ct">${LISTS.length}</span>`:''],['alerts','Alerts',I.bell,na?`<span class="ct">${na}</span>`:''],['calc','Flip Calculator',I.calc],['team','Team',I.team]];if(window.FL_ADMIN)TL.unshift(['inbox','To check',I.todo,INBOX.length?`<span class="ct">${INBOX.length}</span>`:'']);
   const week=VIEWS.map(([v,lab,ic])=>a(v,lab,ic,`<span class="ct">${c[v]}</span>`)).join('');
   const ex=EX.map(x=>a(...x)).join(''),tl=TL.map(x=>a(...x)).join('');
   // Desktop: a website-style top menu. The main pages sit in the bar; the rest open from "More".
   const tb=(v,lab,extra='')=>`<a class="nav-btn" href="#${v}" aria-current="${cur===v}"><span>${lab}</span>${extra}</a>`;
   const top=[['all','Leads',`<span class="ct">${c.all}</span>`],['todo','To call',`<span class="ct">${c.todo}</span>`],['map','Map'],['calc','Calculator'],['lists','Saved lists'],['alerts','Alerts',na?`<span class="ct">${na}</span>`:'']];
   if(window.FL_ADMIN)top.push(['inbox','To check',INBOX.length?`<span class="ct">${INBOX.length}</span>`:'']);
-  const rest=[['hot','Interested',`<span class="ct">${c.hot}</span>`],['meeting','Meetings',`<span class="ct">${c.meeting}</span>`],['pulse','Market pulse'],['portfolio','Flip portfolio'],['team','Team']];
+  const rest=[['hot','Interested',`<span class="ct">${c.hot}</span>`],['meeting','Meetings',`<span class="ct">${c.meeting}</span>`],['pulse','Market pulse'],['team','Team']];
   const moreOn=rest.some(r=>r[0]===cur),wasOpen=!!document.querySelector('#side-all details[open]');
   const sn=(v,lab,ic,extra='')=>`<a class="nav-btn" href="#${v}" aria-current="${cur===v}">${ic||''}<span>${lab}</span>${extra}</a>`,ct=n=>`<span class="ct">${n}</span>`;
   const groups=[['Leads',[['all','All leads',I.all,ct(c.all)],['todo','To call',I.todo,ct(c.todo)],['hot','Interested',I.hot,ct(c.hot)],['meeting','Meetings',I.meet,ct(c.meeting)]].concat(window.FL_ADMIN?[['inbox','To check',I.todo,INBOX.length?ct(INBOX.length):'']]:[])],
     ['Tools',[['map','Map',I.map],['calc','Flip calculator',I.calc],['lists','Saved lists',I.star,LISTS.length?ct(LISTS.length):''],['alerts','Alerts',I.bell,na?ct(na):''],['pulse','Market pulse',I.pulse]]],
-    ['More',[['portfolio','Flip portfolio',I.star],['team','Team',I.team]]]];
+    ['More',[['team','Team',I.team]]]];
   $('#side-all').innerHTML=`<div class="sidenav">${groups.map(([g,items])=>`<p class="navlabel">${g}</p>${items.map(x=>sn(...x)).join('')}`).join('')}<p class="navlabel">Help</p><button class="nav-btn" type="button" data-flippy>${I.info}<span>Ask Flippy</span></button><a class="nav-btn" href="how-to.html">${I.play}<span>How-to videos</span></a><a class="nav-btn" href="learn.html">${I.book}<span>Learn the basics</span></a><a class="nav-btn" href="about.html">${I.info}<span>About FlipList</span></a>${window.FL_BILLING&&window.FL_BILLING.has_stripe?`<button class="nav-btn" type="button" data-billing-portal>${I.star}<span>Manage billing</span></button>`:''}</div>`;
   const inMore=!['all','map','calc','alerts'].includes(cur);
   $('#tabs').innerHTML=a('all','Leads',I.all,`<span class="ct">${c.all}</span>`)+a('map','Map',I.map)+a('calc','Calculator',I.calc)+a('alerts','Alerts',I.bell)+`<button class="nav-btn" id="more-btn" aria-current="${inMore}">${I.more}<span>More</span></button>`;
@@ -257,7 +257,7 @@ function emptyMsg(){if(filters.fore===false)return filters.prob?'No probate lead
   if(!LEADS[county].length){const on=countiesOf(county).filter(x=>['live','partial'].includes(statusOf(x))).map(x=>x.name+' County');return on.length?`No ${COUNTY[county]} leads yet. ${on.join(', ')} ${on.length===1?'is':'are'} connected, and new filings show up here as they're found.`:`No ${COUNTY[county]} leads yet. No county here is connected to a notice source yet. Each county's status is shown under the picker.`}
   return 'No leads match these filters. Try a longer filing window, any sale date, or Show all.'}
 function renderHeader(all,c){
-  $('#syncrow').innerHTML=`<span class="glass-chip"><span class="live"></span>${ALL.filter(l=>!isAbsList(l)).length} real leads: county foreclosure notices and auction listings · Updated ${window.FL_UPDATED||'Tue, Dec 1'}</span><span class="glass-chip" data-tip="<b>County seats</b><br>Only 10 subscribers per county, so the same owners don't get called by everyone.">${I.seat}Your seat: ${SEATS[county][0]} of ${SEATS[county][1]} taken</span>`;
+  $('#syncrow').innerHTML=`<span class="glass-chip"><span class="live"></span>${ALL.filter(l=>!isAbsList(l)).length} real leads: county foreclosure notices and auction listings · Updated ${window.FL_UPDATED||'Tue, Dec 1'}</span>`;
   const called=all.length-c.todo,pct=all.length?called/all.length:0;
   const dates=[...new Set(all.map(l=>l.sale).filter(Boolean))].sort();
   $('#h-county').textContent=(filters.ids?'Your checked houses · ':'')+(area?area.label+' · ':'')+(filters.place?filters.place+', ':'')+(filters.cty?ctyName(filters.cty)+' County, '+(cSel()||{st:county}).st:COUNTY[county])+' · Week of '+(window.FL_WEEK||'Nov 30');
@@ -699,7 +699,6 @@ function paintDrawer(){
      <div class="pp-card">
        <div class="d-sec"><h3>How did the call go?</h3>
      <div class="outcomes">${OUTCOMES.map(([v,lab])=>`<button class="b3 ghost sm" data-out="${v}" aria-pressed="${st.outcome===v}">${lab}</button>`).join('')}</div></div>
-       <div class="d-sec"><h3>Call coach<span class="demo">DEMO</span></h3><div id="coach-slot"><p class="hint">Record a quick voice note after the call. AI writes it up and suggests the next step.</p><button class="b3 coral" data-rec style="margin-top:10px;width:100%">${I.mic}Record a voice note</button></div></div>
        <div class="d-sec"><h3><label for="d-note">Notepad</label></h3>
      <textarea class="note" id="d-note" placeholder="Who you talked to, what they said, when to call back…">${esc(st.note||'')}</textarea><p class="saved" id="d-saved">${st.note?'Saved':''}</p></div>
    <details class="script"><summary>Talking points ${I.down}</summary><ol>
@@ -746,13 +745,9 @@ $('#d-scroll').addEventListener('input',e=>{if(!current||e.target.id!=='d-note')
 $('#d-scroll').addEventListener('change',e=>{if(current&&e.target.name==='who'){S(current.id).who=e.target.value;save();toast('Assigned to '+member(e.target.value).name)}});
 $('#d-scroll').addEventListener('click',e=>{
   if(!current)return;
-  if(e.target.closest('[data-ai]')){const l=current,hero=document.querySelector('.d-hero');const sc=document.createElement('span');sc.className='scan';hero.appendChild(sc);$('#ai-slot').innerHTML=`<p class="hint" style="display:flex;gap:8px;align-items:center">${I.spin}Reading photos and pricing each room…</p>`;setTimeout(()=>{sc.remove();if(current!==l)return;$('#ai-slot').innerHTML=aiResult(l);toast('Rehab estimate ready')},reduce?100:1700);return}
-  if(e.target.closest('[data-apply-ai]')){const l=current;applyAi(l);hideLead();location.hash='calc';setTimeout(()=>toast('AI estimate added to the calculator'),300);return}
-  if(e.target.closest('[data-rec]')){const l=current;$('#coach-slot').innerHTML=`<div style="display:flex;align-items:center;gap:14px"><span class="wavebar">${Array.from({length:18},(_,i)=>`<i style="animation-delay:${(i%6)*.1}s"></i>`).join('')}</span><span class="hint">Listening… (this demo plays a sample note)</span></div>`;setTimeout(()=>{if(current!==l)return;$('#coach-slot').innerHTML=coachResult(l)},reduce?100:2200);return}
   if(e.target.closest('[data-add-phone]')){const num=$('#ph-num').value.trim(),digits=num.replace(/\D/g,'');if(digits.length<10){toast('Enter a 10-digit phone number');$('#ph-num').focus();return}
     const f=digits.slice(-10),pretty=`(${f.slice(0,3)}) ${f.slice(3,6)}-${f.slice(6)}`;const src=[...document.querySelectorAll('.ph-src:checked')].length||1;const by=(document.querySelector('input[name=ph-by]:checked')||{}).value||'';
     const st=S(current.id);st.phones=st.phones||[];const ex=st.phones.find(p=>p.num===pretty);if(ex){ex.src=Math.max(ex.src,src)}else st.phones.push({num:pretty,src,type:$('#ph-type').value,by});save();paintDrawer();toast(src>1?'Saved. Matched on '+src+' sites':'Saved. Check one more site to confirm');return}
-  if(e.target.closest('[data-save-coach]')){const st=S(current.id);st.note=((st.note?st.note+'\n\n':'')+'Dec 1 call: About 5 months behind, lender not negotiating. Open to a cash offer if they can stay through the holidays (ask about a leaseback). Call back Fri, Dec 4.');st.outcome='callback';st.called=true;save();paintDrawer();toast('Saved to notepad');return}
   if(e.target.closest('#d-close')){closeLead();return}
   const ck=e.target.closest('[data-check]');if(ck){const s2=S(ck.dataset.check);s2.called=!s2.called;save();paintDrawer();toast(s2.called?'Checked off':'Back on the list');return}
   const sm=e.target.closest('[data-sim]');if(sm){openLead(sm.dataset.sim);return}
@@ -913,48 +908,10 @@ const member=id=>TEAM.find(t=>t.id===id)||TEAM[0];
 const whoOf=l=>S(l.id).who||(window.FL_TEAM?TEAM[0].id:(ALL.indexOf(l)%2?'mae':'mac'));
 const avatar=m=>`<span class="av" style="background:${m.col}" title="Assigned to ${m.name}">${m.name[0]}</span>`;
 const avatarOf=l=>avatar(member(whoOf(l)));
-const SEATS={MS:[1,10],GA:[0,10]};SEATS.ALL=[SEATS.MS[0]+SEATS.GA[0],20];
-const ownerFirst=id=>OWNERS[id].startsWith('Estate')?'the family':OWNERS[id].split(' ')[0];
 const LOOKUPS=[['TruePeopleSearch','https://www.truepeoplesearch.com/'],['Whitepages','https://www.whitepages.com/']];
 const gmaps=l=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(l.addr+', '+l.city);
 const street=l=>'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+l.lat+','+l.lng;
 const allPhones=l=>[...l.phones.map(p=>[...p,'']),...(S(l.id).phones||[]).map(p=>[p.num,p.src,p.type,p.by])];
-const round100=v=>Math.round(v/100)*100;
-
-/* ---------- AI rehab estimate (demo logic) ---------- */
-function aiEstimate(l0){const l={...l0,yr:l0.yr||1995,ba:l0.ba||2};
-  const old=l.yr<1990;
-  const it=[
-   ['kitchen','Kitchen',old?18000:12500,old?'Cabinets and counters look original. Plan a full replacement.':'Refresh: new counters, fixtures, painted cabinets.'],
-   ['baths','Bathrooms',Math.round(l.ba)*4800,`${l.ba} baths. New vanities, tile surround and fixtures.`],
-   ['floors','Flooring',round100(l.sf*4.2),`${l.sf.toLocaleString()} sq ft of vinyl plank throughout.`],
-   ['paint','Paint, inside and out',round100(l.sf*2.4),'Full interior repaint plus exterior trim.'],
-   ['systems','HVAC, plumbing, electric',l.yr<1985?9500:4000,l.yr<1985?`Built ${l.yr}. Budget a new HVAC unit.`:'Service the HVAC and fix small plumbing items.'],
-   ['windows','Windows and doors',l.yr<1980?5500:1800,l.yr<1980?'Likely single-pane windows. Replace.':'New front door and hardware.'],
-   ['roof','Roof',l.yr<1995?9800:0,l.yr<1995?'Roof age unknown. Budget a replacement.':'Roof looks fine in the photos.'],
-   ['yard','Landscaping and curb appeal',l.occ==='Absentee'?3800:2200,l.occ==='Absentee'?'Owner lives elsewhere, so the yard may need work.':'Mulch, sod patches and a fresh front.'],
-   ['permits','Permits',1200,'City permits for HVAC and electrical work.']];
-  const sub=it.reduce((s,x)=>s+x[2],0);it.push(['cont','Contingency',round100(sub*.1),'A 10% cushion for surprises behind the walls.']);
-  const r=rng(l.id+'ai');return it.map(x=>[...x,Math.round(72+r()*20)]);
-}
-function aiResult(l){
-  const it=aiEstimate(l),tot=it.reduce((s,x)=>s+x[2],0),np=allPhotos(l).length;
-  return `<div class="ai-box"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><b style="font-family:var(--f-display);font-size:22px">${fmt(tot)}</b><span class="hint" style="margin:0">${np?`Read ${np} photo${np>1?'s':''}`:'Used the street photo'}, ${l.sf.toLocaleString()} sq ft, built ${nv(l.yr)}</span></div>
-   <div style="margin-top:8px">${it.filter(x=>x[2]>0).map(([,lab,v,why,c])=>`<div class="ai-row"><b>${lab}<span class="conf">${c}% sure</span></b><span class="mono">${fmt(v)}</span><small>${why}</small></div>`).join('')}</div>
-   <button class="b3 coral" data-apply-ai style="width:100%;margin-top:10px">${I.calc}Use this in the Flip Calculator</button></div>`;
-}
-function applyAi(l){const all=store.get('deals6',{});const dl=all[l.id]||defDeal(l.id);aiEstimate(l).forEach(([k2,,v])=>dl.est[k2]=v);all[l.id]=dl;store.set('deals6',all);calcId=l.id;store.set('calcId6',calcId)}
-
-/* ---------- Call coach (demo) ---------- */
-function coachResult(l){
-  const first=ownerFirst(l.id);
-  return `<div class="coach-card"><span class="k">What you said</span>
-   <blockquote>"Talked to ${first}. They're about five months behind and the lender won't work with them. They'd consider a cash offer if they can stay through the holidays. Wants a call back Friday after talking it over with family."</blockquote>
-   <span class="k">Summary</span>
-   <ul><li>About 5 months behind. Lender isn't negotiating.</li><li>Open to a cash offer.</li><li>Wants to stay through the holidays. Ask about a short leaseback.</li><li>Call back <b>Fri, Dec 4</b>, before the ${short(l.sale)} sale.</li></ul>
-   <span class="k">Coach tip</span><p style="font-size:14.5px">You kept it friendly and simple. Next time, ask for the loan balance early so you can size the offer.</p>
-   <button class="b3" data-save-coach style="width:100%">${I.ok}Save to notepad and mark Call back</button></div>`;
-}
 
 /* ---------- Deal sheet ---------- */
 let lastCalc=null;
@@ -1131,34 +1088,21 @@ $('#plan-route').addEventListener('click',()=>{routeOn=!routeOn;renderMap();if(r
 document.addEventListener('click',e=>{const p=e.target.closest('[data-pin]');if(p&&!e.target.closest('#drawer'))openLead(p.dataset.pin)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-pin]'))openLead(e.target.dataset.pin)});
 
-/* ---------- Market pulse ---------- */
+/* ---------- Market pulse ----------
+   Only figures the leads carry: area value, house value and sale date. No price trend, days to sell or sale prices, because there is no source for them. */
 function renderPulse(){
-  const zips={};LEADS[county].filter(l=>l.val!=null&&(ctyHit(l,filters.cty))).forEach(l=>{const z=l.city.split(' ').pop(),c=l.city.split(',')[0];(zips[z]=zips[z]||{z,c,vals:[]}).vals.push(l.val)});
-  const rows=Object.values(zips).map(o=>{const r=rng(o.z+'pulse');const med=Math.round(o.vals.reduce((a,b)=>a+b,0)/o.vals.length*(.95+r()*.1)/1000)*1000;const chg=+((r()-.35)*9).toFixed(1);const dom=Math.round(18+r()*42);
-    const pts=[];let v=100;for(let i=0;i<12;i++){v+=(r()-.5)*2.2+chg/12;pts.push(v)}return {...o,med,chg,dom,pts}}).sort((a,b)=>b.chg-a.chg);
-  const up=rows[0],slow=[...rows].sort((a,b)=>b.dom-a.dom)[0];
-  $('#pulse-note').innerHTML=`<span class="k">This week's note</span><p><b>${up.c} (${up.z})</b> is the strongest area on your list, with prices up ${up.chg}% over 90 days. Homes in <b>${slow.c} (${slow.z})</b> are taking about ${slow.dom} days to sell, so price flips there a little lower and plan for longer holding costs.</p>`;
-  $('#pulse').innerHTML=rows.map((o,i)=>{const W=240,H=56,mn=Math.min(...o.pts),mx=Math.max(...o.pts),x=j=>j/(o.pts.length-1)*(W-8)+4,y=v=>H-6-(v-mn)/(mx-mn||1)*(H-14);const line=o.pts.map((v,j)=>`${j?'L':'M'}${x(j).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');const upc=o.chg>=0;const col=upc?'var(--sea-ink)':'var(--stop)',fill=upc?'var(--sea-soft)':'var(--stop-soft)';
-    return `<div class="zip" style="animation:rise .5s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:${i*60}ms"><div style="display:flex;justify-content:space-between;align-items:start;gap:8px"><div><h3>${o.c}</h3><span class="meta">ZIP ${o.z} · ${o.vals.length} lead${o.vals.length>1?'s':''} this week</span></div><span class="chg ${upc?'u':'d'}">${upc?I.tUp:I.tDn}${Math.abs(o.chg)}%</span></div>
-     <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="12-week price trend" data-tip="<b>${o.c}</b><br>12-week median price trend"><path d="${line} L${x(o.pts.length-1)} ${H} L${x(0)} ${H}Z" fill="${fill}"/><path d="${line}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke"/><circle cx="${x(o.pts.length-1)}" cy="${y(o.pts[o.pts.length-1])}" r="3.5" fill="${col}"/></svg>
-     <div class="row"><span><span class="k">Median sale</span><br><b class="mono">${k(o.med)}</b></span><span><span class="k">90-day change</span><br><b class="mono">${o.chg>0?'+':''}${o.chg}%</b></span><span><span class="k">Days to sell</span><br><b class="mono">${o.dom}</b></span></div></div>`}).join('');
-}
-
-/* ---------- Portfolio ---------- */
-const PF=[{id:'pf1',addr:'2410 Bramble Cove Dr',city:'Jackson, MS 39211',buy:158000,rehab:46500,sale:289000,days:112,note:'Full kitchen and both baths. Under contract in 9 days.'},{id:'pf2',addr:'915 Sorrel Ridge Ln',city:'Brandon, MS 39047',buy:121000,rehab:38200,sale:229500,days:97,note:'Sat vacant 8 months. New roof, vinyl plank floors, paint.'},{id:'pf3',addr:'3307 Kestrel Park Way',city:'Marietta, GA 30062',buy:204000,rehab:52800,sale:339000,days:141,note:'Opened up the kitchen wall. Got multiple offers.'}];
-function renderPortfolio(){
-  const rows=PF.map(p=>{const other=Math.round(p.sale*.08+6500);const profit=p.sale-p.buy-p.rehab-other;return {...p,other,profit,roi:profit/(p.buy+p.rehab+other)*100}});
-  const tp=rows.reduce((a,b)=>a+b.profit,0),ad=Math.round(rows.reduce((a,b)=>a+b.days,0)/rows.length),ar=rows.reduce((a,b)=>a+b.roi,0)/rows.length;
-  $('#pf-totals').innerHTML=`<div class="tile"><span class="k">Flips done</span><div class="v">${rows.length}</div></div><div class="tile"><span class="k">Total profit</span><div class="v" style="color:var(--sea-ink)">${k(tp)}</div></div><div class="tile"><span class="k">Avg days</span><div class="v">${ad}</div></div><div class="tile"><span class="k">Avg return</span><div class="v">${ar.toFixed(0)}%</div></div>`;
-  $('#pf').innerHTML=rows.map((p,i)=>`<article class="pf" style="animation:rise .55s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:${i*80}ms">
-    <div class="ba" style="--cut:50%"><div class="layer before">${media((photos['before:'+p.id]||[])[0],p.id,'before')}</div><div class="layer after">${media((photos['after:'+p.id]||[])[0],p.id,'after')}</div><span class="tag l">Before</span><span class="tag r">After</span><span class="handle"></span><input type="range" min="0" max="100" value="50" aria-label="Compare before and after for ${esc(p.addr)}"></div>
-    <div class="body"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><div style="min-width:0"><h3 style="font-size:19px">${esc(p.addr)}</h3><p class="hint" style="margin:2px 0 0">${p.city}</p></div><span class="pill go">${I.clock}${p.days} days</span></div>
-    <div class="trio"><div><div class="k">Bought</div><div class="v">${k(p.buy)}</div></div><div><div class="k">Sold</div><div class="v">${k(p.sale)}</div></div><div><div class="k">Profit</div><div class="v" style="color:var(--sea-ink)">+${k(p.profit)}</div></div></div>
-    <p style="font-size:14.5px;color:var(--muted)">${p.note} Rehab ${fmt(p.rehab)}. Return ${p.roi.toFixed(0)}%.</p></div></article>`).join('');
+  // True middle value: with an even count, halfway between the two middle ones.
+  const mid=a=>{const s=a.filter(v=>v!=null).sort((x,y)=>x-y),h=s.length>>1;return !s.length?null:s.length%2?s[h]:(s[h-1]+s[h])/2};
+  const zips={};filtered().filter(l=>l.zip&&l.nbhd!=null).forEach(l=>{(zips[l.zip]=zips[l.zip]||{z:l.zip,c:l.town||'ZIP '+l.zip,ls:[]}).ls.push(l)});
+  const rows=Object.values(zips).map(o=>({...o,n:o.ls.length,area:mid(o.ls.map(l=>l.nbhd)),val:mid(o.ls.map(l=>l.val)),sale:o.ls.map(l=>l.sale).filter(Boolean).sort()[0]||null})).sort((a,b)=>b.n-a.n||b.area-a.area);
+  $('#pulse-note').hidden=!rows.length;
+  if(!rows.length){$('#pulse').innerHTML=`<div class="empty">${I.pulse}<p>No area values for the houses you're looking at. Pick another county or clear the filters on the Leads page.</p></div>`;return}
+  $('#pulse-note').innerHTML=`<span class="k">How to read this</span><p><b>Area value</b> is the middle value for homes nearby. <b>House value</b> is the middle value of the houses on your list. A dash means there's no source for that number. FlipList doesn't show price trends or days to sell, because no source gives them to us.</p>`;
+  $('#pulse').innerHTML=rows.map((o,i)=>`<div class="zip" style="animation:rise .5s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:${Math.min(i,12)*60}ms"><h3>${esc(o.c)}</h3><span class="meta">ZIP ${esc(o.z)} · ${o.n} ${o.n===1?'house':'houses'} on your list</span>
+     <div class="row" style="margin-top:12px"><span><span class="k">Area value</span><br><b class="mono">${k(o.area)}</b></span><span><span class="k">House value</span><br><b class="mono">${k(o.val)}</b></span><span><span class="k">Next sale</span><br><b class="mono">${o.sale?short(o.sale):'—'}</b></span></div></div>`).join('');
 }
 
 /* ---------- Team ---------- */
-const BASE_CALLS={eric:6,mac:23,mae:17};
 function renderTeam(){
   const cp=$('#accts-panel');if(cp){cp.hidden=!ADMIN;if(ADMIN&&ACCTS===null)loadAccounts();else renderAccounts()}
   const sp=$('#sup-panel');if(sp){sp.hidden=!ADMIN;if(ADMIN)loadSupport()}
@@ -1166,7 +1110,7 @@ function renderTeam(){
   const stats=TEAM.map(m=>{const mine=list.filter(l=>whoOf(l)===m.id);return {m,mine:mine.length,called:mine.filter(l=>S(l.id).called).length,meet:mine.filter(l=>S(l.id).outcome==='meeting').length}});
   $('#team').innerHTML=stats.map(({m,mine,called,meet},i)=>`<div class="member" style="animation:rise .5s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:${i*70}ms"><div class="top">${avatar(m)}<div><b style="font-family:var(--f-display);font-size:20px">${m.name}</b><p class="hint" style="margin:0">${m.role}</p></div></div>
     <div class="nums"><div><span class="k">Leads</span><div class="v">${mine}</div></div><div><span class="k">Called</span><div class="v">${called}</div></div><div><span class="k">Meetings</span><div class="v">${meet}</div></div></div></div>`).join('');
-  const calls=stats.map(s=>({m:s.m,n:BASE_CALLS[s.m.id]+s.called})).sort((a,b)=>b.n-a.n),mx=Math.max(...calls.map(c=>c.n));
+  const calls=stats.map(s=>({m:s.m,n:s.called})).sort((a,b)=>b.n-a.n),mx=Math.max(1,...calls.map(c=>c.n));
   $('#board').innerHTML=calls.map((c,i)=>`<div class="board-row"><span style="display:flex;align-items:center;gap:8px;font-weight:800">${avatar(c.m)}${c.m.name}</span><span class="trk"><i class="barx-anim" style="width:${c.n/mx*100}%;background:${c.m.col};animation-delay:${i*90}ms"></i></span><b class="mono" style="text-align:right">${c.n}</b></div>`).join('');
 }
 $('#invite').addEventListener('click',()=>toast('Team invites open with the live app'));
@@ -1378,9 +1322,9 @@ async function loadBanners(){
 loadBanners();
 
 /* ---------- Routing ---------- */
-const SECS={inbox:'inbox-view',lists:'lists-view',all:'leads-view',todo:'leads-view',hot:'leads-view',meeting:'leads-view',calc:'calc-view',map:'map-view',pulse:'pulse-view',probate:'probate-view',portfolio:'portfolio-view',team:'team-view',alerts:'alerts-view'};
+const SECS={inbox:'inbox-view',lists:'lists-view',all:'leads-view',todo:'leads-view',hot:'leads-view',meeting:'leads-view',calc:'calc-view',map:'map-view',pulse:'pulse-view',probate:'probate-view',team:'team-view',alerts:'alerts-view'};
 function route(){const h=location.hash.slice(1);if(h.startsWith('lead/'))return leadFrom;return SECS[h]?h:'all'}
-function renderCurrent(){const r=route();({map:renderMap,pulse:renderPulse,probate:renderProbate,portfolio:renderPortfolio,team:renderTeam,lists:renderLists,alerts:renderAlerts,inbox:renderInbox}[r]||(()=>{}))();renderNav()}
+function renderCurrent(){const r=route();({map:renderMap,pulse:renderPulse,probate:renderProbate,team:renderTeam,lists:renderLists,alerts:renderAlerts,inbox:renderInbox}[r]||(()=>{}))();renderNav()}
 let baseShown=null;
 function go(){
   const lid=leadHash();
