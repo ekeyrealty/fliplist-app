@@ -174,6 +174,9 @@ const spreadOf=l=>l.bid==null?null:l.val-l.bid-50000;
 const priceOf=l=>l.val;
 const isHome=l=>!l.ptype||/single|condo|town|multi|mobile/i.test(l.ptype);
 const gapOf=l=>l.nbhd==null||priceOf(l)==null?null:l.nbhd-priceOf(l);
+/* New = added to the site in the last 7 days. */
+const NEW_DAYS=7,addedAt=l=>l.added?new Date(l.added).getTime():0,isNew=l=>addedAt(l)>0&&Date.now()-addedAt(l)<NEW_DAYS*dayMs;
+const newTag=l=>isNew(l)?'<span class="new-tag">New</span>':'';
 const gapPct=l=>gapOf(l)==null?null:gapOf(l)/l.nbhd;
 const gapTxt=g=>g==null?'—':g<0?k(-g)+' over':k(g);
 const gapLine=l=>{const g=gapOf(l);const src=l.nsrc?`<span class="src">Area value: ${esc(l.nsrc)}${/Zillow/.test(l.nsrc)?'. Data provided by Zillow Group.':''}</span>`:'';return `<p class="gapline${g!=null&&g>0?' good':''}">${g==null?(l.nbhd==null?isAbsList(l)&&!isHome(l)?`This is listed as ${esc(l.ptype.toLowerCase())}, so it isn't compared with area home values.`:'No area value yet for this address.':isAbsList(l)?'No estimated value for this property, so the gap is unknown.':'No value for this house in the county record yet, so the gap is unknown.'):g>0?`<b>${k(g)} below the area value</b> (${Math.round(g/l.nbhd*100)}% under). Based on ${isAbsList(l)?'its estimated value':"the county's appraised value"}.`:`<b>${k(-g)} above the area value.</b> Little room for a flip.`}${src}</p>`};
@@ -283,7 +286,7 @@ function card(l,i){
      <span class="br">${avatarOf(l)}</span>
    </div>
    <div class="cbody">
-     <p class="lc-kind">${isAbsList(l)?I.all:I.gavel}${esc(stageName)}${isAbsList(l)&&l.ptype?' · '+esc(l.ptype):''}</p>
+     <p class="lc-kind">${isAbsList(l)?I.all:I.gavel}${esc(stageName)}${isAbsList(l)&&l.ptype?' · '+esc(l.ptype):''}${newTag(l)}</p>
      <p class="lc-price">${gp==null?`<b class="none">${isAbsList(l)?(l.val!=null?k(l.val)+' est. value':'No value yet'):'Value not matched yet'}</b>`:gp>0?`<b>${k(gp)}</b><span>below area value</span>`:`<b class="over">${k(-gp)}</b><span>over area value</span>`}<span class="lc-score" data-tip="<b>Deal score ${sc}</b><br>Gap below area value, time left, equity, phone match and owner, rolled into one number.">Score ${sc}</span></p>
      <p class="lc-vals"${l.val!=null&&l.valSrc?` title="This house: ${esc(l.valSrc)}"`:''}><b>Area ${kOr(l.nbhd)}</b> · <b>This house ${kOr(l.val)}</b></p>
      <p class="lc-spec">${spec.length?spec.join('<i>|</i>'):'Beds, baths and size not listed'}</p>
@@ -299,7 +302,7 @@ function row(l){
   return `<div class="lrow${st.called?' called':''}" tabindex="0" data-id="${l.id}" aria-label="${esc(l.addr)}, sale in ${n} days">
     <button class="check" role="checkbox" aria-checked="${!!st.called}" aria-label="Mark ${esc(l.addr)} as called" data-check="${l.id}"><span>${I.check}</span></button>
     <span class="thumb">${media(cover(l),l.id)}</span>
-    <div class="addr"><b>${esc(l.addr)}</b><small>${STAGES[stageOf(l)][0]} · ${esc(l.city)}${isAbsList(l)?'':' · '+short(l.sale)}${venueOf(l)?' · '+esc(venueOf(l)):''}</small></div>
+    <div class="addr"><b>${esc(l.addr)}</b>${newTag(l)}<small>${STAGES[stageOf(l)][0]} · ${esc(l.city)}${isAbsList(l)?'':' · '+short(l.sale)}${venueOf(l)?' · '+esc(venueOf(l)):''}</small></div>
     <span class="pill ${daysCls(n)}">${n==null?'—':n+'d'}</span>
     <div class="num">${fmt(l.nbhd)}<small>Area value</small></div>
     <div class="num">${fmt(priceOf(l))}<small>Est. value</small></div>
@@ -308,7 +311,7 @@ function row(l){
 }
 function renderLeads(){
   const all=filtered(),c=renderNav(all);renderHeader(all,c);
-  const items=all.filter(inView).filter(l=>!q||(l.addr+' '+l.city+' '+l.cty+' County').toLowerCase().includes(q)).sort((a,b)=>sortBy==='days'?(daysTo(a.sale)??1e9)-(daysTo(b.sale)??1e9):sortBy==='bid'?(a.open??1e12)-(b.open??1e12):sortBy==='filed'?d(b.filed)-d(a.filed):sortBy==='spread'?(gapOf(b)??-1e12)-(gapOf(a)??-1e12):score(b)-score(a));
+  const items=all.filter(inView).filter(l=>!q||(l.addr+' '+l.city+' '+l.cty+' County').toLowerCase().includes(q)).sort((a,b)=>sortBy==='days'?(daysTo(a.sale)??1e9)-(daysTo(b.sale)??1e9):sortBy==='bid'?(a.open??1e12)-(b.open??1e12):sortBy==='filed'?d(b.filed)-d(a.filed):sortBy==='added'?addedAt(b)-addedAt(a)||score(b)-score(a):sortBy==='spread'?(gapOf(b)??-1e12)-(gapOf(a)??-1e12):score(b)-score(a));
   $('#view-title').textContent=VIEWS.find(v=>v[0]===view)[1];
   $('#lay-grid').setAttribute('aria-pressed',layout==='grid');$('#lay-list').setAttribute('aria-pressed',layout==='list');
   const pItems=leadProbates();
