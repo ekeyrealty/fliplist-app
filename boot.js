@@ -307,7 +307,7 @@
       parcel: r.apn || r.parcel_id, legal: r.legal_desc, mail: r.owner_mailing, lat: r.lat, lng: r.lng, approx: r.lat == null,
       notes: r.notes, dnc: !!r.do_not_call, nsrc: r.neighborhood_source,
       estBal: n(r.est_balance), estBalNote: r.est_balance_note || null, arv: n(r.arv), arvSrc: r.arv_source || null, vacSrc: r.vacant_source || null,
-      firstSeen: r.first_seen_on || null, statusAt: r.status_updated_at || null, addedBy: r.added_by || null, review: r.match_status === 'needs_review',
+      added: r.created_at || null, firstSeen: r.first_seen_on || null, statusAt: r.status_updated_at || null, addedBy: r.added_by || null, review: r.match_status === 'needs_review',
       flood: r.flood_risk || null, floodZone: r.flood_zone || null, floodNear: !!r.flood_high_nearby, stageRaw: r.stage || null, loanDate: r.original_loan_date || null, photo: r.photo_url || null,
       ptype: r.property_type || null, lot: r.lot_sqft || null, lastSale: r.last_sale_on || null, taxVal: n(r.assessed_value), listPrice: n(r.list_price)
     };
@@ -339,6 +339,28 @@
         return back(data);
       },
       async remove(id) { const { error } = await db.from('saved_lists').delete().eq('id', id); if (error) throw error; }
+    };
+  }
+
+  // Daily alerts: each person's own settings. Off until they turn them on.
+  function alertsApi(user) {
+    const back = r => ({ email: !!(r && r.email), sms: !!(r && r.sms && r.sms_consent_at), phone: (r && r.phone) || '', counties: (r && r.counties) || [],
+      lead_types: (r && r.lead_types) || ['foreclosure', 'probate'], consent: (r && r.sms_consent_at) || null, address: user.email });
+    return {
+      async load() {
+        const { data, error } = await db.from('alerts').select('*').eq('user_id', user.id).maybeSingle();
+        if (error) throw error;
+        return back(data);
+      },
+      async save(want, had) {
+        // Keep the date the person agreed to texts. A new number needs a new yes.
+        const agreed = !want.sms ? null : had.sms && had.phone === want.phone && had.consent ? had.consent : new Date().toISOString();
+        const row = { user_id: user.id, email: want.email, sms: want.sms, phone: want.phone || null, counties: want.counties, lead_types: want.lead_types,
+          sms_consent_at: agreed, updated_at: new Date().toISOString() };
+        const { data, error } = await db.from('alerts').upsert(row, { onConflict: 'user_id' }).select().single();
+        if (error) throw error;
+        return back(data);
+      }
     };
   }
 
@@ -416,6 +438,7 @@
     window.__COUNTIES = (cs || []).filter(c => STATES.includes(c.state)).map(toCounty);
     window.FL_START_MARKET = 'ALL';
     window.FL_LISTS = listsApi(ws.team_id, session.user.id);
+    window.FL_ALERTS = alertsApi(session.user);
     if (ws.is_staff) {
       // Staff can add leads found by hand and update a lead's status. The database checks staff rights again.
       const rpc = async (fn, args) => { const { data, error } = await db.rpc(fn, args); if (error) throw error; return data; };
