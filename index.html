@@ -1666,17 +1666,17 @@ table.acct td{padding:14px 8px;border-bottom:1px solid var(--hair);vertical-alig
 
       <!-- PROBATE -->
       <section id="probate-view" hidden>
-        <header class="shore"><div class="shore-grid"><div><p class="eyebrow">Probate leads · Mississippi</p><h1>Homes in an <b>estate</b>.</h1><p class="sub">When an owner passes away, the executor or the heirs often want a quick, simple sale. These records come from county chancery clerk land records, newest first.</p></div></div><canvas class="waves" aria-hidden="true"></canvas></header>
+        <header class="shore"><div class="shore-grid"><div><p class="eyebrow">Probate leads · Mississippi and Georgia</p><h1>Homes in an <b>estate</b>.</h1><p class="sub">When an owner passes away, the executor or the heirs often want a quick, simple sale. Mississippi records come from county land records. Georgia records are Fulton County homes the tax roll lists under an estate, executor or administrator.</p></div></div><canvas class="waves" aria-hidden="true"></canvas></header>
         <div class="pr-bar" role="search" aria-label="Find probate records">
           <div class="field pr-search"><label for="pr-q">Search a name, subdivision or parcel</label><input id="pr-q" type="search" autocomplete="off" placeholder="For example: Hogan, Patton Place, 108930020"></div>
           <div class="field"><label for="pr-cty">County</label><select id="pr-cty"><option value="">All counties</option></select></div>
-          <div class="field"><label for="pr-stage">Stage</label><select id="pr-stage"><option value="">Every stage</option><option value="early">Early: will recorded</option><option value="heirs">Went to the heirs</option><option value="sold">Estate sold the property</option><option value="check">Estate affidavit (check the record)</option></select></div>
+          <div class="field"><label for="pr-stage">Stage</label><select id="pr-stage"><option value="">Every stage</option><option value="early">Early: will recorded</option><option value="heirs">Went to the heirs</option><option value="sold">Estate sold the property</option><option value="check">Estate affidavit or tax roll (check the record)</option></select></div>
           <div class="field"><label for="pr-has">Show</label><select id="pr-has"><option value="">Every record</option><option value="phone">Has a phone number</option><option value="verified">Has a confirmed phone</option><option value="addr">Has a street address</option></select></div>
           <div class="field"><label for="pr-since">Recorded</label><select id="pr-since"><option value="all">Any time</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select></div>
         </div>
         <div class="pr-sumrow"><p class="pr-sum" id="pr-sum" role="status" aria-live="polite"></p><button class="b3 ghost sm" type="button" id="pr-csv">Export CSV</button></div>
         <div id="probate"></div>
-        <p class="pr-fine">Public records from each county's chancery clerk. A blank means the record doesn't say. Check the recorded document before you contact anyone, and follow do-not-call rules.</p>
+        <p class="pr-fine">Public records from Mississippi chancery clerks and county tax rolls. Fulton County data: Fulton County GIS, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA</a>. A blank means the record doesn't say. Check the record before you contact anyone, and follow do-not-call rules.</p>
       </section>
 
       <!-- PORTFOLIO -->
@@ -1750,7 +1750,7 @@ table.acct td{padding:14px 8px;border-bottom:1px solid var(--hair);vertical-alig
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script>window.FLIPLIST_VERSION='1bf553868f'</script>
+<script>window.FLIPLIST_VERSION='0b5e748329'</script>
 <script src="config.js?v=ef1ac40b43"></script>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
