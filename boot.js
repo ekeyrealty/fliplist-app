@@ -342,28 +342,6 @@
     };
   }
 
-  // Daily alerts: each person's own settings. Off until they turn them on.
-  function alertsApi(user) {
-    const back = r => ({ email: !!(r && r.email), sms: !!(r && r.sms && r.sms_consent_at), phone: (r && r.phone) || '', counties: (r && r.counties) || [],
-      lead_types: (r && r.lead_types) || ['foreclosure', 'probate'], consent: (r && r.sms_consent_at) || null, address: user.email });
-    return {
-      async load() {
-        const { data, error } = await db.from('alerts').select('*').eq('user_id', user.id).maybeSingle();
-        if (error) throw error;
-        return back(data);
-      },
-      async save(want, had) {
-        // Keep the date the person agreed to texts. A new number needs a new yes.
-        const agreed = !want.sms ? null : had.sms && had.phone === want.phone && had.consent ? had.consent : new Date().toISOString();
-        const row = { user_id: user.id, email: want.email, sms: want.sms, phone: want.phone || null, counties: want.counties, lead_types: want.lead_types,
-          sms_consent_at: agreed, updated_at: new Date().toISOString() };
-        const { data, error } = await db.from('alerts').upsert(row, { onConflict: 'user_id' }).select().single();
-        if (error) throw error;
-        return back(data);
-      }
-    };
-  }
-
   // Call notes are shared with the team: called, outcome, note and who it's assigned to.
   const pushed = {};
   const pick = s => JSON.stringify({ c: !!s.called, o: s.outcome || null, n: s.note || null, w: s.who || null });
@@ -438,7 +416,6 @@
     window.__COUNTIES = (cs || []).filter(c => STATES.includes(c.state)).map(toCounty);
     window.FL_START_MARKET = 'ALL';
     window.FL_LISTS = listsApi(ws.team_id, session.user.id);
-    window.FL_ALERTS = alertsApi(session.user);
     if (ws.is_staff) {
       // Staff can add leads found by hand and update a lead's status. The database checks staff rights again.
       const rpc = async (fn, args) => { const { data, error } = await db.rpc(fn, args); if (error) throw error; return data; };

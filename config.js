@@ -11,10 +11,6 @@ window.FLIPLIST_CONFIG = {
   // Leave empty until there's a number; Flippy then offers a call-back form only.
   supportPhone: '',
   supportHours: '',
-  // Daily alerts on the Alerts page. Turn each on only when it really sends (see sync/send_alerts.py in the fliplist repo):
-  // while emailAlerts is false, only staff see the settings, and texts are never offered while textAlerts is false.
-  emailAlerts: false,
-  textAlerts: false,
   // Optional: a key with the Maps Embed API turned on, for the map on each lead's page. Empty uses Google's plain embedded map.
   googleEmbedKey: '',
   tiles: {

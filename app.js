@@ -1210,7 +1210,7 @@ document.addEventListener('click',async e=>{const on=e.target.closest('[data-acc
   catch(err){(on||off).disabled=false;toast('That did not work: '+(err.message||err))}});
 
 
-/* ---------- New since yesterday (top of the Alerts page) and the daily email settings ----------
+/* ---------- New since yesterday (top of the Alerts page) ----------
    New means added to FlipList, not filed: created_at, by calendar day on this device. Same rules as the starting list
    (sale 14 or more days out, not priced above the area value), whatever filters are set on the Leads page. */
 const addedMs=l=>l.added?new Date(l.added).getTime():0;
@@ -1230,32 +1230,6 @@ function renderFresh(){const box=$('#nf-list');if(!box)return;
     +(pr?`<p class="nf-prob"><b>${pr.toLocaleString()} new probate ${pr===1?'estate':'estates'}</b> since yesterday. <a href="#probate">See probates</a></p>`:'')}
 document.addEventListener('click',e=>{const r=e.target.closest('[data-fresh]');if(r){openLead(r.dataset.fresh);return}if(e.target.closest('#nf-more')){freshShown+=24;renderFresh()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-fresh]'))openLead(e.target.dataset.fresh)});
-/* The settings show to everyone once config.js has emailAlerts on. Until then only staff see them, for testing. */
-const ALERT_CFG=window.FLIPLIST_CONFIG||{},alertsApi=window.FL_ALERTS||null;
-const ALERTS_ON=!!ALERT_CFG.emailAlerts,TEXTS_ON=!!ALERT_CFG.textAlerts;let ALERT_SET=null,alertErr=false;
-function renderAlertSettings(){const box=$('#al-set');if(!box)return;const show=alertsApi&&(ALERTS_ON||ADMIN);
-  box.hidden=!show;$('#nf-wrap').classList.toggle('one',!show);if(!show)return;
-  if(!ALERT_SET){box.innerHTML=`<h3>Daily alerts</h3><p class="hint">${alertErr?'Your alert settings could not load. Try again in a minute.':'Loading your settings…'}</p>`;return}
-  const a=ALERT_SET,where=(a.counties||[])[0]||'',has=t=>a.lead_types.includes(t);
-  const box1=(id,on,t,sub)=>`<label class="rchk"><input type="checkbox" id="${id}" ${on?'checked':''}><span class="bx" aria-hidden="true"></span><span class="tx"><b>${t}</b>${sub?`<small>${sub}</small>`:''}</span></label>`;
-  const cs=COUNTIES.filter(c=>STATES.includes(c.st)&&(c.id===where||ALL.some(l=>l.cty===c.name&&l.st===c.st))).sort((x,y)=>x.name.localeCompare(y.name));
-  box.innerHTML=`<h3>Daily alerts</h3><p class="hint">One message each morning with what's new. Nothing new means no message.</p>
-    ${ALERTS_ON?'':'<p class="nf-test">Only staff see this box. Customers see it once sending is turned on.</p>'}
-    <form id="al-form">${box1('al-email',a.email,'Email me',esc(a.address))}
-    ${TEXTS_ON?box1('al-sms',a.sms,'Text me','One text a day at most')+`<div class="field" id="al-ph" ${a.sms?'':'hidden'}><label for="al-phone">Mobile number</label><input id="al-phone" type="tel" autocomplete="tel" value="${esc(a.phone||'')}"><small class="hint" style="margin:0">By turning this on you agree to get one automated text a day from FlipList. Message and data rates may apply. Reply STOP to end or HELP for help.</small></div>`:''}
-    <fieldset><legend>What to include</legend>${box1('al-fore',has('foreclosure'),'Foreclosure sales')}${box1('al-prob',has('probate'),'Probates')}${ALL.some(isAbsList)?box1('al-abs',has('absentee'),'Absentee owners'):''}</fieldset>
-    <div class="field"><label for="al-where">Where</label><select id="al-where"><option value="">Everywhere on my plan</option>${STATES.map(s=>`<option value="${s}" ${where===s?'selected':''}>All of ${COUNTY[s]}</option>`).join('')}${cs.map(c=>`<option value="${esc(c.id)}" ${where===c.id?'selected':''}>${esc(c.name)} County, ${c.st}</option>`).join('')}</select></div>
-    <button class="b3" type="submit" style="width:100%">Save my alerts</button><p class="hint" id="al-msg" role="status"></p></form>`}
-function loadAlertSettings(){if(!alertsApi||!(ALERTS_ON||ADMIN))return;alertsApi.load().then(r=>{ALERT_SET=r}).catch(()=>{alertErr=true}).then(renderAlertSettings)}
-document.addEventListener('change',e=>{if(e.target.id==='al-sms')$('#al-ph').hidden=!e.target.checked});
-document.addEventListener('submit',async e=>{if(e.target.id!=='al-form')return;e.preventDefault();
-  const on=id=>{const x=$(id);return !!(x&&x.checked)},msg=t=>{$('#al-msg').textContent=t},btn=e.target.querySelector('[type=submit]');
-  const types=[['#al-fore','foreclosure'],['#al-prob','probate'],['#al-abs','absentee']].filter(([id])=>on(id)).map(x=>x[1]);
-  const want={email:on('#al-email'),sms:TEXTS_ON?on('#al-sms'):ALERT_SET.sms,phone:TEXTS_ON?$('#al-phone').value.trim():ALERT_SET.phone,lead_types:types,counties:$('#al-where').value?[$('#al-where').value]:[]};
-  if((want.email||want.sms)&&!types.length){msg('Check at least one kind of lead to include.');return}
-  if(TEXTS_ON&&want.sms&&!/^1?\d{10}$/.test(want.phone.replace(/\D/g,''))){msg('Enter a 10-digit mobile number.');$('#al-phone').focus();return}
-  btn.disabled=true;try{ALERT_SET=await alertsApi.save(want,ALERT_SET);renderAlertSettings();$('#al-msg').textContent=want.email||want.sms?(ALERTS_ON?'Saved. Your alerts are on.':'Saved. Sending is not turned on yet.'):'Saved. Your alerts are off.'}
-  catch(err){btn.disabled=false;msg('Not saved. Check your connection and try again.')}});
 
 /* ---------- Alerts ---------- */
 function alertItems(){const out=[];
@@ -1265,7 +1239,7 @@ function alertItems(){const out=[];
     (li.ids||[]).filter(id=>!ids.has(id)).forEach(id=>{const l=byId(id);out.push({kind:'gone',l,li,id,name:names[id]||(l&&l.addr)||'A lead',why:l?STAGES[stageOf(l)][0]:'No longer listed for sale'})})}
   return out}
 function renderAlerts(){
-  renderFresh();if(!document.activeElement||!document.activeElement.closest('#al-form'))renderAlertSettings();
+  renderFresh();
   const items=alertItems(),K={new:['New filing','var(--sea)',I.bell],soon:['Sale within 7 days','var(--coral)',I.clock],gone:['Cured, sold or removed','#6E6A66',I.x]};
   $('#feed-sum').textContent=!LISTS.length?'No saved lists yet, so nothing to watch.':items.length?`${items.length} ${items.length===1?'alert':'alerts'} across ${LISTS.length} saved ${LISTS.length===1?'list':'lists'}.`:'All caught up. Nothing new on your saved lists.';
   $('#feed').innerHTML=items.map((a,i)=>{const [lab,col,ic]=K[a.kind];return `<div class="alert-item" ${a.l&&a.kind!=='gone'?`data-id-alert="${a.l.id}" tabindex="0"`:''} style="animation:rise .45s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:${i*30}ms"><span class="ai" style="background:${col}">${ic}</span><div style="min-width:0"><b>${lab}: ${esc(a.kind==='gone'?a.name:a.l.addr)}</b><small>${esc(a.li.name)}${a.kind==='new'?` · ${STAGES[stageOf(a.l)][0]} · filed ${short(a.l.filed)}`:a.kind==='soon'?` · sale ${longDate(a.l.sale)} · ${venueOf(a.l)?esc(venueOf(a.l)):'venue in the notice'}`:` · ${esc(a.why)}`}</small></div></div>`}).join('');
@@ -1444,7 +1418,7 @@ function showBase(){
   sizeW();drawW();window.scrollTo(0,0);
 }
 addEventListener('hashchange',go);window.FL_APP={state:()=>state,go};
-loadAlertSettings();if(ADMIN){$('#add-lead').hidden=false;loadInbox()}fillPicker();loadShapes();listsApi.load().then(ls=>{LISTS=ls||[];renderNav();if(route()==='lists')renderLists();if(route()==='alerts')renderAlerts()}).catch(()=>{});
+if(ADMIN){$('#add-lead').hidden=false;loadInbox()}fillPicker();loadShapes();listsApi.load().then(ls=>{LISTS=ls||[];renderNav();if(route()==='lists')renderLists();if(route()==='alerts')renderAlerts()}).catch(()=>{});
 (async()=>{await idbOpen();await idbLoadAll();go();if(!reduce&&!wRaf)wLoop()})();
 go();
 })();
