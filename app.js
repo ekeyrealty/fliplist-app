@@ -231,7 +231,7 @@ function renderNav(all){
   const c={all:all.length,todo:all.filter(l=>!S(l.id).called).length,hot:all.filter(isHot).length,meeting:all.filter(l=>S(l.id).outcome==='meeting').length};
   const cur=route(),a=(v,lab,ic,extra='')=>`<a class="nav-btn" href="#${v}" aria-current="${cur===v}">${ic}<span>${lab}</span>${extra}</a>`;
   const EX=[['map','Map areas and drive route',I.map],['pulse','Market pulse',I.pulse]];
-  const na=alertItems().length;const TL=[['lists','Saved lists',I.star,LISTS.length?`<span class="ct">${LISTS.length}</span>`:''],['alerts','Alerts',I.bell,na?`<span class="ct">${na}</span>`:''],['calc','Flip Calculator',I.calc],['portfolio','Flip portfolio',I.star],['team','Team',I.team]];if(window.FL_ADMIN)TL.unshift(['inbox','To check',I.todo,INBOX.length?`<span class="ct">${INBOX.length}</span>`:'']);
+  const na=alertItems().length+freshLeads(1).length;const TL=[['lists','Saved lists',I.star,LISTS.length?`<span class="ct">${LISTS.length}</span>`:''],['alerts','Alerts',I.bell,na?`<span class="ct">${na}</span>`:''],['calc','Flip Calculator',I.calc],['portfolio','Flip portfolio',I.star],['team','Team',I.team]];if(window.FL_ADMIN)TL.unshift(['inbox','To check',I.todo,INBOX.length?`<span class="ct">${INBOX.length}</span>`:'']);
   const week=VIEWS.map(([v,lab,ic])=>a(v,lab,ic,`<span class="ct">${c[v]}</span>`)).join('');
   const ex=EX.map(x=>a(...x)).join(''),tl=TL.map(x=>a(...x)).join('');
   // Desktop: a website-style top menu. The main pages sit in the bar; the rest open from "More".
@@ -1213,6 +1213,27 @@ document.addEventListener('click',async e=>{const on=e.target.closest('[data-acc
   catch(err){(on||off).disabled=false;toast('That did not work: '+(err.message||err))}});
 
 
+/* ---------- New since yesterday (top of the Alerts page) ----------
+   New means added to FlipList, not filed: created_at, by calendar day on this device. Same rules as the starting list
+   (sale 14 or more days out, not priced above the area value), whatever filters are set on the Leads page. */
+const addedMs=l=>l.added?new Date(l.added).getTime():0;
+const dayStart=back=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate()-back).getTime()};
+const freshOk=l=>{const n=daysTo(l.sale),g=gapOf(l);return LISTED.includes(stageOf(l))&&(l.sale==null||n>=14)&&(g==null||g>0)};
+const freshLeads=back=>ALL.filter(l=>addedMs(l)>=dayStart(back)&&freshOk(l)).sort((a,b)=>addedMs(b)-addedMs(a)||score(b)-score(a));
+const freshProbates=back=>(PROB.rows||[]).filter(r=>Math.min(...(r.docs||[r]).map(x=>new Date(x.created_at||0).getTime()))>=dayStart(back));
+let freshShown=12;
+function freshRow(l){const g=gapOf(l),ph=cover(l);return `<div class="feed-item nf-row${ph?'':' plain'}" tabindex="0" role="link" data-fresh="${esc(l.id)}">${ph?`<span class="thumb">${media(ph,l.id)}</span>`:''}<div style="min-width:0"><b>${esc(l.addr)}</b><small>${esc(l.city)} · ${isAbsList(l)?'Absentee owner':l.sale?'Sale '+short(l.sale):'No sale date yet'}</small><small${g==null?'>Value not matched yet':' class="nf-gap">'+k(g)+' below area value'}</small></div></div>`}
+function renderFresh(){const box=$('#nf-list');if(!box)return;
+  if(!PROB.rows&&!PROB.err)loadProbate();
+  const wk=freshLeads(6),since=dayStart(1),today=dayStart(0),nNew=wk.filter(l=>addedMs(l)>=since).length,pr=freshProbates(1).length;
+  $('#nf-sum').textContent=nNew?`${nNew.toLocaleString()} ${nNew===1?'house':'houses'} added since yesterday, newest first.`:wk.length?'No new houses since yesterday. These came in earlier this week.':'No new houses this week. New ones show here as soon as they are added.';
+  const cut=wk.slice(0,freshShown),groups=[['Today',l=>addedMs(l)>=today],['Yesterday',l=>addedMs(l)>=since&&addedMs(l)<today],['Earlier this week',l=>addedMs(l)<since]];
+  box.innerHTML=groups.map(([t,f])=>{const n=wk.filter(f).length,r=cut.filter(f);return r.length?`<h4 class="nf-day">${t}<span>${n.toLocaleString()}</span></h4><div class="nf-grid">${r.map(freshRow).join('')}</div>`:''}).join('')
+    +(wk.length>cut.length?`<button class="b3 ghost" type="button" id="nf-more">Show ${Math.min(24,wk.length-cut.length)} more</button>`:'')
+    +(pr?`<p class="nf-prob"><b>${pr.toLocaleString()} new probate ${pr===1?'estate':'estates'}</b> since yesterday. <a href="#probate">See probates</a></p>`:'')}
+document.addEventListener('click',e=>{const r=e.target.closest('[data-fresh]');if(r){openLead(r.dataset.fresh);return}if(e.target.closest('#nf-more')){freshShown+=24;renderFresh()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-fresh]'))openLead(e.target.dataset.fresh)});
+
 /* ---------- Alerts ---------- */
 function alertItems(){const out=[];
   for(const li of LISTS){const now=leadsFor(li),ids=new Set(now.map(l=>l.id)),seen=new Set(li.seen||[]),names=(li.filters||{}).names||{};
@@ -1221,6 +1242,7 @@ function alertItems(){const out=[];
     (li.ids||[]).filter(id=>!ids.has(id)).forEach(id=>{const l=byId(id);out.push({kind:'gone',l,li,id,name:names[id]||(l&&l.addr)||'A lead',why:l?STAGES[stageOf(l)][0]:'No longer listed for sale'})})}
   return out}
 function renderAlerts(){
+  renderFresh();
   const items=alertItems(),K={new:['New filing','var(--sea)',I.bell],soon:['Sale within 7 days','var(--coral)',I.clock],gone:['Cured, sold or removed','#6E6A66',I.x]};
   $('#feed-sum').textContent=!LISTS.length?'No saved lists yet, so nothing to watch.':items.length?`${items.length} ${items.length===1?'alert':'alerts'} across ${LISTS.length} saved ${LISTS.length===1?'list':'lists'}.`:'All caught up. Nothing new on your saved lists.';
   $('#feed').innerHTML=items.map((a,i)=>{const [lab,col,ic]=K[a.kind];return `<div class="alert-item" ${a.l&&a.kind!=='gone'?`data-id-alert="${a.l.id}" tabindex="0"`:''} style="animation:rise .45s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:${i*30}ms"><span class="ai" style="background:${col}">${ic}</span><div style="min-width:0"><b>${lab}: ${esc(a.kind==='gone'?a.name:a.l.addr)}</b><small>${esc(a.li.name)}${a.kind==='new'?` · ${STAGES[stageOf(a.l)][0]} · filed ${short(a.l.filed)}`:a.kind==='soon'?` · sale ${longDate(a.l.sale)} · ${venueOf(a.l)?esc(venueOf(a.l)):'venue in the notice'}`:` · ${esc(a.why)}`}</small></div></div>`}).join('');
@@ -1271,7 +1293,7 @@ async function loadProbate(){if(PROB.rows||PROB.busy)return PROB.busy;
       if(db){for(let from=0;;from+=1000){const {data,error}=await db.from('probate_records').select('*').order('recorded_on',{ascending:false}).order('id').range(from,from+999);if(error)throw error;out.push(...data);if(data.length<1000)break}}
       else out=window.FL_PROBATE_DEMO||[];
       PROB.raw=out.length;PROB.rows=probGroup(out);PROB.err=null}catch(e){PROB.err=e;PROB.rows=null}
-    PROB.busy=null;renderNav();if(SECS[route()]==='leads-view')renderLeads();else paintFilterBar();if(route()==='probate')renderProbate()})();
+    PROB.busy=null;renderNav();if(SECS[route()]==='leads-view')renderLeads();else paintFilterBar();if(route()==='probate')renderProbate();if(route()==='alerts')renderFresh()})();
   return PROB.busy}
 const probCounty=()=>{const c=filters.cty&&cSel();return c&&c.st==='MS'?c.name:''};
 const splitV=v=>String(v||'').split(/\s*\|\s*/).map(x=>x.trim()).filter(Boolean);
