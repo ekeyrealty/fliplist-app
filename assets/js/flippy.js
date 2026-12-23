@@ -22,24 +22,44 @@
   function supportHours() { return ((window.FLIPLIST_CONFIG || {}).supportHours || '').trim(); }
   function telHref(p) { return 'tel:' + p.replace(/[^\d+]/g, ''); }
 
-  // Small, safe Markdown: paragraphs, **bold**, *italic*, lists, and links to http(s) pages only.
+  // Small, safe Markdown: paragraphs, headings, **bold**, *italic*, `code`, lists, tables and links to http(s) pages only.
+  // Anything else a model might write (rules, quotes, stray ** or backticks) is tidied away, so raw symbols never show.
   function md(text) {
-    var lines = esc(text).split(/\n/), out = [], list = null;
+    var lines = esc(String(text == null ? '' : text).replace(/\r/g, '').replace(/<br\s*\/?>/gi, '\n')).split(/\n/), out = [], list = null;
     function inline(s) {
-      return s.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
-        .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>')
-        .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
-        .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+      var links = [];
+      function keep(url, label) { links.push('<a href="' + url + '" target="_blank" rel="noopener">' + label + '</a>'); return '\u0001' + (links.length - 1) + '\u0001'; }
+      s = s.replace(/\\([\\`*_{}\[\]()#+\-.!|~$])/g, function (m, c) { return '&#' + c.charCodeAt(0) + ';'; })
+        .replace(/!?\[([^\]]+)\]\((https?:\/\/[^\s)]+)(?:\s+&quot;[^)]*)?\)/g, function (m, t, u) { return keep(u, t); })
+        .replace(/!?\[([^\]]+)\]\([^)]*\)/g, '$1')
+        .replace(/(^|[\s(])(https?:\/\/[^\s<)]*[^\s<).,;:!?*])/g, function (m, a, u) { return a + keep(u, u); });
+      return s.replace(/`+([^`]+)`+/g, '$1')
+        .replace(/\*\*\*(\S(?:.*?\S)?)\*\*\*/g, '<b><i>$1</i></b>')
+        .replace(/\*\*(\S(?:.*?\S)?)\*\*/g, '<b>$1</b>').replace(/(^|[^\w])__(\S(?:.*?\S)?)__(?!\w)/g, '$1<b>$2</b>')
+        .replace(/(^|[^*\w])\*(\S(?:[^*]*?\S)?)\*(?![*\w])/g, '$1<i>$2</i>').replace(/(^|[^\w])_(\S(?:[^_]*?\S)?)_(?!\w)/g, '$1<i>$2</i>')
+        .replace(/~~(.+?)~~/g, '$1').replace(/\*\*|`/g, '')
+        .replace(/\u0001(\d+)\u0001/g, function (m, n) { return links[+n]; });
     }
     function close() { if (list) { out.push('</' + list + '>'); list = null; } }
-    lines.forEach(function (ln) {
-      var m;
-      if ((m = ln.match(/^\s*[-•*]\s+(.*)/))) { if (list !== 'ul') { close(); out.push('<ul>'); list = 'ul'; } out.push('<li>' + inline(m[1]) + '</li>'); }
-      else if ((m = ln.match(/^\s*\d+[.)]\s+(.*)/))) { if (list !== 'ol') { close(); out.push('<ol>'); list = 'ol'; } out.push('<li>' + inline(m[1]) + '</li>'); }
-      else if ((m = ln.match(/^\s*#{1,4}\s+(.*)/))) { close(); out.push('<p class="fy-h">' + inline(m[1]) + '</p>'); }
-      else if (!ln.trim()) { close(); }
+    function cells(ln) { return ln.trim().replace(/^\||\|$/g, '').split('|').map(function (c) { return c.trim(); }); }
+    for (var i = 0; i < lines.length; i++) {
+      var ln = lines[i], m;
+      // A table becomes one short block per row, "Column: value", which fits the narrow chat window.
+      if (/\|/.test(ln) && /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(lines[i + 1] || '')) {
+        close(); var head = cells(ln); out.push('<ul>');
+        for (i += 2; i < lines.length && /\|/.test(lines[i]); i++) {
+          out.push('<li>' + cells(lines[i]).map(function (c, n) { return !c ? '' : n === 0 ? '<b>' + inline(c.replace(/\*\*/g, '')) + '</b>' : (head[n] ? inline(head[n].replace(/\*\*/g, '')) + ': ' : '') + inline(c); }).filter(Boolean).join('<br>') + '</li>');
+        }
+        i--; out.push('</ul>'); continue;
+      }
+      if (/^\s*(```|~~~)/.test(ln) || /^\s*([-*_])(\s*\1){2,}\s*$/.test(ln)) { close(); continue; }
+      ln = ln.replace(/^\s*(&gt;\s?)+/, '');
+      if ((m = ln.match(/^\s*[-•*+]\s+(.*)/))) { if (list !== 'ul') { close(); out.push('<ul>'); list = 'ul'; } out.push('<li>' + inline(m[1]) + '</li>'); }
+      else if ((m = ln.match(/^\s*(\d+)[.)]\s+(.*)/))) { if (list !== 'ol') { close(); out.push('<ol start="' + (+m[1]) + '">'); list = 'ol'; } out.push('<li>' + inline(m[2]) + '</li>'); }
+      else if ((m = ln.match(/^\s*#{1,6}\s+(.*)/))) { close(); out.push('<p class="fy-h">' + inline(m[1].replace(/\s+#+\s*$/, '')) + '</p>'); }
+      else if (!ln.trim()) { if (list && !/^\s*([-•*+]|\d+[.)])\s+/.test(lines[i + 1] || '')) close(); }
       else { close(); out.push('<p>' + inline(ln) + '</p>'); }
-    });
+    }
     close();
     return out.join('');
   }

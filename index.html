@@ -1220,18 +1220,17 @@ body.fp-lock{overflow:hidden}
 .rail-card h3{margin:0;font:500 24px/1 var(--f-head)!important;text-transform:uppercase;color:var(--green)}
 .rail-card .field{margin:0}
 .rail-card .field select{width:100%}
-.rchk{display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:center;padding:12px;border-radius:12px;border:2px solid var(--hair);cursor:pointer;position:relative;transition:border-color .15s,background-color .15s}
-.rchk:hover{border-color:var(--bronze)}
-.rchk input{position:absolute;opacity:0;width:1px;height:1px}
-.rchk .bx{width:28px;height:28px;border-radius:7px;border:2.5px solid var(--taupe);background:#fff;display:grid;place-items:center;transition:background-color .15s,border-color .15s}
-.rchk .bx::after{content:"";width:12px;height:7px;border-left:3px solid #fff;border-bottom:3px solid #fff;transform:rotate(-45deg) translate(1px,-1px);opacity:0}
-.rchk input:checked + .bx{background:var(--green);border-color:var(--green)}
-.rchk input:checked + .bx::after{opacity:1}
-.rchk input:checked ~ .tx b{color:var(--green)}
-.rchk:has(input:checked){border-color:var(--green);background:rgba(20,83,45,.05)}
-.rchk input:focus-visible + .bx{outline:3px solid rgba(20,83,45,.35);outline-offset:2px}
-.rchk .tx b{display:block;font:800 17px/1.25 var(--f-body);color:var(--ink)}
-.rchk .tx small{display:block;font-size:14px;color:var(--soft);margin-top:2px}
+.ktabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:28px 0 0}
+.ktabs[hidden]{display:none}
+.ktabs button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:76px;padding:14px 18px;border:2px solid var(--taupe);border-radius:12px;background:#fff;color:var(--ink);cursor:pointer;text-align:left;transition:border-color .15s,background-color .15s}
+.ktabs button b{font:500 28px/1 var(--f-head)}
+.ktabs button span{font:800 16px/1.2 var(--f-body)}
+.ktabs button:hover{border-color:var(--bronze)}
+.ktabs button[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fff}
+.ktabs button:focus-visible{outline:3px solid rgba(20,83,45,.35);outline-offset:2px}
+.kt-note{margin:12px 2px 0;font-size:16px;line-height:1.5;color:var(--soft)}
+#results .list-head{margin-top:28px}
+@media (max-width:560px){.ktabs{grid-template-columns:1fr 1fr;gap:8px}.ktabs button{padding:12px 14px;min-height:70px}.ktabs button b{font-size:24px}}
 .rail-key{display:flex;gap:14px;flex-wrap:wrap;margin:0;font-size:13.5px;color:var(--soft)}
 .lv-main .gallery{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))!important;gap:20px!important}
 .lc-kind{display:flex;align-items:center;gap:6px;margin:0 0 6px;font:800 11.5px/1 var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--burgundy)}
@@ -1486,6 +1485,8 @@ table.acct td{padding:14px 8px;border-bottom:1px solid var(--hair);vertical-alig
         <div class="loading" id="loading" hidden></div>
 
         <div id="results">
+          <div class="ktabs" id="ktabs" role="group" aria-label="Kind of lead"></div>
+          <p class="kt-note" id="kt-note" aria-live="polite" hidden></p>
           <div class="list-head"><h2 id="view-title">All leads</h2>
             <div class="tools">
               
@@ -1504,12 +1505,6 @@ table.acct td{padding:14px 8px;border-bottom:1px solid var(--hair);vertical-alig
         </div>
         </div>
         <aside class="rail" aria-label="Choose which houses to show">
-          <div class="rail-card">
-            <h3>Show me</h3>
-            <label class="rchk"><input type="checkbox" id="t-fore" checked><span class="bx" aria-hidden="true"></span><span class="tx"><b>Foreclosure sales</b><small id="t-fore-n"></small></span></label>
-            <label class="rchk"><input type="checkbox" id="t-prob"><span class="bx" aria-hidden="true"></span><span class="tx"><b>Probates</b><small id="t-prob-n">Estate records · Mississippi</small></span></label>
-            <label class="rchk"><input type="checkbox" id="t-abs"><span class="bx" aria-hidden="true"></span><span class="tx"><b>Absentee owners only</b><small id="t-abs-n"></small></span></label>
-          </div>
           <div class="rail-card">
             <h3>Where</h3>
             <div class="field"><label for="q-state">State</label><select id="q-state"></select></div>
@@ -1722,7 +1717,7 @@ table.acct td{padding:14px 8px;border-bottom:1px solid var(--hair);vertical-alig
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script>window.FLIPLIST_VERSION='78c6764a30'</script>
+<script>window.FLIPLIST_VERSION='bb338ed760'</script>
 <script src="config.js?v=ef1ac40b43"></script>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
@@ -1730,7 +1725,7 @@ table.acct td{padding:14px 8px;border-bottom:1px solid var(--hair);vertical-alig
 <div class="callsheet" id="callsheet" role="dialog" aria-modal="true" aria-labelledby="cs-title" hidden><div class="cs-scrim" data-cs-close></div><div class="cs-panel"><button class="cs-x" type="button" data-cs-close aria-label="Close">&times;</button><div id="cs-body"></div></div></div>
 <script>(function(){const sd=document.querySelector('.side');addEventListener('scroll',()=>sd&&sd.classList.toggle('slim',scrollY>40),{passive:true})})();</script>
 <script src="boot.js?v=db5025bd63"></script>
-<script src="assets/js/flippy.js?v=ed90849e60"></script>
+<script src="assets/js/flippy.js?v=3c28d9b565"></script>
 <script src="assets/js/flippy-staff.js?v=a99d45e03f"></script>
 </body>
 </html>
