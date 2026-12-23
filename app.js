@@ -33,11 +33,13 @@ const countyOf=l=>COUNTIES.find(c=>c.st===l.st&&c.name===l.cty)||null;
 const statusOf=c=>c&&c.status&&STATUS[c.status]?c.status:'not_yet';
 const SALE_RULE={GA:'First Tuesday of the month, 10 AM to 4 PM, on the courthouse steps',MS:'Set by each notice, usually at the county courthouse door'};
 SALE_RULE.ALL='Georgia sales are the first Tuesday of the month on the courthouse steps. Mississippi sale dates are set by each notice';
-const venueOf=l=>l.venue||(countyOf(l)||{}).venue||(l.st==='GA'?l.cty+' County Courthouse steps':null);
+const venueOf=l=>isAbsList(l)?null:l.venue||(countyOf(l)||{}).venue||(l.st==='GA'?l.cty+' County Courthouse steps':null);
 /* Stages, using PropStream's definitions. A lead shows at its furthest stage only. */
-const STAGES={pre:['Pre-Foreclosure','pre','Default document filed (NOD, lis pendens, or notice of sale)'],auction:['Auction','auction','Trustee or sheriff sale notice filed, with a sale date'],reo:['Bank Owned / REO','reo','Lender-owned after a failed auction'],cured:['Cured / Sold','cured','Loan brought current, or sold before the sale'],postponed:['Postponed','auction','Sale date moved; still headed to auction'],cancelled:['Cancelled','cured','Sale cancelled'],sold:['Sold','cured','Sold at or after the sale']};
-const LISTED=['pre','auction','postponed'];
+const STAGES={pre:['Pre-Foreclosure','pre','Default document filed (NOD, lis pendens, or notice of sale)'],auction:['Auction','auction','Trustee or sheriff sale notice filed, with a sale date'],reo:['Bank Owned / REO','reo','Lender-owned after a failed auction'],cured:['Cured / Sold','cured','Loan brought current, or sold before the sale'],postponed:['Postponed','auction','Sale date moved; still headed to auction'],cancelled:['Cancelled','cured','Sale cancelled'],sold:['Sold','cured','Sold at or after the sale'],absentee:['Absentee owner','abs','The owner lives somewhere else. No foreclosure sale on file.']};
+const LISTED=['pre','auction','postponed','absentee'];
 const stageOf=l=>l.stage||(l.sale?'auction':'pre');
+// Properties added from the absentee-owner list. They have no foreclosure sale on file, so they show only under "Absentee owners only", with no sale details and no source line.
+const isAbsList=l=>stageOf(l)==='absentee';
 // Eric asked (Dec 16) to drop pre-foreclosures (behind on the loan, no sale date yet) from the site. Leads stay in the database; the site just doesn't load them.
 const notPre=l=>stageOf(l)!=='pre';STATES.forEach(s=>{const keep=LEADS[s].filter(notPre);LEADS[s].splice(0,LEADS[s].length,...keep)});
 /* Balance: the lender's figure when public, else the database's estimate from the original loan amount and date.
@@ -79,7 +81,7 @@ const asOf=l=>l.asof?new Date(l.asof).toLocaleDateString('en-US',{month:'short',
 function badges(l){const s=STAGES[stageOf(l)],b=[`<span class="bdg ${s[1]}" title="${esc(s[2])}">${s[0]}</span>`];
   if(isHighEq(l))b.push('<span class="bdg eq" title="50%+ equity, LTV under 50%, or $100K+ equity">High Equity</span>');
   if(isUpside(l))b.push('<span class="bdg under" title="Loan balance is above the estimated value">Upside-Down</span>');
-  if(l.vacant===true&&LISTED.includes(stageOf(l)))b.push('<span class="bdg zombie" title="Pre-foreclosure and vacant">Zombie Property</span>');
+  if(l.vacant===true&&LISTED.includes(stageOf(l))&&!isAbsList(l))b.push('<span class="bdg zombie" title="Pre-foreclosure and vacant">Zombie Property</span>');
   else if(l.vacant===true)b.push('<span class="bdg vac">Vacant</span>');
   if(isOOS(l))b.push('<span class="bdg abs" title="Owner mailing address is in another state">Out-of-State Owner</span>');
   else if(isAbs(l))b.push('<span class="bdg abs" title="Owner mailing address differs from the property address">Absentee Owner</span>');
@@ -170,20 +172,21 @@ const nv=v=>v==null?'—':v;
 const bdba=l=>l.bd==null&&l.ba==null?'Beds/baths not listed':`${nv(l.bd)} bd · ${nv(l.ba)} ba`;
 const spreadOf=l=>l.bid==null?null:l.val-l.bid-50000;
 const priceOf=l=>l.val;
+const isHome=l=>!l.ptype||/single|condo|town|multi|mobile/i.test(l.ptype);
 const gapOf=l=>l.nbhd==null||priceOf(l)==null?null:l.nbhd-priceOf(l);
 /* New = added to the site in the last 7 days. */
 const NEW_DAYS=7,addedAt=l=>l.added?new Date(l.added).getTime():0,isNew=l=>addedAt(l)>0&&Date.now()-addedAt(l)<NEW_DAYS*dayMs;
 const newTag=l=>isNew(l)?'<span class="new-tag">New</span>':'';
 const gapPct=l=>gapOf(l)==null?null:gapOf(l)/l.nbhd;
 const gapTxt=g=>g==null?'—':g<0?k(-g)+' over':k(g);
-const gapLine=l=>{const g=gapOf(l);const src=l.nsrc?`<span class="src">Area value: ${esc(l.nsrc)}${/Zillow/.test(l.nsrc)?'. Data provided by Zillow Group.':''}</span>`:'';return `<p class="gapline${g!=null&&g>0?' good':''}">${g==null?(l.nbhd==null?'No area value yet for this address.':'No value for this house in the county record yet, so the gap is unknown.'):g>0?`<b>${k(g)} below the area value</b> (${Math.round(g/l.nbhd*100)}% under). Based on the county's appraised value.`:`<b>${k(-g)} above the area value.</b> Little room for a flip.`}${src}</p>`};
+const gapLine=l=>{const g=gapOf(l);const src=l.nsrc?`<span class="src">Area value: ${esc(l.nsrc)}${/Zillow/.test(l.nsrc)?'. Data provided by Zillow Group.':''}</span>`:'';return `<p class="gapline${g!=null&&g>0?' good':''}">${g==null?(l.nbhd==null?isAbsList(l)&&!isHome(l)?`This is listed as ${esc(l.ptype.toLowerCase())}, so it isn't compared with area home values.`:'No area value yet for this address.':isAbsList(l)?'No estimated value for this property, so the gap is unknown.':'No value for this house in the county record yet, so the gap is unknown.'):g>0?`<b>${k(g)} below the area value</b> (${Math.round(g/l.nbhd*100)}% under). Based on ${isAbsList(l)?'its estimated value':"the county's appraised value"}.`:`<b>${k(-g)} above the area value.</b> Little room for a flip.`}${src}</p>`};
 const daysCls=n=>n==null||n>=20?'go':n>=14?'warn':'stop';
 function score(l){const g=gapPct(l);const gs=g==null?.15:Math.max(0,Math.min(1,g/.6));const n=daysTo(l.sale);const ph=Math.max(0,...allPhones(l).map(p=>p[1]))/3;return Math.round(gs*45+Math.min(1,(n??35)/35)*20+ph*15+(isHighEq(l)?10:0)+(isAbs(l)?10:l.occ==='Occupied'?5:0))}
 const scoreCol=s=>s>=70?'var(--sea)':s>=50?'var(--coral)':'#C4BFB6';
 function inArea(l){if(!area)return true;if(l.lat==null)return false;if(area.type==='circle')return miles(area.c,[l.lat,l.lng])*1609.34<=area.r;
   const p=area.pts,x=l.lng,y=l.lat;let inside=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const yi=p[i][0],xi=p[i][1],yj=p[j][0],xj=p[j][1];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))inside=!inside}return inside}
 function matches(l,f,st){const age=l.hasFiled===false||!l.filed?null:Math.round((TODAY-d(l.filed))/dayMs),gp=gapOf(l);
-  return inSt(l.st,st)&&(stageOf(l)!=='pre'&&f.fore!==false)&&(!f.ids||f.ids.includes(l.id))&&LISTED.includes(stageOf(l))&&ctyHit(l,f.cty)&&(!f.place||l.town===f.place||l.zip===f.place)
+  return inSt(l.st,st)&&stageOf(l)!=='pre'&&(isAbsList(l)?!!(f.absentee||f.ids):f.fore!==false)&&(!f.ids||f.ids.includes(l.id))&&LISTED.includes(stageOf(l))&&ctyHit(l,f.cty)&&(!f.place||l.town===f.place||l.zip===f.place)
     &&(f.filed>=9999||(age!=null&&age<=f.filed))&&(!f.days||l.sale==null||daysTo(l.sale)>=f.days)&&(!f.from||(l.sale&&l.sale>=f.from))&&(!f.to||(l.sale&&l.sale<=f.to))
     &&(!f.stage||stageOf(l)===f.stage)&&(!f.beds||(l.bd!=null&&l.bd>=f.beds))&&(!f.baths||(l.ba!=null&&l.ba>=f.baths))&&(!f.equity||isHighEq(l))&&(!f.absentee||isAbs(l))&&(!f.vacant||l.vacant===true)
     &&(f.spread===0||(f.spread===1?(gp==null||gp>0):(gp!=null&&gp>=f.spread)))}
@@ -257,7 +260,7 @@ function emptyMsg(){if(filters.fore===false)return filters.prob?'No probate lead
   if(!LEADS[county].length){const on=countiesOf(county).filter(x=>['live','partial'].includes(statusOf(x))).map(x=>x.name+' County');return on.length?`No ${COUNTY[county]} leads yet. ${on.join(', ')} ${on.length===1?'is':'are'} connected, and new filings show up here as they're found.`:`No ${COUNTY[county]} leads yet. No county here is connected to a notice source yet. Each county's status is shown under the picker.`}
   return 'No leads match these filters. Try a longer filing window, any sale date, or Show all.'}
 function renderHeader(all,c){
-  $('#syncrow').innerHTML=`<span class="glass-chip"><span class="live"></span>${ALL.length} real leads: county foreclosure notices and auction listings · Updated ${window.FL_UPDATED||'Tue, Dec 1'}</span><span class="glass-chip" data-tip="<b>County seats</b><br>Only 10 subscribers per county, so the same owners don't get called by everyone.">${I.seat}Your seat: ${SEATS[county][0]} of ${SEATS[county][1]} taken</span>`;
+  $('#syncrow').innerHTML=`<span class="glass-chip"><span class="live"></span>${ALL.filter(l=>!isAbsList(l)).length} real leads: county foreclosure notices and auction listings · Updated ${window.FL_UPDATED||'Tue, Dec 1'}</span><span class="glass-chip" data-tip="<b>County seats</b><br>Only 10 subscribers per county, so the same owners don't get called by everyone.">${I.seat}Your seat: ${SEATS[county][0]} of ${SEATS[county][1]} taken</span>`;
   const called=all.length-c.todo,pct=all.length?called/all.length:0;
   const dates=[...new Set(all.map(l=>l.sale).filter(Boolean))].sort();
   $('#h-county').textContent=(filters.ids?'Your checked houses · ':'')+(area?area.label+' · ':'')+(filters.place?filters.place+', ':'')+(filters.cty?ctyName(filters.cty)+' County, '+(cSel()||{st:county}).st:COUNTY[county])+' · Week of '+(window.FL_WEEK||'Nov 30');
@@ -273,23 +276,23 @@ const asofLine=l=>`<p class="asof">Data as of ${asOf(l)||'—'} · ${esc(l.srcNa
 function card(l,i){
   // Listing-style card: photo with tags, the big number (how far below the area value), then beds/baths/sq ft, address and sale.
   const st=S(l.id),n=daysTo(l.sale),gp=gapOf(l),sc=score(l),np=allPhotos(l).length,stg=stageOf(l);
-  const stageName={pre:'Pre-foreclosure',auction:'Foreclosure sale',postponed:'Sale postponed',cancelled:'Sale cancelled',cured:'Cured or sold',reo:'Bank-owned',sold:'Sold'}[stg]||STAGES[stg][0];
+  const stageName={pre:'Pre-foreclosure',auction:'Foreclosure sale',postponed:'Sale postponed',cancelled:'Sale cancelled',cured:'Cured or sold',reo:'Bank-owned',sold:'Sold',absentee:'Absentee owner'}[stg]||STAGES[stg][0];
   const spec=[l.bd!=null?l.bd+' bd':null,l.ba!=null?l.ba+' ba':null,l.sf?l.sf.toLocaleString()+' sq ft':null].filter(Boolean);
-  return `<article class="card lc${st.called?' called':''}" style="--i:${i}" data-id="${l.id}" tabindex="0" aria-label="${esc(l.addr)}, ${esc(stageName)}, ${n==null?'no sale date yet':'sale in '+n+' days'}, ${gp==null?'value not matched':k(gp)+' below area value'}">
+  return `<article class="card lc${st.called?' called':''}" style="--i:${i}" data-id="${l.id}" tabindex="0" aria-label="${esc(l.addr)}, ${esc(stageName)}, ${isAbsList(l)?'no foreclosure sale on file':n==null?'no sale date yet':'sale in '+n+' days'}, ${gp==null?'value not matched':k(gp)+' below area value'}">
    <div class="ph">${media(cover(l),l.id)}
      <label class="tl lc-pick" data-pick="${l.id}"><input type="checkbox"${isPicked(l.id)?' checked':''} aria-label="Save ${esc(l.addr)} to My picks"><span class="pk-box" aria-hidden="true"></span><span>${isPicked(l.id)?'Saved':'Save'}</span></label>
      <span class="tr"><button class="pill cam" data-upload="${l.id}" aria-label="Add photos of ${esc(l.addr)}">${I.cam}${np?np:'Add'}</button></span>
-     <span class="bl lc-days ${daysCls(n)}">${n==null?'No sale date yet':n+(n===1?' day':' days')+' to sale'}</span>
+     <span class="bl lc-days ${daysCls(n)}">${isAbsList(l)?'Out-of-state owner':n==null?'No sale date yet':n+(n===1?' day':' days')+' to sale'}</span>
      <span class="br">${avatarOf(l)}</span>
    </div>
    <div class="cbody">
-     <p class="lc-kind">${I.gavel}${esc(stageName)}${newTag(l)}</p>
-     <p class="lc-price">${gp==null?'<b class="none">Value not matched yet</b>':gp>0?`<b>${k(gp)}</b><span>below area value</span>`:`<b class="over">${k(-gp)}</b><span>over area value</span>`}<span class="lc-score" data-tip="<b>Deal score ${sc}</b><br>Gap below area value, time left, equity, phone match and owner, rolled into one number.">Score ${sc}</span></p>
+     <p class="lc-kind">${isAbsList(l)?I.all:I.gavel}${esc(stageName)}${isAbsList(l)&&l.ptype?' · '+esc(l.ptype):''}${newTag(l)}</p>
+     <p class="lc-price">${gp==null?`<b class="none">${isAbsList(l)?(l.val!=null?k(l.val)+' est. value':'No value yet'):'Value not matched yet'}</b>`:gp>0?`<b>${k(gp)}</b><span>below area value</span>`:`<b class="over">${k(-gp)}</b><span>over area value</span>`}<span class="lc-score" data-tip="<b>Deal score ${sc}</b><br>Gap below area value, time left, equity, phone match and owner, rolled into one number.">Score ${sc}</span></p>
      <p class="lc-vals"${l.val!=null&&l.valSrc?` title="This house: ${esc(l.valSrc)}"`:''}><b>Area ${kOr(l.nbhd)}</b> · <b>This house ${kOr(l.val)}</b></p>
      <p class="lc-spec">${spec.length?spec.join('<i>|</i>'):'Beds, baths and size not listed'}</p>
      ${l.flood==='high'?`<p class="lc-flood">${I.warn}High flood risk${l.floodZone?' (Zone '+esc(l.floodZone)+')':''}</p>`:''}
      <h3 class="lc-addr">${esc(l.addr)}, <span>${esc(l.city)}</span></h3>
-     <p class="lc-stage"><i class="pp-dot ${stg}"></i><span>${l.sale?'Sale '+short(l.sale)+(l.time?', '+esc(l.time):''):'No sale date yet'}${l.open!=null?' · Opening bid '+k(l.open):''}</span></p>
+     <p class="lc-stage"><i class="pp-dot ${stg}"></i><span>${isAbsList(l)?'No foreclosure sale on file'+(l.listPrice!=null?' · Listed for '+k(l.listPrice):''):l.sale?'Sale '+short(l.sale)+(l.time?', '+esc(l.time):''):'No sale date yet'}${l.open!=null?' · Opening bid '+k(l.open):''}</span></p>
      <div class="cfoot"><span class="status ${st.outcome?'s-'+st.outcome:''}">${l.dnc&&!st.outcome?'Do not call':st.outcome?outLabel[st.outcome]:'Not called'}</span>
        ${(n=>`<button class="b3 sm callbtn${n?'':' nonum'}" type="button" data-call="${l.id}" aria-label="${n?`Call the owner, ${n} ${n===1?'number':'numbers'}`:'No phone number yet'}">${I.phone}${n?`Call <span class="cnum">${n}</span>`:'No number yet'}</button>`)(allPhones(l).length)}</div>
    </div></article>`;
@@ -299,7 +302,7 @@ function row(l){
   return `<div class="lrow${st.called?' called':''}" tabindex="0" data-id="${l.id}" aria-label="${esc(l.addr)}, sale in ${n} days">
     <button class="check" role="checkbox" aria-checked="${!!st.called}" aria-label="Mark ${esc(l.addr)} as called" data-check="${l.id}"><span>${I.check}</span></button>
     <span class="thumb">${media(cover(l),l.id)}</span>
-    <div class="addr"><b>${esc(l.addr)}</b>${newTag(l)}<small>${STAGES[stageOf(l)][0]} · ${esc(l.city)} · ${short(l.sale)}${venueOf(l)?' · '+esc(venueOf(l)):''}</small></div>
+    <div class="addr"><b>${esc(l.addr)}</b>${newTag(l)}<small>${STAGES[stageOf(l)][0]} · ${esc(l.city)}${isAbsList(l)?'':' · '+short(l.sale)}${venueOf(l)?' · '+esc(venueOf(l)):''}</small></div>
     <span class="pill ${daysCls(n)}">${n==null?'—':n+'d'}</span>
     <div class="num">${fmt(l.nbhd)}<small>Area value</small></div>
     <div class="num">${fmt(priceOf(l))}<small>Est. value</small></div>
@@ -372,10 +375,10 @@ $('#q-ac').addEventListener('click',e=>{const b=e.target.closest('.ac-i');if(b)p
 document.addEventListener('click',e=>{if(!e.target.closest('.bigsearch'))closeAc()});
 $('#q-x').addEventListener('click',()=>{$('#q-search').value='';q='';$('#q-x').hidden=true;closeAc();renderLeads();$('#q-search').focus()});
 /* ---------- Right side: Show me (Foreclosures, Probates, Absentee owners). Pre-foreclosures (no sale date yet) are not listed: Eric asked to drop that category. ---------- */
-function paintFilterBar(){const base={...filters,absentee:false,fore:true},pool=LEADS[county].filter(l=>matches(l,base,county)&&inArea(l)),ab=pool.filter(isAbs).length,nfore=pool.length;
+function paintFilterBar(){const base={...filters,absentee:false,fore:true},pool=LEADS[county].filter(l=>matches(l,base,county)&&inArea(l)),ab=LEADS[county].filter(l=>matches(l,{...base,absentee:true},county)&&inArea(l)).length,nfore=pool.length;
   $('#t-fore').checked=filters.fore!==false;$('#t-prob').checked=!!filters.prob;$('#t-abs').checked=!!filters.absentee;
   $('#t-fore-n').textContent=`${nfore} ${nfore===1?'house':'houses'} · auction date set`;$('#t-prob-n').textContent=PROB.rows?`${PROB.rows.length.toLocaleString()} estates · Mississippi`:PROB.err?'Could not load right now':'Estate records · Mississippi';$('#t-abs-n').textContent=`${ab} ${ab===1?'house':'houses'} · owner lives somewhere else`}
-[['#t-fore','fore'],['#t-prob','prob'],['#t-abs','absentee']].forEach(([id,k])=>$(id).addEventListener('change',e=>{filters[k]=e.target.checked;if(k==='prob'){PROB.mainShown=24;if(e.target.checked)loadProbate()}renderLeads();buildDealPick()}));
+[['#t-fore','fore'],['#t-prob','prob'],['#t-abs','absentee']].forEach(([id,k])=>$(id).addEventListener('change',e=>{filters[k]=e.target.checked;if(k==='absentee')fillPicker();if(k==='prob'){PROB.mainShown=24;if(e.target.checked)loadProbate()}renderLeads();buildDealPick()}));
 $('#sort').addEventListener('change',e=>{sortBy=e.target.value;renderLeads()});
 let uploadFor=null;
 $('#leads').addEventListener('click',e=>{
@@ -401,11 +404,12 @@ $('#up-lead').addEventListener('change',async e=>{
 const radio=n=>(document.querySelector(`input[name="${n}"]:checked`)||{value:''}).value;
 const setRadio=(n,v)=>{const r=document.querySelector(`input[name="${n}"][value="${v}"]`);if(r)r.checked=true};
 function readQuery(){county=$('#q-state').value;filters={...filters,cty:$('#q-county').value,place:$('#q-place').value};if(typeof lmap!=='undefined'&&lmap)lmap._fitted=false}
+const inPick=l=>!isAbsList(l)||!!filters.absentee;
 function fillPicker(){
-  $('#q-state').innerHTML=['ALL',...STATES].map(s=>`<option value="${s}">${s==='ALL'?'All States':COUNTY[s]}${LEADS[s].length?` (${LEADS[s].length})`:''}</option>`).join('');$('#q-state').value=county;
-  const cs=countiesOf(county),cnt=c=>LEADS[county].filter(l=>l.cty===c.name&&l.st===c.st).length;
+  $('#q-state').innerHTML=['ALL',...STATES].map(s=>`<option value="${s}">${s==='ALL'?'All States':COUNTY[s]}${(n=>n?` (${n})`:'')(LEADS[s].filter(inPick).length)}</option>`).join('');$('#q-state').value=county;
+  const cs=countiesOf(county),cnt=c=>LEADS[county].filter(l=>l.cty===c.name&&l.st===c.st&&inPick(l)).length;
   $('#q-county').innerHTML=`<option value="">All ${cs.length} counties</option>`+[...cs].sort((x,y)=>(cnt(y)>0)-(cnt(x)>0)).map(c=>`<option value="${esc(ctyKey(c))}">${esc(c.name)} County${county==='ALL'?', '+c.st:''} · ${cnt(c)?'🟢 '+cnt(c)+(cnt(c)===1?' house':' houses'):'🔴 0'}</option>`).join('');$('#q-county').value=filters.cty;
-  const pool=LEADS[county].filter(l=>ctyHit(l,filters.cty)),towns=[...new Set(pool.map(l=>l.town).filter(Boolean))].sort(),zips=[...new Set(pool.map(l=>l.zip).filter(Boolean))].sort();
+  const pool=LEADS[county].filter(l=>ctyHit(l,filters.cty)&&inPick(l)),towns=[...new Set(pool.map(l=>l.town).filter(Boolean))].sort(),zips=[...new Set(pool.map(l=>l.zip).filter(Boolean))].sort();
   $('#q-place').innerHTML=`<option value="">Any city or ZIP</option>`+(towns.length?`<optgroup label="City">${towns.map(t=>`<option>${esc(t)}</option>`).join('')}</optgroup>`:'')+(zips.length?`<optgroup label="ZIP">${zips.map(z=>`<option>${esc(z)}</option>`).join('')}</optgroup>`:'');$('#q-place').value=filters.place;
   paintFilterBar();
   renderStatus();
@@ -445,7 +449,7 @@ const STAGE_DB={pre:'pre_foreclosure',auction:'auction',postponed:'postponed',ca
 function fieldHtml([key,lab,type='text',req,hint],val,pre){const id=pre+'-'+key,v=val==null?'':String(val);let input;
   if(type==='county')input=`<select id="${id}" name="${key}" required>${STATES.map(s=>`<optgroup label="${COUNTY[s]}">${realCounties(s).map(c=>`<option value="${esc(c.id)}" ${c.id===v?'selected':''}>${esc(c.name)} County, ${s}</option>`).join('')}</optgroup>`).join('')}</select>`;
   else if(type==='yn')input=`<select id="${id}" name="${key}"><option value="" ${v===''?'selected':''}>Not checked</option><option value="true" ${v==='true'?'selected':''}>Yes</option><option value="false" ${v==='false'?'selected':''}>No</option></select>`;
-  else if(type==='stage')input=`<select id="${id}" name="${key}">${Object.entries(STAGE_DB).map(([a,b])=>`<option value="${b}" ${b===v?'selected':''}>${STAGES[a][0]}</option>`).join('')}</select>`;
+  else if(type==='stage')input=`<select id="${id}" name="${key}">${Object.entries(v==='absentee'?{...STAGE_DB,absentee:'absentee'}:STAGE_DB).map(([a,b])=>`<option value="${b}" ${b===v?'selected':''}>${STAGES[a][0]}</option>`).join('')}</select>`;
   else if(type==='area')input=`<textarea id="${id}" name="${key}" rows="3">${esc(v)}</textarea>`;
   else input=`<input id="${id}" name="${key}" type="${type==='date'?'date':type==='url'?'url':'text'}" ${type==='money'?'inputmode="decimal" data-money="1"':''} ${req?'required':''} value="${esc(v)}" autocomplete="off">`;
   return `<div class="field${type==='area'?' wide':''}"><label for="${id}">${lab}${req?' *':''}</label>${input}${hint?`<small class="hint" style="margin:0">${hint}</small>`:''}</div>`}
@@ -476,7 +480,7 @@ const UF=[['stage','Stage','stage'],['sale_on','Sale date','date'],['sale_time',
 const curOf=l=>({stage:l.stageRaw||STAGE_DB[stageOf(l)],sale_on:l.sale||'',sale_time:l.time||'',sale_venue:l.venue||'',opening_bid:l.open??'',default_amount:l.def??'',loan_balance:l.bal??'',original_loan:l.bid??'',original_loan_date:l.loanDate||'',vacant:l.vacant==null?'':l.vacant,vacant_source:l.vacSrc||'',arv:l.arv??'',arv_source:l.arvSrc||'',notes:l.notes||''});
 /* Where staff can read the original loan amount off the recorded deed, by hand. Type it into "Original loan amount"
    and "Original loan date" below, and the site estimates the balance, equity and LTV (marked ≈). */
-function deedHelp(l){if(l.bid!=null&&l.loanDate)return '';
+function deedHelp(l){if(isAbsList(l)||(l.bid!=null&&l.loanDate))return '';
   const m=/^DOT (\d+)-(\d+)$/.exec(l.ref||''),link=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
   let how='';
   if(l.st==='MS'&&/desoto/i.test(l.cty))how=`Find the deed of trust on ${link('https://landrecords.desotocountyms.gov/AcclaimWeb/search/SearchTypeBookPage','DeSoto land records')}${m?`: search <b>Book ${m[1]}, Page ${m[2]}</b>`:' by the owner\'s name'}. The loan amount is on its first page.`;
@@ -562,10 +566,10 @@ function flags(l){const out=[];
   if(l.dnc)out.push(['stop','Do not call','Contact the estate instead. See the research notes.']);
   if(isAbs(l))out.push(['info','Absentee owner','The owner\'s mailing address is somewhere else.']);
   else if(l.absentee===false||l.occ==='Occupied')out.push(['warn','Owner lives there','Treat it as occupied. Don\'t disturb the people living there; trespassing is a crime.']);
-  if(l.flood==='high')out.push(['warn','High-risk flood area','FEMA maps this location in Zone '+(l.floodZone||'A')+'. Lenders usually require flood insurance here, so get a quote before you bid.']);
+  if(l.flood==='high')out.push(['warn','High-risk flood area','FEMA maps this location in Zone '+(l.floodZone||'A')+'. Lenders usually require flood insurance here, so get a quote before you '+(isAbsList(l)?'make an offer.':'bid.')]);
   else if(l.floodNear)out.push(['warn','High-risk flood area close by','A FEMA high-risk zone starts within about 100 feet of the map pin. Check the FEMA map for the house itself.']);
-  if(l.vacant===true)out.push(['info','Vacant',l.vacSrc?'Source: '+l.vacSrc:'Marked vacant by staff.']);
-  out.push(['warn','Title and liens not checked','Other liens may survive the sale. Run a title search before you bid.']);
+  if(l.vacant===true)out.push(['info','Vacant',l.vacSrc?'Source: '+l.vacSrc:isAbsList(l)?'Listed as vacant. Check in person before you count on it.':'Marked vacant by staff.']);
+  out.push(['warn','Title and liens not checked',isAbsList(l)?'Run a title search before you make an offer.':'Other liens may survive the sale. Run a title search before you bid.']);
   return `<ul class="pp-flags">${out.map(([t,h,p])=>`<li class="${t}">${t==='stop'||t==='warn'?I.warn:I.ok}<div><b>${esc(h)}</b><span>${esc(p)}</span></div></li>`).join('')}</ul>`}
 function floodBox(l,msg){return `<p style="margin:0;font-weight:600">${esc(floodTxt(l)||msg||(l.lat==null?'Not checked: no map location for this house yet':'Checking FEMA\'s map…'))}</p>
   <p class="hint" style="margin:6px 0 0">From FEMA's map at this home's map location, not a survey of the house. <a href="${esc(femaMap(l))}" target="_blank" rel="noopener" style="color:var(--deep);font-weight:700">Check FEMA's official map ↗</a></p>`}
@@ -573,9 +577,9 @@ async function loadFlood(l){
   if(l.flood||l.lat==null)return;let msg='';
   try{setFlood(l,await floodLookup(l))}catch(e){msg='Couldn\'t reach FEMA\'s map right now'}
   if(current!==l||!$('#flood-box'))return;$('#flood-box').innerHTML=floodBox(l,msg);$('#flags-box').innerHTML=flags(l)}
-function similarTo(l){const same=ALL.filter(x=>x.id!==l.id&&x.st===l.st&&x.cty===l.cty);
+function similarTo(l){const same=ALL.filter(x=>x.id!==l.id&&x.st===l.st&&x.cty===l.cty&&isAbsList(x)===isAbsList(l));
   return same.sort((a,b)=>(b.zip===l.zip)-(a.zip===l.zip)||(gapOf(b)||0)-(gapOf(a)||0)).slice(0,8)}
-const simCard=x=>`<button class="pp-sim" type="button" data-sim="${x.id}"><span class="ph">${media(cover(x),x.id)}</span><span class="pp-sim-b"><b>${gapOf(x)==null?'Value not matched':gapTxt(gapOf(x))+' below area'}</b><span>${esc(x.addr)}</span><small>${esc(x.city)} · ${bdba(x)}${x.sf?' · '+x.sf.toLocaleString()+' sq ft':''}</small><small>${x.sale?'Sale '+short(x.sale):'No sale date yet'}</small></span></button>`;
+const simCard=x=>`<button class="pp-sim" type="button" data-sim="${x.id}"><span class="ph">${media(cover(x),x.id)}</span><span class="pp-sim-b"><b>${gapOf(x)==null?'Value not matched':gapTxt(gapOf(x))+' below area'}</b><span>${esc(x.addr)}</span><small>${esc(x.city)} · ${bdba(x)}${x.sf?' · '+x.sf.toLocaleString()+' sq ft':''}</small><small>${isAbsList(x)?'Absentee owner':x.sale?'Sale '+short(x.sale):'No sale date yet'}</small></span></button>`;
 // Google map of the house. With a Maps Embed API key in config.js (googleEmbedKey) it uses Google's keyed embed; otherwise Google's plain embed link.
 const gEmbed=l=>{const q=encodeURIComponent(l.addr+', '+l.city),K=((window.FLIPLIST_CONFIG||{}).googleEmbedKey||"").trim();return K?'https://www.google.com/maps/embed/v1/place?key='+encodeURIComponent(K)+'&q='+q+'&zoom=15':'https://www.google.com/maps?q='+q+'&z=15&output=embed'};
 
@@ -618,7 +622,7 @@ function paintDrawer(){
   const shots=ph.length?ph:[null];gi=Math.min(gi,shots.length-1);
   const cty=countyOf(l),court=cty&&cty.court,ven=venueOf(l);
   const crumbs=[l.st==='MS'?'Mississippi':l.st==='GA'?'Georgia':l.st,l.cty+' County',l.town,l.zip].filter(Boolean);
-  const stageName={pre:'Pre-foreclosure',auction:'Foreclosure sale',postponed:'Sale postponed',cancelled:'Sale cancelled',cured:'Cured or sold',reo:'Bank-owned (REO)',sold:'Sold at auction'}[stageOf(l)]||STAGES[stageOf(l)][0];
+  const stageName={pre:'Pre-foreclosure',auction:'Foreclosure sale',postponed:'Sale postponed',cancelled:'Sale cancelled',cured:'Cured or sold',reo:'Bank-owned (REO)',sold:'Sold at auction',absentee:'Absentee owner'}[stageOf(l)]||STAGES[stageOf(l)][0];
   const calUrl=l.sale?'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Foreclosure sale: '+l.addr)+'&dates='+l.sale.replace(/-/g,'')+'/'+iso8(l.sale)+'&details='+encodeURIComponent((l.time?'Sale time: '+l.time+'\n':'')+(ven?'Where: '+ven+'\n':'')+(l.url?'Notice: '+l.url:''))+'&location='+encodeURIComponent(ven||''):null;
   const venUrl=ven?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(ven+(cty&&cty.seat?', '+cty.seat:'')+', '+l.st):null;
   const sims=similarTo(l);
@@ -634,7 +638,7 @@ function paintDrawer(){
     <div class="pp-main">
    <div class="d-hero">${media(shots[gi],id)}
      ${shots.length>1?`<button class="nav prev" data-g="-1" aria-label="Previous photo">${I.l}</button><button class="nav next" data-g="1" aria-label="Next photo">${I.r}</button>`:''}
-     <div class="cap"><p>${esc(l.city)} · ${STAGES[stageOf(l)][0]} · Deal score ${sc} · Data as of ${asOf(l)||'—'}</p></div>
+     <div class="cap"><p>${esc(l.city)} · ${STAGES[stageOf(l)][0]} · Deal score ${sc}${isAbsList(l)?'':` · Data as of ${asOf(l)||'—'}`}</p></div>
    </div>
    <div class="thumbs">${ph.map((p,i)=>`<button data-gi="${i}" aria-current="${i===gi}" aria-label="Photo ${i+1}">${media(p)}${i>=ownN?'':`<span class="del" data-del="${i}" role="button" aria-label="Remove photo ${i+1}">×</span>`}</button>`).join('')}<button class="add" data-upload="${id}" aria-label="Add photos">${I.cam}Add</button></div>
    <div class="drop" id="drop">${I.up}<span>${ph.length>ownN?'MLS and Google Street View photos show for the whole team. Drop property photos here, or tap <b>Add</b>. Photos you add stay on this device.':'Drop property photos here, or tap <b>Add</b>. Photos you add stay on this device.'}</span></div>
@@ -644,18 +648,18 @@ function paintDrawer(){
      <p class="d-sub">Loan and equity</p>
      ${facts([['Loan balance',l.bal==null?null:fmt(l.bal),'Not in public records'],['Estimated balance',l.estBal==null?null:'≈'+fmt(l.estBal),'Needs the original loan amount and date'],['Equity',eqOf(l)==null?null:(eqIsEst(l)?'≈':'')+fmt(eqOf(l))+(eqPct(l)!=null?` (${Math.round(eqPct(l)*100)}%)`:''),'Needs loan balance'],['LTV',ltvOf(l)==null?null:(ltvIsEst(l)?'≈':'')+Math.round(ltvOf(l)*100)+'%','Needs loan balance'],['Original loan',l.bid==null?null:fmt(l.bid),'Not stated'],['Lender',l.lender,'Not named'],['High Equity',isHighEq(l)?'Yes':eqOf(l)==null&&ltvOf(l)==null?null:'No','Unknown']])}
      ${l.estBal!=null?`<p class="honest"><b>Estimated balance:</b> ${esc(l.estBalNote||'An estimate, not the lender\'s payoff figure.')}</p>`:''}
-     <p class="honest">Equity and LTV show only when a source gives the actual loan balance. FlipList never fills them with a guess.</p>
+     <p class="honest">${isAbsList(l)?'The balance here is an estimate, so equity and LTV are estimates too (marked ≈).':'Equity and LTV show only when a source gives the actual loan balance. FlipList never fills them with a guess.'}</p>
      <a class="b3 coral" href="#calc" data-calc="${id}" style="margin-top:12px;width:100%">${I.calc}Run the numbers: rehab, MAO and profit</a></section>
      <section class="pp-sec"><h3>Property details</h3>
      <p class="d-sub" style="margin-top:0">Characteristics</p>
-     ${ptable([['Beds',l.bd,'Not listed'],['Baths',l.ba,'Not listed'],['Square footage',l.sf?l.sf.toLocaleString():null,'Not listed'],['Year built',l.yr,'Not listed'],['Parcel number (APN)',l.parcel,'Not matched yet'],['County',l.cty+' County, '+l.st],['Owner occupancy',isAbs(l)?'Absentee owner':l.absentee===false||l.occ==='Occupied'?'Owner lives there':null,'Not checked'],['Vacant',l.vacant===true?'Yes':l.vacant===false?'No':null,'Not checked']])}
+     ${ptable([...(l.ptype?[['Property type',l.ptype]]:[]),['Beds',l.bd,'Not listed'],['Baths',l.ba,'Not listed'],['Square footage',l.sf?l.sf.toLocaleString():null,'Not listed'],...(l.lot?[['Lot size',l.lot.toLocaleString()+' sq ft']]:[]),['Year built',l.yr,'Not listed'],['Parcel number (APN)',l.parcel,'Not matched yet'],['County',l.cty+' County, '+l.st],['Owner occupancy',isAbs(l)?'Absentee owner':l.absentee===false||l.occ==='Occupied'?'Owner lives there':null,'Not checked'],['Vacant',l.vacant===true?'Yes':l.vacant===false?'No':null,'Not checked']])}
      <p class="d-sub">Flood zone</p>
      <div id="flood-box">${floodBox(l)}</div>
      ${l.legal?`<p class="hint" style="margin-top:8px"><b>Legal description:</b> ${esc(l.legal)}</p>`:''}
      <p class="d-sub">Tax and liens</p>
-     ${facts([['Tax assessed value',l.val==null?null:fmt(l.val),'Not matched yet'],['Tax delinquent',null,'Not checked'],['Other liens',null,'Not checked']])}
+     ${facts([['Tax assessed value',isAbsList(l)?(l.taxVal==null?null:fmt(l.taxVal)):l.val==null?null:fmt(l.val),isAbsList(l)?'Not in the record':'Not matched yet'],['Tax delinquent',null,'Not checked'],['Other liens',null,'Not checked']])}
      <p class="d-sub">Sales history</p>
-     ${facts([['Last sale date',null,'Not in our data'],['Last sale price',null,l.st==='GA'?'Not in our data':'Not public in '+l.st]])}
+     ${facts([['Last sale date',l.lastSale?longDate(l.lastSale):null,'Not in our data'],['Last sale price',null,l.st==='GA'?'Not in our data':'Not public in '+l.st]])}
      <div class="checks" style="margin-top:12px"><a class="b3 ghost sm" href="${gmaps(l)}" target="_blank" rel="noopener">${I.route}Google Maps ↗</a>${l.approx?'':`<a class="b3 ghost sm" href="${street(l)}" target="_blank" rel="noopener">${I.cam}Open in Google Street View ↗</a>`}${l.url?`<a class="b3 ghost sm" href="${esc(l.url)}" target="_blank" rel="noopener">${I.todo}${l.src==='listing'?'View the listing':'View the notice'} ↗</a>`:''}</div>
      ${l.approx?'<p class="hint" style="margin-top:8px">New street. The map pin is approximate.</p>':''}
        <div id="flags-box">${flags(l)}</div></section>
@@ -679,14 +683,14 @@ function paintDrawer(){
          <button class="b3 sea" type="button" data-add-phone>${I.ok}Save number</button>
        </div></details></section>
      <section class="pp-sec"><h3>Comps and ARV</h3>${compsBlock(l)}</section>
-     <section class="pp-sec"><h3>Source</h3><p class="hint" style="margin:0">${esc(l.srcName||'County record')}${l.ref?` · <span class="mono">${esc(l.ref)}</span>`:''} · Data as of ${asOf(l)||'—'}${l.firstSeen?` · First seen ${short(String(l.firstSeen).slice(0,10))}`:''}${l.statusAt?` · Status updated ${new Date(l.statusAt).toLocaleDateString('en-US',{month:'short',day:'numeric'})}`:''}${l.addedBy?` · Added by ${esc((TEAM.find(m=>m.id===l.addedBy)||{}).name||'staff')}`:''}${l.nsrc?`<br>Area value: ${esc(l.nsrc)}${/Zillow/.test(l.nsrc)?'. Data provided by Zillow Group.':''}`:''}</p>
-     ${l.notes?`<p class="rnote${l.dnc?' dnc':''}"><b>Research notes:</b> <span style="white-space:pre-line;flex:1 1 100%">${esc(l.notes)}</span></p>`:''}</section>
+     ${isAbsList(l)?(l.notes?`<section class="pp-sec"><h3>Notes</h3><p class="rnote" style="margin:0"><span style="white-space:pre-line;flex:1 1 100%">${esc(l.notes)}</span></p></section>`:''):`<section class="pp-sec"><h3>Source</h3><p class="hint" style="margin:0">${esc(l.srcName||'County record')}${l.ref?` · <span class="mono">${esc(l.ref)}</span>`:''} · Data as of ${asOf(l)||'—'}${l.firstSeen?` · First seen ${short(String(l.firstSeen).slice(0,10))}`:''}${l.statusAt?` · Status updated ${new Date(l.statusAt).toLocaleDateString('en-US',{month:'short',day:'numeric'})}`:''}${l.addedBy?` · Added by ${esc((TEAM.find(m=>m.id===l.addedBy)||{}).name||'staff')}`:''}${l.nsrc?`<br>Area value: ${esc(l.nsrc)}${/Zillow/.test(l.nsrc)?'. Data provided by Zillow Group.':''}`:''}</p>
+     ${l.notes?`<p class="rnote${l.dnc?' dnc':''}"><b>Research notes:</b> <span style="white-space:pre-line;flex:1 1 100%">${esc(l.notes)}</span></p>`:''}</section>`}
      ${ADMIN?staffBox(l):''}
     </div>
     <aside class="pp-side">
      <div class="pp-card">
-       <p class="pp-kicker">${l.sale?'Auction':'No sale scheduled yet'}</p>
-       ${l.sale?`<dl class="pp-sale"><div><dt>Date</dt><dd>${longDate(l.sale)}</dd></div><div><dt>Days left</dt><dd>${n} days</dd></div><div><dt>Start time</dt><dd>${l.time?esc(l.time):'<span class="blank">In the notice</span>'}</dd></div><div><dt>Location</dt><dd>${ven?esc(ven):'<span class="blank">In the notice</span>'}</dd></div><div><dt>Opening bid</dt><dd>${l.open==null?'<span class="blank">Not stated</span>':fmt(l.open)}</dd></div></dl>`:`<p class="hint" style="margin:0">A sale date appears once a notice of sale is filed.</p>`}
+       <p class="pp-kicker">${isAbsList(l)?'Absentee owner':l.sale?'Auction':'No sale scheduled yet'}</p>
+       ${l.sale?`<dl class="pp-sale"><div><dt>Date</dt><dd>${longDate(l.sale)}</dd></div><div><dt>Days left</dt><dd>${n} days</dd></div><div><dt>Start time</dt><dd>${l.time?esc(l.time):'<span class="blank">In the notice</span>'}</dd></div><div><dt>Location</dt><dd>${ven?esc(ven):'<span class="blank">In the notice</span>'}</dd></div><div><dt>Opening bid</dt><dd>${l.open==null?'<span class="blank">Not stated</span>':fmt(l.open)}</dd></div></dl>`:isAbsList(l)?`<p class="hint" style="margin:0">No foreclosure sale on file. The owner lives out of state, so reach out about a direct sale.${l.listPrice!=null?` Listed for ${fmt(l.listPrice)}.`:''}</p>`:`<p class="hint" style="margin:0">A sale date appears once a notice of sale is filed.</p>`}
        ${n!=null&&n<14?'<p class="pp-warn">Under two weeks. Probably not enough time to close.</p>':''}
        <div class="pp-actions">
          ${calUrl?`<a class="b3" href="${calUrl}" target="_blank" rel="noopener">${I.clock}Add sale to calendar</a>`:''}
@@ -702,8 +706,8 @@ function paintDrawer(){
        <div class="d-sec"><h3><label for="d-note">Notepad</label></h3>
      <textarea class="note" id="d-note" placeholder="Who you talked to, what they said, when to call back…">${esc(st.note||'')}</textarea><p class="saved" id="d-saved">${st.note?'Saved':''}</p></div>
    <details class="script"><summary>Talking points ${I.down}</summary><ol>
-     <li><b>Open like a neighbor.</b> "Hi, ${OWNERS[id].startsWith('Estate')?'is this the family of '+OWNERS[id].replace('Estate of ',''):'is this '+OWNERS[id].split(' ')[0]}? My name is ___, I buy homes here in town. I saw your house on ${esc(l.addr.split(' ').slice(1).join(' '))} might be going to auction on ${short(l.sale)}, and I wanted to reach out before then."</li>
-     <li><b>Make the offer simple.</b> "Would a cash offer help? I can close in about two weeks, before the sale date."</li>
+     <li><b>Open like a neighbor.</b> "Hi, ${OWNERS[id].startsWith('Estate')?'is this the family of '+OWNERS[id].replace('Estate of ',''):'is this '+OWNERS[id].split(' ')[0]}? My name is ___, I buy homes here in town. ${isAbsList(l)?`I noticed you own a ${isHome(l)?'house':'property'} on ${esc(l.addr.split(' ').slice(1).join(' '))} but live out of state. Have you thought about selling it?`:`I saw your house on ${esc(l.addr.split(' ').slice(1).join(' '))} might be going to auction on ${short(l.sale)}, and I wanted to reach out before then.`}"</li>
+     <li><b>Make the offer simple.</b> "Would a cash offer help? I can close in about two weeks${isAbsList(l)?', and you wouldn\'t need to travel':', before the sale date'}."</li>
      <li><b>If they're open:</b> "Could I come by this week and take a look?" Then mark it Meeting set.</li>
      <li><b>If not:</b> thank them, leave your number, and note it below.</li></ol></details>
        <div class="d-sec"><h3>Assigned to</h3><div class="checks">${TEAM.map(m=>`<label><input type="radio" name="who" value="${m.id}" ${whoOf(l)===m.id?'checked':''}>${avatar(m)}${m.name}</label>`).join('')}</div></div>
@@ -711,7 +715,7 @@ function paintDrawer(){
      </div>
     </aside>
    </div>
-   <section class="pp-sec pp-wide"><h3>Sale timeline</h3>
+   ${isAbsList(l)?'':`<section class="pp-sec pp-wide"><h3>Sale timeline</h3>
      ${!l.sale?`<p class="honest">No sale date yet.${l.filed?` ${l.fl} ${short(l.filed)}.`:''} A sale date appears once a notice of sale is filed.</p>`:`<div class="timeline" aria-label="${l.fl} ${short(l.filed)}, sale ${short(l.sale)}, ${n} days away">
        <span class="rail"></span><span class="past" style="width:${todayPos}%"></span>
        <span class="pt" style="left:0;background:var(--deep)"></span><span class="lbl l" style="left:0">${l.fl} ${short(l.filed)}</span>
@@ -719,8 +723,8 @@ function paintDrawer(){
        <span class="pt" style="left:100%;background:${endCol}"></span><span class="lbl r" style="left:100%"><b>Sale ${short(l.sale)}${l.time?', '+l.time:''}</b> · ${n} days</span>
      </div>`}${n!=null&&n<14?'<p style="color:var(--stop);font-size:14px;margin-top:8px">Under two weeks. Probably not enough time to close.</p>':''}
      ${facts([['Stage',STAGES[stageOf(l)][0]],['Notice type',l.ntype,'Not stated'],['Filed',l.hasFiled===false||!l.filed?null:longDate(l.filed),'Not stated'],['Sale date',l.sale?longDate(l.sale)+(l.time?', '+l.time:''):null,'Not scheduled yet'],['Days left',n==null?null:n+' days','No sale date'],['Sale venue',venueOf(l),'In the notice'],['Opening Bid',l.open==null?null:fmt(l.open),'Not stated in the notice'],['Default Amount',l.def==null?null:fmt(l.def),'Not stated in the notice'],['Sale rule',SALE_RULE[l.st]]])}
-   </section>
-   ${sims.length?`<section class="pp-sec pp-wide"><h3>Similar leads nearby</h3><p class="hint" style="margin:0 0 14px">Other houses on this week's list in ${esc(l.cty)} County.</p><div class="pp-sims">${sims.map(simCard).join('')}</div></section>`:''}
+   </section>`}
+   ${sims.length?`<section class="pp-sec pp-wide"><h3>Similar leads nearby</h3><p class="hint" style="margin:0 0 14px">Other ${isAbsList(l)?'absentee-owned properties':"houses on this week's list"} in ${esc(l.cty)} County.</p><div class="pp-sims">${sims.map(simCard).join('')}</div></section>`:''}
    <section class="pp-sec pp-wide"><h3>Map</h3><iframe class="pp-map" title="Google map of ${esc(l.addr)}" src="${gEmbed(l)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe><p class="hint" style="margin-top:8px"><a href="${gmaps(l)}" target="_blank" rel="noopener">Open in Google Maps ↗</a>${venUrl?` · <a href="${venUrl}" target="_blank" rel="noopener">Directions to the sale ↗</a>`:''}</p></section>
   </div>`;
   const dz=$('#drop');
@@ -1104,7 +1108,7 @@ function renderMap(){
     if(routeOn&&out.length)L.polyline([start,...out.map(o=>o.p)],{color:'#296040',weight:4,opacity:.85,dashArray:'2 9',lineCap:'round'}).addTo(routeLayer);
     pts.forEach(({l,p})=>{const idx=routeOn?out.findIndex(o=>o.l===l):-1,dim=vac&&!isAbs(l);
       const m=L.marker(p,{icon:pinIcon(l,idx,dim),title:l.addr,alt:l.addr,riseOnHover:true,zIndexOffset:1000});
-      m.bindTooltip(`<b>${esc(l.addr)}</b><br>${STAGES[stageOf(l)][0]} · ${esc(l.town||l.city.split(',')[0])}<br>${l.val!=null?'Est. value '+k(l.val)+' · ':''}${gapOf(l)==null?'':gapOf(l)>0?k(gapOf(l))+' below area':'Above area value'}${eqPct(l)!=null?' · Equity '+Math.round(eqPct(l)*100)+'%':''}<br>${l.sale?`Sale ${short(l.sale)}, in ${daysTo(l.sale)} days`:'No sale date yet'}${l.approx?'<br><i>Approximate location</i>':''}`,{direction:'top',className:'pin-tip'});
+      m.bindTooltip(`<b>${esc(l.addr)}</b><br>${STAGES[stageOf(l)][0]} · ${esc(l.town||l.city.split(',')[0])}<br>${l.val!=null?'Est. value '+k(l.val)+' · ':''}${gapOf(l)==null?'':gapOf(l)>0?k(gapOf(l))+' below area':'Above area value'}${eqPct(l)!=null?' · Equity '+Math.round(eqPct(l)*100)+'%':''}<br>${l.sale?`Sale ${short(l.sale)}, in ${daysTo(l.sale)} days`:isAbsList(l)?'No foreclosure sale on file':'No sale date yet'}${l.approx?'<br><i>Approximate location</i>':''}`,{direction:'top',className:'pin-tip'});
       m.on('click',()=>openLead(l.id));m.on('keypress',e=>{if(e.originalEvent.key==='Enter')openLead(l.id)});pinLayer.addLayer(m)});
     if(!lmap._fitted){
       const c=filters.cty&&cSel();let b=null;
