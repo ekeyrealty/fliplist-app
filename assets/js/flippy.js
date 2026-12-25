@@ -22,26 +22,166 @@
   function supportHours() { return ((window.FLIPLIST_CONFIG || {}).supportHours || '').trim(); }
   function telHref(p) { return 'tel:' + p.replace(/[^\d+]/g, ''); }
 
-  // Small, safe Markdown: paragraphs, **bold**, *italic*, lists, and links to http(s) pages only.
-  function md(text) {
-    var lines = esc(text).split(/\n/), out = [], list = null;
-    function inline(s) {
-      return s.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
-        .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>')
-        .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
-        .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+  // ---------- how Flippy's answers look ----------
+  // Flippy writes Markdown, and every AI model has its own habits. md() turns all of it into tidy HTML: headings, bold, lists inside lists,
+  // checklists, quotes, links and tables, so raw symbols (|, **, ###, ---) never reach the screen. Text is escaped before any tag is added,
+  // and only http(s) links open.
+  var ITEM = /^( *)([-*+•–]|\d{1,3}[.)])\s+(.*)$/, RULE = /^\s*(?:(?:[-_*—]\s*){3,}|={3,})$/, ROW = /^\s*\|.*\|\s*$/;
+  var DELIM = /^\s*\|?\s*:?[-–—]+:?\s*(?:\|\s*:?[-–—]+:?\s*)*\|?\s*$/, HR = '<hr class="fy-hr">';
+  // A web address: no spaces, quotes or angle brackets, and round brackets only in pairs.
+  var WEB = '(https?://(?:C|\\(C*\\))+)'.replace(/C/g, '(?:(?!&(?:quot|#39|lt|gt);)[^\\s()\\u0001\\u0002])');
+  var LINK = new RegExp('!?\\[([^\\[\\]]+)\\]\\(' + WEB + '(?:\\s[^)]*)?\\)', 'g'), ANGLED = new RegExp('&lt;' + WEB + '&gt;', 'g'), BARE = new RegExp('(^|[\\s(\\u0002]|&quot;|&#39;)' + WEB, 'g');
+  var MATH = { times: '×', cdot: '×', div: '÷', approx: '≈', le: '≤', leq: '≤', ge: '≥', geq: '≥', to: '→', rightarrow: '→' };
+
+  function md(text) { return blocks(tidy(text).split('\n')); }
+
+  // Evens out what models put around the words: odd spaces (they make "18 days" look like "18days"), stray HTML, citation marks, math code.
+  function tidy(text) {
+    return String(text == null ? '' : text).replace(/\r\n?|[\u2028\u2029]/g, '\n').replace(/\t/g, '    ')
+      .replace(/[\u0000-\u0008\u000b-\u001f\u200b\u2060\ufeff]/g, '').replace(/&nbsp;|[\u00a0\u2000-\u200a\u202f\u205f\u3000]/g, ' ').replace(/\u2011/g, '-')
+      .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+      .replace(/<br\s*\/?>/gi, '\u0002').replace(/^( *)\u0002+/gm, '$1').replace(/\u0002+ *$/gm, '')
+      .replace(/<\/?(?:b|strong)>/gi, '**').replace(/<\/?(?:i|em)>/gi, '*')
+      .replace(/<\/?(?:p|div|span|u|sub|sup|small|center|font|mark|details|summary)(?:\s[^<>]*)?>/gi, '').replace(/【[^】\n]*】/g, '')
+      .replace(/\\(?:text|textbf|mathrm|mathbf)\{([^{}]*)\}/g, '$1').replace(/\\d?frac\{([^{}]*)\}\{([^{}]*)\}/g, '$1 ÷ $2').replace(/\{,\}/g, ',')
+      .replace(/\\([a-z]+)/g, function (m, w) { return MATH.hasOwnProperty(w) ? MATH[w] : m; }).replace(/\$\$([^$]*(?:\$[^$]+)*?)\$\$/g, '$1').replace(/^\s*\\[\[\]]\s*$/gm, '').replace(/\\\[ +(.+?) +\\\]/g, '$1');
+  }
+
+  // Bold, italics and links inside one line. Finished pieces are set aside in "kept", so later steps can't change them. Links go first, and an
+  // address never takes in a set-aside piece: what lands inside href="" is always plain escaped text.
+  function inline(raw) {
+    var kept = [];
+    function keep(html) { return '\u0001' + (kept.push(html) - 1) + '\u0001'; }
+    function back(s) { return s.replace(/\u0001(\d+)\u0001/g, function (m, n) { return back(kept[+n]); }); }
+    function link(url, label) {
+      url = url.replace(/\\/g, '');
+      if (!label) { label = url.replace(/&amp;/g, '&').replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''); label = esc(label.length > 40 ? label.slice(0, 38) + '…' : label); }
+      return keep('<a href="' + url + '" target="_blank" rel="noopener">' + label + '</a>');
     }
-    function close() { if (list) { out.push('</' + list + '>'); list = null; } }
-    lines.forEach(function (ln) {
-      var m;
-      if ((m = ln.match(/^\s*[-•*]\s+(.*)/))) { if (list !== 'ul') { close(); out.push('<ul>'); list = 'ul'; } out.push('<li>' + inline(m[1]) + '</li>'); }
-      else if ((m = ln.match(/^\s*\d+[.)]\s+(.*)/))) { if (list !== 'ol') { close(); out.push('<ol>'); list = 'ol'; } out.push('<li>' + inline(m[1]) + '</li>'); }
-      else if ((m = ln.match(/^\s*#{1,4}\s+(.*)/))) { close(); out.push('<p class="fy-h">' + inline(m[1]) + '</p>'); }
-      else if (!ln.trim()) { close(); }
-      else { close(); out.push('<p>' + inline(ln) + '</p>'); }
-    });
-    close();
+    function marks(s) {
+      return s.replace(/\\([^A-Za-z0-9\s])/g, function (m, c) { return c < ' ' ? c : keep(c); }).replace(/(`+)\s*([^`]+?)\s*\1/g, function (m, t, c) { return keep(c); }).replace(/_{3,}/g, function (m) { return keep(m); })
+        .replace(/([\d%)]) \* (?=\S)|(\S) \* (?=[\d$(])/g, function (m, a, b) { return (a || b) + ' × '; })
+        .replace(/\*\*\*\s*([^\s*](?:.*?\S)?)\s*\*\*\*/g, '<b><i>$1</i></b>').replace(/\*\*\s*([^\s*](?:.*?\S)?)\s*\*\*/g, '<b>$1</b>')
+        .replace(/(^|[^\w])__([^\s_](?:.*?\S)?)__(?!\w)/g, '$1<b>$2</b>')
+        .replace(/(^|[^\w*])\*([^\s*](?:[^*]*?[^\s*])?)\*(?![\w*])/g, '$1<i>$2</i>').replace(/(^|[^\w])_([^\s_](?:[^_]*?[^\s_])?)_(?!\w)/g, '$1<i>$2</i>')
+        .replace(/~~(\S(?:.*?\S)?)~~/g, '<s>$1</s>').replace(/\*\*+|`+/g, '');
+    }
+    var s = esc(raw.trim().replace(/^#{1,6}\s+/, ''))
+      .replace(LINK, function (m, t, u) { return link(u, marks(t)); }).replace(/!?\[([^\[\]]+)\]\((?:[^\s()]|\([^\s()]*\))*\)/g, '$1')
+      .replace(ANGLED, function (m, u) { return link(u); })
+      .replace(BARE, function (m, a, u) { var end = u.match(/(?:&amp;|[.,;:!?*_~\\])*$/)[0]; u = u.slice(0, u.length - end.length); return a + (/\/\/./.test(u) ? link(u) : u) + end; });
+    return back(marks(s)).replace(/\u0002/g, '<br>');
+  }
+
+  // Does this line begin something other than plain text (a list, heading, quote, table or divider)?
+  function special(ln) { return /^\s*(#{1,6}\s|>|```|\|)/.test(ln) || ITEM.test(ln) || RULE.test(ln); }
+  function indent(ln) { return ln.match(/^ */)[0].length; }
+
+  function blocks(lines) {
+    var out = [], para = [], i = 0, j, m, t;
+    function flush() {
+      if (!para.length) return;
+      var title = para.length === 1 && /^\s*\*\*[^*]+\*\*:?\s*$/.test(para[0]);
+      out.push('<p' + (title ? ' class="fy-h"' : '') + '>' + para.map(inline).join('<br>') + '</p>'); para = [];
+    }
+    while (i < lines.length) {
+      var ln = lines[i];
+      if (!ln.trim()) { flush(); i++; }
+      else if ((m = ln.match(/^\s*```+ *([a-z]*)\s*$/))) {
+        flush(); for (j = i + 1; j < lines.length && !/^\s*```+\s*$/.test(lines[j]);) j++;
+        t = blocks(lines.slice(i + 1, j)); out.push(/^(markdown|md)$/.test(m[1]) ? t : '<div class="fy-q">' + t + '</div>'); i = j + 1;
+      }
+      else if ((t = tableAt(lines, i))) { flush(); out.push(t.html); i = t.next; }
+      else if (ROW.test(ln)) { para.push(cells(ln).filter(Boolean).join(' · ')); i++; }
+      else if (RULE.test(ln)) { flush(); if (out.length && out[out.length - 1] !== HR) out.push(HR); i++; }
+      else if ((m = ln.match(/^\s*#{1,6}\s+(.*?)[\s#]*$/))) { flush(); out.push('<p class="fy-h">' + inline(m[1]) + '</p>'); i++; }
+      else if (/^\s*>/.test(ln)) {
+        flush(); for (j = i; j < lines.length && /^\s*>/.test(lines[j]);) j++;
+        out.push('<div class="fy-q">' + blocks(lines.slice(i, j).map(function (x) { return x.replace(/^\s*> ?/, ''); })) + '</div>'); i = j;
+      }
+      else if (ITEM.test(ln)) { flush(); t = list(lines, i); out.push(t.html); i = t.next; }
+      else { para.push(ln); i++; }
+    }
+    flush(); if (out[out.length - 1] === HR) out.pop();
     return out.join('');
+  }
+
+  // One list. Whatever sits under an item (more text, a list, a quote) stays inside that item, so the numbers keep counting 1, 2, 3.
+  function list(lines, i) {
+    var first = lines[i].match(ITEM), base = first[1].length, num = /\d/.test(first[2]), items = [], cur = null, loose = false, j, k;
+    function same(ln) { var m = (ln || '').match(ITEM); return m && !RULE.test(ln) && m[1].length <= base + 1 && /\d/.test(m[2]) === num ? m : null; }
+    function goesOn(k) { while (k < lines.length && lines[k].trim() && !special(lines[k])) k++; while (k < lines.length && !lines[k].trim()) k++; return !!same(lines[k]); }
+    for (j = i; j < lines.length; j++) {
+      var ln = lines[j], m = same(ln);
+      if (m) { cur = { lead: m[3], rest: [] }; items.push(cur); }
+      else if (!ln.trim()) {
+        for (k = j; k < lines.length && !lines[k].trim();) k++;
+        if (k < lines.length && (indent(lines[k]) > base + 1 || same(lines[k]))) cur.rest.push(''); else break;
+      }
+      else if (indent(ln) > base + 1) cur.rest.push(ln);
+      else if (num && lines[j - 1].trim() && ITEM.test(ln) && !RULE.test(ln)) cur.rest.push(ln);      // bullets right under a numbered line belong to it
+      else if (!special(ln) && (loose || goesOn(j))) { loose = true; cur.rest.push(ln); }                // so does plain text between two items
+      else break;
+    }
+    var html = items.map(function (it) {
+      var pad = Math.min.apply(null, it.rest.filter(function (x) { return x.trim(); }).map(indent)), rest = it.rest.map(function (x) { return x.slice(pad); }), lead = [it.lead];
+      while (rest.length && rest[0].trim() && !special(rest[0])) lead.push(rest.shift());
+      var box = it.lead.match(/^\[([ xX])\]\s+/); if (box) lead[0] = it.lead.slice(box[0].length);
+      return '<li' + (box ? ' class="fy-todo' + (box[1] === ' ' ? '' : ' fy-ticked') + '"' : '') + '>' + lead.map(inline).join('<br>') + blocks(rest) + '</li>';
+    }).join('');
+    var start = parseInt(first[2], 10);
+    return { html: num ? '<ol' + (start > 1 ? ' start="' + start + '"' : '') + '>' + html + '</ol>' : '<ul>' + html + '</ul>', next: j };
+  }
+
+  function cells(ln) { return ln.trim().replace(/\\\|/g, '\u0003').replace(/^\||\|$/g, '').split('|').map(function (c) { return c.replace(/\u0003/g, '|').trim(); }); }
+  function tableAt(lines, i) {
+    var next = lines[i + 1] || '', ruled = next.indexOf('|') >= 0 && DELIM.test(next), rows = [], j;
+    if (lines[i].indexOf('|') < 0 || !(ruled || (ROW.test(lines[i]) && ROW.test(next)))) return null;
+    for (j = i + 1; j < lines.length; j++) {
+      if (!lines[j].trim() && ROW.test(lines[j + 1] || '') && !DELIM.test(lines[j + 2] || '')) continue;
+      if (lines[j].indexOf('|') < 0) break;
+      if (!DELIM.test(lines[j])) rows.push(cells(lines[j]));
+    }
+    return { html: table(cells(lines[i]), rows, ruled ? cells(next) : []), next: j };
+  }
+  // A small table stays a table. A wide one can't fit this narrow window, so each row becomes a card: the name on top, then "label  value" lines.
+  function table(head, rows, rule) {
+    function bare(c) { return c.replace(/[*_`\\]/g, '').trim(); }
+    var n = head.length, NUM = /^[-+~≈(]*\$?[\d,.]+\)?\s?[%kKmM]?$/;
+    if (!rows.length) return '<p>' + head.filter(Boolean).map(inline).join(' · ') + '</p>';
+    rows = rows.map(function (r) { r = r.length > n ? r.slice(0, n - 1).concat(r.slice(n - 1).filter(Boolean).join(' · ')) : r; while (r.length < n) r.push(''); return r; });
+    var counted = n > 1 && /^(#|no\.?|rank)?$/i.test(bare(head[0])) && rows.every(function (r) { return /^\d{1,3}\.?$/.test(bare(r[0])); }), name = counted ? 1 : 0;
+    var titled = rows.some(function (r) { return /[a-z]{2}/i.test(bare(r[name])); });
+    var chars = head.reduce(function (sum, h, c) { return sum + 2 + Math.min(40, Math.max.apply(null, rows.map(function (r) { return bare(r[c]).length; }).concat(bare(h).length))); }, 0);
+    var right = head.map(function (h, c) { return c > name && (/^[^:].*:$/.test(rule[c] || '') || rows.every(function (r) { return !/\w/.test(r[c]) || NUM.test(bare(r[c])); })); });
+    function cls(c) { return right[c] ? ' class="fy-r"' : ''; }
+    return '<div class="fy-tw' + (n - name > 2 ? '' : ' fy-two') + '"><table class="fy-t' + (n - name > 2 && chars > 42 ? ' fy-wide' : '') + '"><thead><tr>' + head.map(function (h, c) { return '<th' + cls(c) + '>' + inline(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      rows.map(function (r) {
+        return '<tr>' + r.map(function (c, k) {
+          var v = /^[-–—]*$/.test(bare(c)) ? '–' : inline(c);
+          if (counted && !k) return '<td class="fy-tn">' + parseInt(bare(c), 10) + '</td>';
+          if (titled && k === name) return '<td class="fy-tt">' + v + '</td>';
+          return '<td' + cls(k) + '><span class="fy-k">' + inline(head[k]) + '</span><span class="fy-v">' + v + '</span></td>';
+        }).join('') + '</tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  // While an answer is still arriving: hold back a marker or link that's only half typed, and a table until its first row is complete.
+  function settled(text) {
+    var ls = text.split('\n'), last = ls.pop(), k = ls.length;
+    if (!/^\s*(\||[-#*_=>`~\d.)]*\s*$)/.test(last)) return text.replace(/\[([^\[\]\n]*)(?:\]\([^)\n]*|\]?)$/, '$1');
+    while (k && /^\s*\|/.test(ls[k - 1])) k--;
+    if (ls.length - k < 3) ls.length = k;
+    return ls.join('\n');
+  }
+  // What "Read aloud" says: the same answer as sentences, so a table is read as "Owner: ..." and not as symbols.
+  function spoken(text) {
+    var d = el('div', '', md(text));
+    d.querySelectorAll('thead').forEach(function (x) { x.remove(); });
+    d.querySelectorAll('.fy-k').forEach(function (x) { if (x.textContent) x.append(': '); });
+    d.querySelectorAll('ol').forEach(function (x) { [].forEach.call(x.children, function (li, k) { li.prepend(x.start + k + '. '); }); });
+    d.querySelectorAll('br').forEach(function (x) { x.replaceWith('. '); });
+    d.querySelectorAll('p,li,td').forEach(function (x) { x.append('. '); });
+    return d.textContent.replace(/([.!?:;,])(?:\s*\.)+(?=\s|$)/g, '$1').replace(/\s+/g, ' ').trim();
   }
 
   // The visitor's login, if any: from the app when it's running, otherwise from the saved sign-in in this browser.
@@ -149,14 +289,14 @@
     var b = el('button', 'fy-say', I.speak + 'Read aloud'); b.type = 'button';
     b.onclick = function () {
       if (speechSynthesis.speaking) { speechSynthesis.cancel(); b.lastChild.textContent = 'Read aloud'; return; }
-      var u = new SpeechSynthesisUtterance(text.replace(/\*\*|[#*_`]/g, '')); u.lang = 'en-US'; u.rate = .95;
+      var u = new SpeechSynthesisUtterance(spoken(text)); u.lang = 'en-US'; u.rate = .95;
       u.onend = function () { b.lastChild.textContent = 'Read aloud'; };
       b.lastChild.textContent = 'Stop reading'; speechSynthesis.speak(u);
     };
     body.appendChild(b);
   }
   function leadLinks(body, items) {
-    var box = el('div', 'fy-leads');
+    var box = el('div', 'fy-leads', '<p class="fy-lh">Tap a house for the full details</p>');
     items.forEach(function (it) {
       var a = el('a', 'fy-lead', I.house + '<span><b>' + esc(it.address) + '</b>' + esc(it.city ? ' · ' + it.city : '') + '</span>');
       a.href = (inApp ? '' : './') + '#lead/' + encodeURIComponent(it.id);
@@ -192,7 +332,7 @@
       var ct = r.headers.get('Content-Type') || '';
       if (!r.ok || ct.indexOf('ndjson') < 0) return r.json().catch(function () { return {}; }).then(function (j) { failed = j.message || (r.status === 404 ? 'Flippy is being set up. Please try again soon, or tap Talk to a person.' : 'Flippy could not answer just now. Please try again.'); });
       var reader = r.body.getReader(), dec = new TextDecoder(), buf = '';
-      function paint() { body.innerHTML = md(text2); scroll(); }
+      function paint() { body.innerHTML = md(settled(text2)); scroll(); }
       function pump() {
         return reader.read().then(function (res) {
           if (res.done) return;
@@ -436,8 +576,9 @@
     };
   }
 
-  // The rest of the site can open Flippy: Flippy.open({ ask: '...' }) or Flippy.open({ human: true }).
-  window.Flippy = { open: open, close: close, ask: function (q) { open({ ask: q }); } };
+  // The rest of the site can open Flippy: Flippy.open({ ask: '...' }) or Flippy.open({ human: true }). Flippy.format(text) turns one of
+  // Flippy's answers into HTML that's safe to show (the staff live chat uses it).
+  window.Flippy = { open: open, close: close, ask: function (q) { open({ ask: q }); }, format: md };
   // A live chat keeps going when the person moves to another page: check for one as soon as the page loads.
   session().then(function (s) { who = s && s.user ? s.user.id : 'guest'; resume(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && live) poll(); });
