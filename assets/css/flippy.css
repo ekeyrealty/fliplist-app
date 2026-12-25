@@ -51,10 +51,41 @@ html.fy-open .fy-launch{display:none}
 .fy-user{justify-content:flex-end}
 .fy-user .fy-body{max-width:85%;background:var(--fy-forest);color:var(--fy-cream);border-radius:18px 4px 18px 18px;padding:11px 15px}
 .fy-body p{margin:0 0 .6em}.fy-body p:last-child{margin-bottom:0}
-.fy-body ul,.fy-body ol{margin:.2em 0 .7em;padding-left:1.3em}.fy-body li{margin:.25em 0}
-.fy-body b{color:var(--fy-forest)}.fy-user .fy-body b{color:inherit}
+.fy-body ul,.fy-body ol{margin:.2em 0 .8em;padding-left:1.35em}.fy-body ol{padding-left:1.6em}.fy-body li{margin:.35em 0;padding-left:.15em}
+.fy-body ul{list-style:disc}.fy-body ol{list-style:decimal}.fy-body li::marker{color:var(--fy-bronze)}.fy-body ol>li::marker{color:var(--fy-forest);font-weight:700}
+.fy-body li ul,.fy-body li ol{margin:.15em 0 .5em}.fy-body li li{margin:.15em 0}
+.fy-body b{color:var(--fy-forest);font-weight:700}.fy-user .fy-body b{color:inherit}
 .fy-body a{color:var(--fy-forest);font-weight:600;text-decoration:underline;text-underline-offset:2px}
 .fy-h{font-weight:700;color:var(--fy-forest);margin:0 0 .4em}
+.fy-body .fy-h{margin:0 0 .45em;line-height:1.35}.fy-body *+.fy-h{margin-top:1.1em}
+.fy-body .fy-q{margin:.4em 0 .9em;padding:10px 14px;border-left:4px solid var(--fy-bronze);border-radius:0 12px 12px 0;background:#F7F3EA}.fy-q>:last-child{margin-bottom:0}
+.fy-body .fy-hr{height:1px;margin:1em 0;border:0;background:var(--fy-taupe)}.fy-hr+.fy-h{margin-top:0!important}
+.fy-body .fy-todo{position:relative;list-style:none}.fy-todo::before{content:"";position:absolute;left:-1.3em;top:.28em;width:.95em;height:.95em;box-sizing:border-box;border:2px solid var(--fy-forest);border-radius:4px}
+.fy-ticked::before{background:var(--fy-forest) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 13l5 5 9-11' fill='none' stroke='%23F9F7F2' stroke-width='4'/%3E%3C/svg%3E") center/contain no-repeat}
+
+/* Tables in Flippy's answers. Each row is a card: the name on top, then a label and its value on each line. A small table (.fy-t without
+   .fy-wide) becomes a real table where there's room for it; "em" here follows the text size, so large text on a phone keeps the cards.
+   A two-column table (.fy-two) always fits, so it measures the whole chat window instead of its own space. */
+.fy-panel,.fls-panel,.fy-tw:not(.fy-two){container-type:inline-size}
+.fy-tw{overflow-x:auto;margin:.5em 0 1em}
+.fy-t{width:100%;font-size:.94em;line-height:1.35;overflow-wrap:break-word}
+.fy-t,.fy-t tbody{display:grid;gap:10px}.fy-t thead{display:none}
+.fy-t tr{display:flex;flex-wrap:wrap;align-items:center;padding:12px 14px 8px;border:1px solid var(--fy-taupe);border-radius:14px;background:var(--fy-cream)}
+.fy-t td{flex:1 0 100%;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 14px;box-sizing:border-box;max-width:100%;padding:6px 0;border-top:1px solid rgba(204,195,178,.6)}
+.fy-t td:first-child{border-top:0}
+.fy-t .fy-tn{flex:none;display:grid;place-content:center;min-width:26px;height:26px;margin:0 10px 6px 0;padding:0 5px;border-radius:999px;background:var(--fy-forest);color:var(--fy-cream);font-size:.86em;font-weight:700;line-height:1}
+.fy-t .fy-tn+.fy-tt{flex-basis:0}.fy-t .fy-tt{flex:1 1 100%;display:block;min-width:0;padding:0 0 8px;border-top:0;color:var(--fy-forest);font-size:1.06em;font-weight:700}
+.fy-k{color:var(--fy-muted)}.fy-v{min-width:0;font-weight:600}
+@container (min-width:16em){
+  .fy-t:not(.fy-wide){display:table;border-collapse:separate;border-spacing:0;border:1px solid var(--fy-taupe);border-radius:12px;overflow:hidden}
+  .fy-t:not(.fy-wide) thead{display:table-header-group}.fy-t:not(.fy-wide) tbody{display:table-row-group}
+  .fy-t:not(.fy-wide) tr{display:table-row}
+  .fy-t:not(.fy-wide) th,.fy-t:not(.fy-wide) td{display:table-cell;padding:9px 10px;border-top:1px solid rgba(204,195,178,.6);background:none;text-align:left;vertical-align:top;font-size:1em;line-height:inherit}
+  .fy-t:not(.fy-wide) th{border-top:0;background:#EEF4EF;color:var(--fy-forest);font-weight:700}
+  .fy-t:not(.fy-wide) .fy-tn{width:1%;color:var(--fy-muted)}
+  .fy-t:not(.fy-wide) .fy-r{text-align:right;font-variant-numeric:tabular-nums}
+  .fy-t:not(.fy-wide) .fy-k{display:none}.fy-t:not(.fy-wide) .fy-v{font-weight:400}
+}
 .fy-err{color:var(--fy-burg);font-weight:600;margin:0}
 .fy-err:empty{display:none}
 
@@ -67,7 +98,8 @@ html.fy-open .fy-launch{display:none}
 .fy-chip{border:1.5px solid rgba(20,83,45,.25);background:var(--fy-cream);color:var(--fy-forest);border-radius:999px;padding:9px 14px;min-height:44px;font-weight:600;font-size:.88em;line-height:1.25;font-family:inherit;cursor:pointer;text-align:left}
 .fy-chip:hover{background:#EEF4EF;border-color:var(--fy-forest)}
 
-.fy-leads{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.fy-leads{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.fy-body .fy-lh{margin:0 0 2px;color:var(--fy-muted);font-size:.88em;font-weight:600}
 .fy-lead{display:flex;align-items:center;gap:10px;padding:10px 12px;min-height:44px;border-radius:12px;background:linear-gradient(90deg,#EEF4EF,#F7F3EA);border:1px solid rgba(20,83,45,.15);text-decoration:none!important;color:var(--fy-ink)!important;font-weight:400!important}
 .fy-lead svg{width:20px;height:20px;flex:none;color:var(--fy-forest)}
 .fy-lead b{color:var(--fy-forest)}
