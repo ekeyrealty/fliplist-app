@@ -134,7 +134,7 @@
         '<div class="fls-conv">' +
           '<div class="fls-top"><button type="button" class="fls-back" data-ls="back" aria-label="Back to all chats">‹ All chats</button><div class="fls-cust"><b>' + esc(who(c)) + '</b><small>' + esc([c.email && c.name ? c.email : '', c.page, 'started ' + clock(c.created_at)].filter(Boolean).join(' · ')) + '</small></div></div>' +
           (c.summary ? '<p class="fls-sum"><b>Flippy\'s note:</b> ' + esc(c.summary) + '</p>' : '') +
-          (t.length ? '<details class="fls-before"><summary>Their chat with Flippy before this (' + t.length + ' messages)</summary>' + t.map(function (m) { return '<p class="fls-tm"><b>' + (m.role === 'user' ? 'Customer' : 'Flippy') + ':</b> ' + esc(String(m.content || '').replace(/\*\*/g, '').slice(0, 1500)) + '</p>'; }).join('') + '</details>' : '') +
+          (t.length ? '<details class="fls-before"><summary>Their chat with Flippy before this (' + t.length + ' messages)</summary>' + t.map(function (m) { var x = String(m.content || '').slice(0, 3000); return '<div class="fls-tm fy-body"><b>' + (m.role === 'user' ? 'Customer' : 'Flippy') + ':</b> ' + (m.role === 'user' ? esc(x) : window.Flippy.format(x)) + '</div>'; }).join('') + '</details>' : '') +
           '<div class="fls-msgs" role="log" aria-live="polite"></div>' +
           '<p class="fls-left" hidden>The customer may have closed the chat.</p>' +
           '<div class="fls-acts"></div>' +
