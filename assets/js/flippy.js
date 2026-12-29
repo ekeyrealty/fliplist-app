@@ -1,7 +1,7 @@
-/* Flippy: FlipList's built-in assistant and 24/7 support.
+/* Flippy: DealandFlip's built-in assistant and 24/7 support.
    A chat button on every page. Questions go to the "flippy" function in Supabase, which holds the AI key and looks up
    leads with the person's own login (so it sees only what they can see on the site). "Talk to a person" opens a live
-   chat with someone on the FlipList team, right in this panel, when a staff member is online (they answer from the
+   chat with someone on the DealandFlip team, right in this panel, when a staff member is online (they answer from the
    Live chat button on the site). When no one is online it says so and offers a form to leave a message, plus the
    support phone number once config.js has one (supportPhone). */
 (function () {
@@ -232,10 +232,10 @@
   var launch = el('button', 'fy-launch', ICON + '<span class="fy-lbl">Ask Flippy</span>');
   launch.type = 'button'; launch.setAttribute('aria-haspopup', 'dialog'); launch.setAttribute('aria-controls', 'flippy');
   var panel = el('section', 'fy-panel' + (big ? ' fy-big' : ''));
-  panel.id = 'flippy'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Flippy, FlipList assistant'); panel.hidden = true;
+  panel.id = 'flippy'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Flippy, DealandFlip assistant'); panel.hidden = true;
   panel.innerHTML =
     '<header class="fy-head">' + ICON +
-      '<div class="fy-title"><b>Flippy</b><span><i class="fy-dot"></i><em class="fy-sub">FlipList help · 24/7</em></span></div>' +
+      '<div class="fy-title"><b>Flippy</b><span><i class="fy-dot"></i><em class="fy-sub">DealandFlip help · 24/7</em></span></div>' +
       '<button type="button" class="fy-ic" data-fy="size" title="Change text size" aria-label="Change text size">A<small>A</small></button>' +
       '<button type="button" class="fy-ic" data-fy="close" aria-label="Close Flippy">' + I.x + '</button>' +
     '</header>' +
@@ -261,14 +261,14 @@
   function suggestions() {
     var w = where();
     if (w.lead_id) return ['Explain this house in plain English', 'Help me plan my call to this owner', 'What should I check before I make an offer?'];
-    if (who === 'guest') return ['What is FlipList?', 'What does "below area value" mean?', 'Which counties do you cover?', 'Talk to a person'];
+    if (who === 'guest') return ['What is DealandFlip?', 'What does "below area value" mean?', 'Which counties do you cover?', 'Talk to a person'];
     return ['Show me the best deals right now', 'Houses with a sale in the next 3 weeks', 'Absentee owners with a phone number', 'How do I call an owner?'];
   }
   function welcome() {
     log.innerHTML = '';
     var hi = who === 'guest'
-      ? "Hi, I'm **Flippy**. I can answer questions about FlipList, explain how foreclosures work in Mississippi and Georgia, and help you get started. Sign in and I can search your houses too."
-      : "Hi, I'm **Flippy**. Ask me to find houses, explain a lead, plan a call, run the numbers, or show you how anything on FlipList works. I'm here any time.";
+      ? "Hi, I'm **Flippy**. I can answer questions about DealandFlip, explain how foreclosures work in Mississippi and Georgia, and help you get started. Sign in and I can search your houses too."
+      : "Hi, I'm **Flippy**. Ask me to find houses, explain a lead, plan a call, run the numbers, or show you how anything on DealandFlip works. I'm here any time.";
     var m = bubble('assistant', hi, true); m.appendChild(chips(suggestions()));
   }
   function bubble(role, text, noSave, name) {
@@ -279,7 +279,7 @@
     }
     var row = el('div', 'fy-msg fy-' + role), body = el('div', 'fy-body', role === 'assistant' ? md(text) : esc(text).replace(/\n/g, '<br>'));
     if (role === 'assistant') row.insertAdjacentHTML('afterbegin', '<span class="fy-av">' + ICON + '</span>');
-    if (role === 'agent') { row.insertAdjacentHTML('afterbegin', '<span class="fy-av fy-av-p">' + esc((name || 'T').charAt(0).toUpperCase()) + '</span>'); body.insertAdjacentHTML('afterbegin', '<span class="fy-who">' + esc(name || 'FlipList team') + ' · FlipList team</span>'); }
+    if (role === 'agent') { row.insertAdjacentHTML('afterbegin', '<span class="fy-av fy-av-p">' + esc((name || 'T').charAt(0).toUpperCase()) + '</span>'); body.insertAdjacentHTML('afterbegin', '<span class="fy-who">' + esc(name || 'DealandFlip team') + ' · DealandFlip team</span>'); }
     row.appendChild(body); log.appendChild(row); scroll();
     if (!noSave) { msgs.push(name ? { role: role, content: text, name: name } : { role: role, content: text }); save(); }
     return body;
@@ -350,7 +350,7 @@
         });
       }
       return pump();
-    }).catch(function () { failed = 'I could not reach FlipList. Check your internet connection and try again.'; })
+    }).catch(function () { failed = 'I could not reach DealandFlip. Check your internet connection and try again.'; })
       .then(function () {
         busy = false; form.classList.remove('fy-wait');
         text2 = text2.replace(/\n{3,}/g, '\n\n').trim();
@@ -373,7 +373,7 @@
     var old = log.querySelector('.fy-hand:not(.fy-done)'); if (old) old.remove();
     var phone = supportPhone(), hours = supportHours();
     var card = el('div', 'fy-hand');
-    card.innerHTML = '<p class="fy-h">Leave a message for the FlipList team</p>' +
+    card.innerHTML = '<p class="fy-h">Leave a message for the DealandFlip team</p>' +
       (intro ? '<p class="fy-note">' + esc(intro) + '</p>' : '') +
       (phone ? '<a class="fy-call" href="' + telHref(phone) + '">' + I.person + 'Call ' + esc(phone) + '</a>' + (hours ? '<p class="fy-note">' + esc(hours) + '</p>' : '') + '<p class="fy-or">or leave your details and we\'ll reach out</p>'
              : '<p class="fy-note">Leave your details and someone from the team will get back to you. They\'ll see your chat with Flippy, so you won\'t have to repeat yourself.</p>') +
@@ -401,7 +401,7 @@
         .then(function () {
           card.classList.add('fy-done');
           card.innerHTML = '<p class="fy-h">Thanks, the team has your message.</p><p class="fy-note">Someone will reach out by ' + (data.phone ? 'phone' : 'email') + '. You can keep asking me questions in the meantime.</p>' + (phone ? '<a class="fy-call" href="' + telHref(phone) + '">' + I.person + 'Call ' + esc(phone) + '</a>' : '');
-          msgs.push({ role: 'assistant', content: 'I sent your request to the FlipList team. Someone will reach out by ' + (data.phone ? 'phone' : 'email') + '.' }); save(); scroll();
+          msgs.push({ role: 'assistant', content: 'I sent your request to the DealandFlip team. Someone will reach out by ' + (data.phone ? 'phone' : 'email') + '.' }); save(); scroll();
         })
         .catch(function (x) { btn.disabled = false; btn.textContent = 'Send to the team'; err.textContent = x.message; });
     };
@@ -421,15 +421,15 @@
     unread = n; var b = launch.querySelector('.fy-badge');
     if (!n) { if (b) b.remove(); return; }
     if (!b) { b = el('span', 'fy-badge'); launch.appendChild(b); }
-    b.textContent = n > 9 ? '9+' : String(n); b.setAttribute('aria-label', n + ' new message' + (n > 1 ? 's' : '') + ' from the FlipList team');
+    b.textContent = n > 9 ? '9+' : String(n); b.setAttribute('aria-label', n + ' new message' + (n > 1 ? 's' : '') + ' from the DealandFlip team');
   }
   function liveUI() {
     var on = !!live, sub = panel.querySelector('.fy-sub');
     panel.classList.toggle('fy-live-on', on);
     panel.querySelector('.fy-human').hidden = on; panel.querySelector('.fy-new').hidden = on; panel.querySelector('.fy-endlive').hidden = !on;
     launch.querySelector('.fy-lbl').textContent = on ? 'Live chat' : 'Ask Flippy';
-    if (!on) { sub.textContent = 'FlipList help · 24/7'; input.placeholder = 'Type your question…'; return; }
-    if (live.status === 'active') { sub.textContent = 'Live chat with ' + (live.agent || 'the FlipList team'); input.placeholder = 'Message ' + (live.agent || 'the team') + '…'; }
+    if (!on) { sub.textContent = 'DealandFlip help · 24/7'; input.placeholder = 'Type your question…'; return; }
+    if (live.status === 'active') { sub.textContent = 'Live chat with ' + (live.agent || 'the DealandFlip team'); input.placeholder = 'Message ' + (live.agent || 'the team') + '…'; }
     else { sub.textContent = 'Live chat · waiting for the team'; input.placeholder = 'Type a message to the team…'; }
   }
   function teamOnline() {
@@ -440,7 +440,7 @@
   function startLive(summary) {
     if (live) { input.focus(); return; }
     var old = log.querySelector('.fy-hand:not(.fy-done)'); if (old) old.remove();
-    var card = el('div', 'fy-hand fy-connecting', '<p class="fy-status"><i></i><i></i><i></i><span>Checking who\'s online on the FlipList team…</span></p>');
+    var card = el('div', 'fy-hand fy-connecting', '<p class="fy-status"><i></i><i></i><i></i><span>Checking who\'s online on the DealandFlip team…</span></p>');
     log.appendChild(card); scroll();
     post('live-start', { summary: summary, transcript: aiTurns(16), page: where().page }).then(function (j) {
       card.remove();
@@ -448,14 +448,14 @@
         live = { chat: j.chat, token: j.token, after: 0, status: 'waiting', agent: null, nudged: false, at: Date.now() };
         saveLive(); liveUI();
         if (!msgs.length) log.innerHTML = ''; else log.querySelectorAll('.fy-chips').forEach(function (c) { c.remove(); });
-        bubble('system', 'You\'re in a live chat with the FlipList team. Someone will answer here shortly. They can see your chat with Flippy, so you don\'t have to repeat yourself.');
+        bubble('system', 'You\'re in a live chat with the DealandFlip team. Someone will answer here shortly. They can see your chat with Flippy, so you don\'t have to repeat yourself.');
         poll(); input.focus();
       } else if (j.online === false) {
-        offline('No one from the FlipList team is online right now.', summary);
+        offline('No one from the DealandFlip team is online right now.', summary);
       } else {
         offline(j.message || 'We couldn\'t start a live chat just now.', summary);
       }
-    }).catch(function () { card.remove(); offline('We couldn\'t reach FlipList. Check your internet connection and try again.', summary); });
+    }).catch(function () { card.remove(); offline('We couldn\'t reach DealandFlip. Check your internet connection and try again.', summary); });
   }
   function offline(why, summary) {
     var phone = supportPhone();

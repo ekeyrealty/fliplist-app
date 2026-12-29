@@ -1,7 +1,7 @@
 module.exports={
-title:['How to use FlipList · Video 3 of 5','Call an owner and keep notes','Call from the card, write down how it went, and your team sees it too.'],
+title:['How to use DealandFlip · Video 3 of 5','Call an owner and keep notes','Call from the card, write down how it went, and your team sees it too.'],
 end:['Video 3 of 5 · Done','Your calls are tracked','Next video: save a list and download a spreadsheet.'],
-async run(h){const p=h.p;const card=p.locator('article.card').nth(3);
+async run(h){const p=h.p;const card=p.locator('article.card').filter({has:p.locator('[data-call]:not(.nonum)')}).nth(3);
   await h.scrollTo(card,'center');await h.point(card.locator('[data-call]'));
   await h.cap('To call an owner, go to the house\'s card and click the green Call button.');
   await h.click(card.locator('[data-call]'),{wait:1200});
