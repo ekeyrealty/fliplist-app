@@ -1,9 +1,11 @@
-# FlipList website
+# DealandFlip website
 
-The member website for FlipList: sign in, see this week's pre-foreclosure leads, call owners, and share call notes with your team.
+(The site was called FlipList until Dec 29, 2026. The repositories, the web address, `FLIPLIST_CONFIG` and the saved-settings keys in the browser keep the old name so links and saved work do not break.)
+
+The member website for DealandFlip: sign in, see this week's pre-foreclosure leads, call owners, and share call notes with your team.
 
 - **Hosting:** GitHub Pages serves these files as they are. There is no build step.
-- **Data:** leads, phones and call notes live in the FlipList Supabase database. Only signed-in members with an active subscription (or FlipList staff) can read them. This repo holds no lead data and no secret keys. The key in `config.js` is the public "publishable" key.
+- **Data:** leads, phones and call notes live in the DealandFlip Supabase database. Only signed-in members with an active subscription (or DealandFlip staff) can read them. This repo holds no lead data and no secret keys. The key in `config.js` is the public "publishable" key.
 - **Sign-in:** email sign-in link (Supabase Auth). The site's address must be listed in Supabase under Authentication > URL Configuration.
 - **Map:** street map tiles from CARTO, using OpenStreetMap data. Each lead also links to Google Maps, Street View and Google turn-by-turn directions.
 

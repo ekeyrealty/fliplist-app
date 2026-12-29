@@ -1,4 +1,4 @@
-/* FlipList website start-up: sign in, load this week's leads and the team's call notes, then start the app. */
+/* DealandFlip website start-up: sign in, load this week's leads and the team's call notes, then start the app. */
 (function () {
   const cfg = window.FLIPLIST_CONFIG;
   const db = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, detectSessionInUrl: true } });
@@ -15,7 +15,7 @@
   const TABS = mode => `<div class="fl-tabs" role="tablist" aria-label="Sign in or create an account">
       <button type="button" role="tab" id="fl-t-in" aria-selected="${mode === 'in'}" aria-controls="fl-panel" tabindex="${mode === 'in' ? 0 : -1}">Sign in</button>
       <button type="button" role="tab" id="fl-t-up" aria-selected="${mode === 'up'}" aria-controls="fl-panel" tabindex="${mode === 'up' ? 0 : -1}">Create account</button></div>`;
-  const LINKS = `<div class="fl-links"><a class="about-link" href="about.html">What is FlipList? About us →</a><a class="about-link" href="learn.html">New to this? Learn the basics →</a><a class="about-link" href="how-to.html">Watch the how-to videos →</a></div>`;
+  const LINKS = `<div class="fl-links"><a class="about-link" href="about.html">What is DealandFlip? About us →</a><a class="about-link" href="learn.html">New to this? Learn the basics →</a><a class="about-link" href="how-to.html">Watch the how-to videos →</a></div>`;
   // Sale-day board on the signed-out landing page: upcoming sale days by county, from the public totals-only
   // function sale_day_board (date, county, state, kind, count; no addresses or owners). Hidden if it can't load.
   const BOARD = { rows: null, kinds: { sale: true, pre: true }, timer: null, max: 6 };
@@ -111,7 +111,7 @@
   }
 
   function signInForm(msg) {
-    show(`<img src="logo-icon.png" alt="" class="fl-logo">${TABS('in')}<div id="fl-panel" role="tabpanel" aria-labelledby="fl-t-in"><h1>Sign in to FlipList</h1>
+    show(`<img src="logo-icon.png" alt="" class="fl-logo">${TABS('in')}<div id="fl-panel" role="tabpanel" aria-labelledby="fl-t-in"><h1>Sign in to DealandFlip</h1>
       <form id="fl-form"><label for="fl-email">Email</label>
       <input id="fl-email" type="email" autocomplete="email" required placeholder="you@example.com">
       <label for="fl-pass">Password</label>
@@ -119,7 +119,7 @@
       <button class="b3" type="submit">Sign in</button>
       <button class="b3 ghost" type="button" id="fl-link">Email me a sign-in link instead</button></form>
       <p class="fl-msg" role="status">${msg || ''}</p>
-      <p class="fl-switch">New to FlipList? <button type="button" class="fl-tlink" id="fl-go-up">Create an account</button></p></div>
+      <p class="fl-switch">New to DealandFlip? <button type="button" class="fl-tlink" id="fl-go-up">Create an account</button></p></div>
       ${LINKS}`);
     wireTabs();
     document.getElementById('fl-go-up').onclick = () => document.getElementById('fl-t-up').click();
@@ -142,7 +142,7 @@
       const { error } = await db.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } });
       e.target.disabled = false;
       say(error ? (/not found|signups not allowed/i.test(error.message) ? 'We couldn\'t find an account with that email. Create one with the tab above.' : 'That did not work: ' + error.message)
-        : `Check ${email} for the sign-in link. You can close this tab; the link opens FlipList.`);
+        : `Check ${email} for the sign-in link. You can close this tab; the link opens DealandFlip.`);
     });
   }
 
@@ -190,7 +190,7 @@
       if (data && data.session) return; // signed in right away; the auth listener starts the app
       if (data && data.user && Array.isArray(data.user.identities) && !data.user.identities.length) { say('There\'s already an account with that email. Use the Sign in tab.'); return; }
       show(`<img src="logo-icon.png" alt="" class="fl-logo"><h1>Check your email</h1>
-        <p>We sent a link to <b>${esc(email)}</b>. Open it to confirm your account, and FlipList will open signed in.</p>
+        <p>We sent a link to <b>${esc(email)}</b>. Open it to confirm your account, and DealandFlip will open signed in.</p>
         <p class="fl-fine">No email after a few minutes? Check your spam folder.</p>
         <button class="b3 ghost" type="button" id="fl-back">Back to sign in</button>${LINKS}`);
       document.getElementById('fl-back').onclick = () => { history.replaceState(null, '', location.pathname); signInForm(); };
@@ -203,7 +203,7 @@
       <form id="fl-pw"><label for="fl-new">New password</label>
       <input id="fl-new" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters">
       <button class="b3" type="submit">Save password</button>
-      <button class="b3 ghost" type="button" id="fl-cancel">Back to FlipList</button></form>
+      <button class="b3 ghost" type="button" id="fl-cancel">Back to DealandFlip</button></form>
       <p class="fl-msg" role="status"></p>`);
     document.getElementById('fl-cancel').onclick = () => { gate.hidden = was; };
     document.getElementById('fl-pw').addEventListener('submit', async e => {
@@ -230,7 +230,7 @@
     const j = await billing(route);
     if (j.url) { location.href = j.url; return; }
     btn.disabled = false; btn.textContent = label;
-    say(j.error === 'not_open' ? 'Online payments are not open yet. If you\'re on a FlipList team, ask your team owner to turn on your access.' : (j.message || 'Something went wrong. Please try again.'));
+    say(j.error === 'not_open' ? 'Online payments are not open yet. If you\'re on a DealandFlip team, ask your team owner to turn on your access.' : (j.message || 'Something went wrong. Please try again.'));
   }
   window.FL_BILLING_GO = goBilling;
   const billingFlag = new URLSearchParams(location.search).get('billing');
@@ -243,14 +243,14 @@
     const plans = !!(board && board.open);
     show(`<img src="logo-icon.png" alt="" class="fl-logo"><h1>${paid ? 'Thank you!' : 'Your account is ready'}</h1>
       <p>You're signed in as <b>${esc(email)}</b>.</p>
-      <ol class="fl-next"><li class="done"><b>Account created</b><span>Welcome to FlipList.</span></li>
+      <ol class="fl-next"><li class="done"><b>Account created</b><span>Welcome to DealandFlip.</span></li>
         <li class="${paid ? 'wait' : ''}"><b>Subscription</b><span>${paid ? 'All set. Turning on your access, this takes a few seconds…' : 'One simple monthly price. No hidden fees and no contract. Cancel any time from your account.'}</span></li>
         <li><b>This week's leads</b><span>Houses below their area value, at least two weeks before the sale.</span></li></ol>
       <p class="fl-msg" role="status">${billingFlag === 'cancel' ? 'Checkout was canceled. You have not been charged.' : ''}</p>
       ${paid ? '' : plans ? `<a class="b3" id="fl-sub" href="pricing.html">${board.trial_days ? 'Choose a plan and start your free trial' : 'Choose a plan'}</a>` : '<button class="b3" id="fl-sub" type="button">Subscribe</button>'}
       <a class="b3 ghost" href="learn.html">Read the guides</a>
       <button class="fl-tlink" id="fl-out" type="button">Sign out</button>
-      <p class="fl-fine">On a FlipList team? Ask your team owner to turn on your access, then reload this page.</p>`);
+      <p class="fl-fine">On a DealandFlip team? Ask your team owner to turn on your access, then reload this page.</p>`);
     const say = t => { document.querySelector('.fl-msg').textContent = t; };
     document.getElementById('fl-out').onclick = () => db.auth.signOut().then(() => location.reload());
     const sub = document.getElementById('fl-sub');
@@ -454,7 +454,7 @@
         }
       };
     }
-    if (billingFlag === 'success') { dropFlag(); setTimeout(() => window.toast && window.toast('You\'re all set. Welcome to FlipList!'), 1500); }
+    if (billingFlag === 'success') { dropFlag(); setTimeout(() => window.toast && window.toast('You\'re all set. Welcome to DealandFlip!'), 1500); }
     window.FL_BILLING = bill.data || {};
     window.__OWNERS = owners(leads);
     window.FL_TEAM = (ws.members || []).map((m, i) => ({ id: m.id, name: m.name, role: m.role === 'owner' ? 'Owner' : 'Caller', col: COLORS[i % COLORS.length] }));
@@ -470,7 +470,7 @@
     startSync(ws.team_id);
 
     document.querySelectorAll('.next b').forEach(b => b.textContent = nextMon.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }));
-    document.querySelectorAll('.sample').forEach(b => { b.textContent = 'Live'; b.title = 'Leads load from the FlipList database'; });
+    document.querySelectorAll('.sample').forEach(b => { b.textContent = 'Live'; b.title = 'Leads load from the DealandFlip database'; });
     const acct = document.createElement('button');
     acct.className = 'fl-acct'; acct.type = 'button'; acct.textContent = 'Sign out';
     acct.title = 'Signed in as ' + session.user.email;

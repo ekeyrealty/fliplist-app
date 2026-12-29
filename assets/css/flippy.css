@@ -1,4 +1,4 @@
-/* Flippy, FlipList's built-in assistant. Brand: forest #14532D, bronze #997C3E, taupe #CCC3B2, burgundy #7A404B, cream #F9F7F2. */
+/* Flippy, DealandFlip's built-in assistant. Brand: forest #14532D, bronze #997C3E, taupe #CCC3B2, burgundy #7A404B, cream #F9F7F2. */
 .fy-launch,.fy-panel{--fy-forest:#14532D;--fy-forest2:#1E6A3D;--fy-bronze:#997C3E;--fy-taupe:#CCC3B2;--fy-burg:#7A404B;--fy-cream:#F9F7F2;--fy-ink:#1F2A22;--fy-muted:#5E6A61;
   font-family:'IBM Plex Sans',Nunito,system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
 .fy-launch{position:fixed;right:max(20px,env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:1190;display:flex;align-items:center;gap:10px;
