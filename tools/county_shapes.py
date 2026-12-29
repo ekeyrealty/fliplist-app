@@ -1,4 +1,4 @@
-"""Download county boundaries (public domain, U.S. Census Bureau TIGERweb) for the states FlipList covers.
+"""Download county boundaries (public domain, U.S. Census Bureau TIGERweb) for the states DealandFlip covers.
 
 Writes data/counties.json: one compact GeoJSON FeatureCollection with properties
 fips (5-digit), name ("Hinds"), st ("MS") and c ([lat, lng] internal point).

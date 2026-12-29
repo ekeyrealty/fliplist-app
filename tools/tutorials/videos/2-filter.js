@@ -1,5 +1,5 @@
 module.exports={
-title:['How to use FlipList · Video 2 of 5','Find houses by state, county and city','Use the Where box to see only the places you work.'],
+title:['How to use DealandFlip · Video 2 of 5','Find houses by state, county and city','Use the Where box to see only the places you work.'],
 end:['Video 2 of 5 · Done','Now you can narrow the list','Next video: call an owner and keep notes.'],
 async run(h){const p=h.p;
   await h.say('The list starts with houses in both Mississippi and Georgia.');

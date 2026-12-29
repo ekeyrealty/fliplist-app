@@ -1,4 +1,4 @@
-/* About and Learn pages: if this browser is already signed in to FlipList, swap the
+/* About and Learn pages: if this browser is already signed in to DealandFlip, swap the
    "Log in" / "Create an account" buttons for "Open my list". Reads only the saved sign-in
    flag that the app keeps in this browser; it sends nothing anywhere. */
 (function () {
