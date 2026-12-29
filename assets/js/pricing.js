@@ -83,7 +83,7 @@
       ['What is a county spot?', `Each county has ${n} spots. A Founding customer takes one spot in each county they pick. An Exclusive customer takes all ${n} spots in one county. People on a free trial hold a spot too.`],
       ['Do Pro customers take a spot?', `No. Pro opens every county without taking a spot. ${d ? `Where another customer holds a spot, that customer gets new leads right away and Pro gets them ${count(d, 'day', 'days')} later.` : 'Pro customers see new leads at the same time as everyone else.'}`],
       ['When am I charged?', `${t ? `Your card is charged when the ${t}-day free trial ends, and then once a month. The free trial is for new customers, one per account.` : 'When you subscribe, and then once a month.'}`],
-      ['How do I cancel?', 'Open FlipList and click Manage billing in the menu. If you cancel, you keep access until the end of the time you\'ve paid for, and then your county spot opens up for someone else.'],
+      ['How do I cancel?', 'Open DealandFlip and click Manage billing in the menu. If you cancel, you keep access until the end of the time you\'ve paid for, and then your county spot opens up for someone else.'],
       ['Why can\'t I pick Exclusive in some counties?', `Exclusive takes all ${n} spots, so it's only for sale in a county where nobody holds one yet.`]
     ];
     $('#pr-faq').innerHTML = faq.map(([q, a]) => `<details class="faq-i"><summary><span>${esc(q)}</span><i aria-hidden="true"></i></summary><div class="faq-a"><p>${esc(a)}</p></div></details>`).join('');

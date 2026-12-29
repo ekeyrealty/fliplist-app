@@ -31,7 +31,7 @@
   window.VT={
     add,
     card(kicker,title,sub,foot){add();let d=document.getElementById('vt-card');if(!d){d=document.createElement('div');d.id='vt-card';document.body.appendChild(d)}
-      d.className='';d.innerHTML=`<div class="logo"><img src="logo-icon.png" alt="">FlipList</div><div class="k">${kicker}</div><h1>${title}</h1><p>${sub||''}</p><div class="bar"></div><div class="ft">${foot||'Sample data only. No real owners or addresses are shown.'}</div>`},
+      d.className='';d.innerHTML=`<div class="logo"><img src="logo-icon.png" alt="">DealandFlip</div><div class="k">${kicker}</div><h1>${title}</h1><p>${sub||''}</p><div class="bar"></div><div class="ft">${foot||'Sample data only. No real owners or addresses are shown.'}</div>`},
     hideCard(){const d=document.getElementById('vt-card');if(d){d.classList.add('off');setTimeout(()=>d.remove(),700)}},
     cap(t,n){add();const c=document.getElementById('vt-cap');if(!t){c.classList.remove('on');return}c.innerHTML=(n?`<span class="n">${n}</span>`:'')+t;c.classList.add('on')},
     move(x,y){add();document.getElementById('vt-cap').classList.toggle('top',y>innerHeight*0.6);document.getElementById('vt-cur').style.transform=`translate(${x}px,${y}px)`},

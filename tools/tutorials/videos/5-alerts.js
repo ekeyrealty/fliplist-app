@@ -1,5 +1,5 @@
 module.exports={
-title:['How to use FlipList · Video 5 of 5','Get alerts about new houses','Alerts watch your saved lists and tell you when something changes.'],
+title:['How to use DealandFlip · Video 5 of 5','Get alerts about new houses','Alerts watch your saved lists and tell you when something changes.'],
 end:['Video 5 of 5 · Done','You are all set','Questions? Click Ask Flippy, or read the guides on the Learn page.'],
 async run(h){const p=h.p;
   await h.say('Alerts work from your saved lists. First, save a list for the area you want.');
@@ -17,7 +17,7 @@ async run(h){const p=h.p;
   await h.cap('Alerts watch for new houses, sales that are seven days away, and houses taken off the list.',1200);
   await h.scrollTo(p.locator('#feed-sum'),'center');await h.point(p.locator('#feed-sum'));
   await h.cap('Right now there is nothing new.',800);await h.unhl();
-  await h.say('FlipList checks for new houses on its own. Watch what happens when one is filed.');
+  await h.say('DealandFlip checks for new houses on its own. Watch what happens when one is filed.');
   await p.evaluate(()=>window.__DEMO_ADD_LEAD());await h.sleep(1500);
   await h.scrollTo(p.locator('#feed-sum'),'center');await h.point(p.locator('#feed .alert-item').first());
   await h.cap('A new house that fits your list shows up here, and the Alerts button shows a number.',1200);await h.unhl();
