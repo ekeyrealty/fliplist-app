@@ -1195,7 +1195,7 @@ document.addEventListener('click',async e=>{const on=e.target.closest('[data-acc
 
 
 /* ---------- New since yesterday (top of the Alerts page) ----------
-   New means added to FlipList, not filed: created_at, by calendar day on this device. Same rules as the starting list
+   New means added to the site, not filed: created_at, by calendar day on this device. Same rules as the starting list
    (sale 14 or more days out, not priced above the area value), whatever filters are set on the Leads page. */
 const addedMs=l=>l.added?new Date(l.added).getTime():0;
 const dayStart=back=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate()-back).getTime()};
