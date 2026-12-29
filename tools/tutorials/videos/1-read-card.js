@@ -1,5 +1,5 @@
 module.exports={
-title:['How to use FlipList · Video 1 of 5','How to read a lead card','Each card is one house. Here is what every number means.'],
+title:['How to use DealandFlip · Video 1 of 5','How to read a lead card','Each card is one house. Here is what every number means.'],
 end:['Video 1 of 5 · Done','Now you can read a card','Next video: find houses by state, county and city.'],
 async run(h){const p=h.p;const card=p.locator('article.card').nth(1);
   await h.scrollTo(card,'center');
@@ -21,7 +21,7 @@ async run(h){const p=h.p;const card=p.locator('article.card').nth(1);
   await h.click(card.locator('.lc-addr'),{wait:1500});
   await h.say('This page shows the sale details, the owner, the phone numbers and the property facts.',1000);
   await h.scrollBy(700,'#d-scroll');
-  await h.cap('If a box is blank, no public record had that fact. FlipList never guesses.',1500);
+  await h.cap('If a box is blank, no public record had that fact.',1500);
   await h.scrollTo(p.locator('#d-close'),'center');
   await h.cap('To go back to the list, click Back to leads.');
   await h.click(p.locator('#d-close'),{wait:1500});

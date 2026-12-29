@@ -31,7 +31,7 @@
     var db = window.FL_DB;
     var team = (window.FL_TEAM || []).find(function (t) { return t.id === me.id; });
     var meta = me.user_metadata || {};
-    var myName = (team && team.name) || meta.full_name || meta.name || (me.email || 'FlipList team').split('@')[0];
+    var myName = (team && team.name) || meta.full_name || meta.name || (me.email || 'DealandFlip team').split('@')[0];
     var available = localStorage.getItem(ON_KEY) === '1';
     var chats = [], seen = {}, openId = null, lastMsg = 0, timer = null, beat = null, title = document.title, missing = false;
 
@@ -56,7 +56,7 @@
     function notify(text) {
       chime();
       document.title = '(' + waiting().length + ') ' + text + ' · ' + title;
-      try { if ('Notification' in window && Notification.permission === 'granted' && (document.hidden || panel.hidden)) { var n = new Notification('FlipList live chat', { body: text, tag: 'flippy-live' }); n.onclick = function () { window.focus(); openPanel(); n.close(); }; } } catch (e) {}
+      try { if ('Notification' in window && Notification.permission === 'granted' && (document.hidden || panel.hidden)) { var n = new Notification('DealandFlip live chat', { body: text, tag: 'flippy-live' }); n.onclick = function () { window.focus(); openPanel(); n.close(); }; } } catch (e) {}
     }
     function waiting() { return chats.filter(function (c) { return c.status === 'waiting'; }); }
     function mine() { return chats.filter(function (c) { return c.status === 'active' && c.agent_id === me.id; }); }
@@ -67,7 +67,7 @@
       btn.title = available ? 'You are available for live chat' : 'You are not taking live chats';
       if (!w) { if (b) b.remove(); } else { if (!b) { b = el('span', 'fls-n'); btn.appendChild(b); } b.textContent = w; b.setAttribute('aria-label', w + ' waiting'); }
       panel.querySelector('.fls-avtext small').textContent = available
-        ? 'Customers can reach you while FlipList is open in this browser.'
+        ? 'Customers can reach you while DealandFlip is open in this browser.'
         : 'Switch on to take live chats from Flippy.';
       if (!w && /^\(\d+\)/.test(document.title)) document.title = title;
     }
@@ -180,7 +180,7 @@
       db.from('flippy_live_chats').update({ status: 'active', agent_id: me.id, agent_name: myName, joined_at: new Date().toISOString() }).eq('id', c.id).eq('status', 'waiting').select('id').then(function (r) {
         if (r.error || !(r.data || []).length) { toast(r.error ? 'That did not work: ' + r.error.message : 'Someone else already answered this chat.'); return refresh(); }
         c.status = 'active'; c.agent_id = me.id; c.agent_name = myName;
-        return db.from('flippy_live_messages').insert({ chat_id: c.id, sender: 'system', author_id: me.id, author_name: myName, body: first(myName) + ' from the FlipList team joined the chat.' }).then(function () { paintActs(c); body.querySelector('.fls-acts').dataset.st = 'active' + me.id; paintButton(); return loadMessages(); });
+        return db.from('flippy_live_messages').insert({ chat_id: c.id, sender: 'system', author_id: me.id, author_name: myName, body: first(myName) + ' from the DealandFlip team joined the chat.' }).then(function () { paintActs(c); body.querySelector('.fls-acts').dataset.st = 'active' + me.id; paintButton(); return loadMessages(); });
       });
     }
     function reply(text) {

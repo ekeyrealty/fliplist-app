@@ -1,4 +1,4 @@
-// Public settings for the FlipList website. The publishable key is meant to be public:
+// Public settings for the DealandFlip website. The publishable key is meant to be public:
 // the database only shows leads to signed-in members (row-level security).
 window.FLIPLIST_CONFIG = {
   supabaseUrl: 'https://jlpebcuzzqlisgmzcjyf.supabase.co',
