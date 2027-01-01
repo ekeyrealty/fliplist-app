@@ -303,10 +303,11 @@
       val: n(r.est_value), valSrc: r.est_value_source || null, nbhd: n(r.neighborhood_value),
       vacant: r.vacant == null ? null : !!r.vacant, absentee: r.absentee == null ? null : !!r.absentee, oos: r.out_of_state_owner == null ? null : !!r.out_of_state_owner,
       lender: r.lender || null,
-      phones: (r.lead_phones || []).map(p => [p.phone, p.source_count, `${p.line_type ? (p.line_type === 'voip' ? 'VoIP' : p.line_type[0].toUpperCase() + p.line_type.slice(1)) : 'Phone'} · ${(p.sources || []).join(' + ')}${p.verified_at ? '' : ' · not verified'}`]),
+      phones: (r.lead_phones || []).map(p => [p.phone, p.source_count, `${p.line_type ? (p.line_type === 'voip' ? 'VoIP' : p.line_type[0].toUpperCase() + p.line_type.slice(1)) : 'Phone'}${r.stage !== 'absentee' && (p.sources || []).length ? ' · ' + p.sources.join(' + ') : ''}${p.verified_at ? '' : ' · not verified'}`]),
       ref: r.source_ref, src: clerk ? 'clerk' : /listing/i.test(r.source || '') ? 'listing' : 'notice',
       srcName: (r.source || '').replace(' auction listing', ' listing'), url: r.source_url || r.notice_url,
-      asof: r.data_as_of || r.created_at,
+      // The absentee-owner list shows no date unless the record itself has one.
+      asof: r.data_as_of || (r.stage === 'absentee' ? null : r.created_at),
       parcel: r.apn || r.parcel_id, legal: r.legal_desc, mail: r.owner_mailing, lat: r.lat, lng: r.lng, approx: r.lat == null,
       notes: r.notes, dnc: !!r.do_not_call, nsrc: r.neighborhood_source,
       estBal: n(r.est_balance), estBalNote: r.est_balance_note || null, arv: n(r.arv), arvSrc: r.arv_source || null, vacSrc: r.vacant_source || null,
