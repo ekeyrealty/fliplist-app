@@ -375,7 +375,7 @@ function closeAc(){const b=$('#q-ac');if(!b)return;b.hidden=true;b.innerHTML='';
 function markAc(n){const bs=[...document.querySelectorAll('#q-ac .ac-i')];if(!bs.length)return;acSel=(n+bs.length)%bs.length;bs.forEach((b,j)=>b.setAttribute('aria-selected',j===acSel));bs[acSel].scrollIntoView({block:'nearest'});$('#q-search').setAttribute('aria-activedescendant',bs[acSel].id)}
 function pickAc(n){const it=acItems[n];if(!it)return;closeAc();
   if(it.t==='house'){openLead(it.l.id);return}
-  const st=it.t==='county'?it.c.st:it.st;if(!inSt(st,county))county='ALL';
+  const st=it.t==='county'?it.c.st:it.st;if(STATES.includes(st))county=st;
   area=null;q='';$('#q-search').value='';$('#q-x').hidden=true;
   if(it.t==='county'){filters.cty=ctyKey(it.c);filters.place='';toast(`Showing ${it.c.name} County, ${it.c.st}`)}
   else{filters.cty='';filters.place=it.v;toast(`Showing ${it.v}`)}
@@ -438,10 +438,13 @@ const setRadio=(n,v)=>{const r=document.querySelector(`input[name="${n}"][value=
 function readQuery(){county=$('#q-state').value;filters={...filters,cty:$('#q-county').value,place:$('#q-place').value};if(typeof lmap!=='undefined'&&lmap)lmap._fitted=false}
 // Counts in the Where box follow the open tab and the same rules as the list, so a county's number is what you get when you pick it.
 function fillPicker(){
+  // A county picked while both states show also picks its state.
+  const ck=county==='ALL'&&/^([A-Z]{2}):(.+)$/.exec(filters.cty);if(ck){county=ck[1];filters.cty=ck[2]}
   const t=curType(),onAll=route()==='all'&&!filters.ids,pr=onAll&&(t==='all'||t==='prob')&&PROB.rows?PROB.rows:[],hs=t==='prob'?[]:LEADS.ALL.filter(l=>matches(l,{...filters,type:t,cty:'',place:''},'ALL')&&inView(l));
   const by={},add=k2=>{by[k2]=(by[k2]||0)+1};hs.forEach(l=>{add(l.st);add(l.st+'|'+l.cty)});pr.forEach(r=>{add(probSt(r));add(probSt(r)+'|'+r.county)});
-  const word=t==='prob'?['estate','estates']:pr.length?['lead','leads']:['house','houses'],cnt=c=>by[c.st+'|'+c.name]||0,stN=s=>s==='ALL'?STATES.reduce((a,x)=>a+(by[x]||0),0):by[s]||0;
-  $('#q-state').innerHTML=['ALL',...STATES].map(s=>`<option value="${s}">${s==='ALL'?'All States':COUNTY[s]}${stN(s)?` (${stN(s).toLocaleString()})`:''}</option>`).join('');$('#q-state').value=county;
+  const word=t==='prob'?['estate','estates']:pr.length?['lead','leads']:['house','houses'],cnt=c=>by[c.st+'|'+c.name]||0,stN=s=>by[s]||0;
+  // Eric wants only the two states as choices (Jan 2). Until one is picked the page shows both, and Show all goes back to that.
+  $('#q-state').innerHTML=(county==='ALL'?'<option value="ALL" disabled hidden>Pick a state</option>':'')+STATES.map(s=>`<option value="${s}">${COUNTY[s]}${stN(s)?` (${stN(s).toLocaleString()})`:''}</option>`).join('');$('#q-state').value=county;
   const cs=countiesOf(county);
   $('#q-county').innerHTML=`<option value="">All ${cs.length} counties</option>`+[...cs].sort((x,y)=>(cnt(y)>0)-(cnt(x)>0)).map(c=>`<option value="${esc(ctyKey(c))}">${esc(c.name)} County${county==='ALL'?', '+c.st:''} · ${cnt(c)?'🟢 '+num(cnt(c),...word):'🔴 0'}</option>`).join('');$('#q-county').value=filters.cty;
   const pool=(t==='prob'?LEADS.ALL:hs).filter(l=>inSt(l.st,county)&&ctyHit(l,filters.cty)),has=v=>t!=='prob'||v===filters.place||pr.some(r=>String(r.property_address||'').toLowerCase().includes(v.toLowerCase()));
