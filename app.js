@@ -331,7 +331,7 @@ function row(l){
 function renderLeads(){
   const all=filtered(),pItems=leadProbates();renderNav();renderHeader(all,view==='all'&&['all','prob'].includes(curType())?probPool():[]);
   const items=(curType()==='prob'?[]:all).filter(inView).filter(qHit).sort((a,b)=>sortBy==='days'?(daysTo(a.sale)??1e9)-(daysTo(b.sale)??1e9):sortBy==='bid'?(a.open??1e12)-(b.open??1e12):sortBy==='filed'?d(b.filed)-d(a.filed):sortBy==='spread'?(gapOf(b)??-1e12)-(gapOf(a)??-1e12):score(b)-score(a));
-  $('#view-title').textContent=VIEWS.find(v=>v[0]===view)[1];
+  const kt=view==='all'&&TABS.find(x=>x[0]===curType());$('#view-title').textContent=kt?kt[1]:VIEWS.find(v=>v[0]===view)[1];
   $('#lay-grid').setAttribute('aria-pressed',layout==='grid');$('#lay-list').setAttribute('aria-pressed',layout==='list');
   let h;
   if(!items.length&&!pItems.length){const msg=q&&!(curType()==='prob'&&!PROB.rows)?`No lead on this list matches "${esc(q)}".`:{todo:'You called every owner on this list. A new list lands Monday.',hot:'No interested owners yet. When a call goes well, mark it Interested and it shows up here.',meeting:'No meetings yet. Mark a call as Meeting set to see it here.',all:emptyMsg()}[view];h=`<div class="empty">${I.wave}<p>${msg}</p></div>`}
@@ -392,17 +392,16 @@ $('#q-ac').addEventListener('mousedown',e=>e.preventDefault());
 $('#q-ac').addEventListener('click',e=>{const b=e.target.closest('.ac-i');if(b)pickAc([...document.querySelectorAll('#q-ac .ac-i')].indexOf(b))});
 document.addEventListener('click',e=>{if(!e.target.closest('.bigsearch'))closeAc()});
 $('#q-x').addEventListener('click',()=>{$('#q-search').value='';q='';$('#q-x').hidden=true;closeAc();renderLeads();$('#q-search').focus()});
-/* ---------- Tabs: All leads, Foreclosures, Probates, Absentee owners. Pre-foreclosures (no sale date yet) are not listed: Eric asked to drop that category.
-   Each number is exactly what that tab lists for the place, page and search in use, and the line underneath says how they add up. ---------- */
-const TABS=[['all','All leads'],['fore','Foreclosures'],['prob','Probates'],['abs','Absentee owners']];
+/* ---------- Tabs: Foreclosures, Probates, Absentee owners. With none picked the list shows every kind. Tapping the picked tab again, or Show all, goes back to that.
+   There is no All leads tab: Eric asked to drop it (Jan 2). Pre-foreclosures (no sale date yet) are not listed: Eric asked to drop that category too.
+   Each number is exactly what that tab lists for the place, page and search in use. ---------- */
+const TABS=[['fore','Foreclosures'],['prob','Probates'],['abs','Absentee owners']];
 function paintTabs(){const box=$('#ktabs');if(!box)return;const t=curType(),see=x=>housesOf(x).filter(inView).filter(qHit);
   if(filters.ids){box.hidden=true;$('#kt-note').hidden=true;$('#save-list').hidden=false;return}
   box.hidden=false;
-  const fore=see('fore'),abs=see('abs'),houses=see('all'),p=view==='all'?probPool(q).length:0,pWait=view==='all'&&!PROB.rows,n={all:houses.length+p,fore:fore.length,prob:p,abs:abs.length},both=fore.length+abs.length-houses.length;
+  const fore=see('fore'),abs=see('abs'),houses=see('all'),p=view==='all'?probPool(q).length:0,pWait=view==='all'&&!PROB.rows,n={fore:fore.length,prob:p,abs:abs.length},both=fore.length+abs.length-houses.length;
   box.innerHTML=TABS.filter(([v])=>v!=='prob'||view==='all').map(([v,lab])=>`<button type="button" data-kind="${v}" aria-pressed="${t===v}"><b>${v==='prob'&&pWait?(PROB.err?'—':'…'):n[v].toLocaleString()}</b><span>${lab}</span></button>`).join('');
   const parts=[];
-  if(t==='all')parts.push(`${num(n.fore,'foreclosure','foreclosures')}${view==='all'?`, ${num(p,'probate','probates')}`:''} and ${num(n.abs,'absentee owner','absentee owners')}.`);
-  if(t==='all'&&both>0)parts.push(`${num(both,'foreclosure also has an absentee owner, so it is','foreclosures also have an absentee owner, so they are')} in both tabs but counted once here.`);
   if(t==='abs'&&n.abs)parts.push(`${num(both,'has','have')} a foreclosure sale coming up. ${num(n.abs-both,'has','have')} no sale on file.`);
   if(t==='prob'&&area)parts.push('Probate records have no map pin, so they are hidden while a map area is on.');
   if(t!=='prob'){const open=housesOf(t,{days:0,spread:0}).filter(inView).filter(qHit),shown=new Set(housesOf(t).map(l=>l.id)),left=open.filter(l=>!shown.has(l.id));
@@ -411,7 +410,7 @@ function paintTabs(){const box=$('#ktabs');if(!box)return;const t=curType(),see=
   $('#kt-note').textContent=parts.join(' ');$('#kt-note').hidden=!parts.length;
   $('#save-list').hidden=t==='prob';if(t==='prob')$('#savebar').hidden=true}
 function setKind(t){filters.type=t;PROB.mainShown=24;if(t==='prob')loadProbate();fillPicker();renderLeads();buildDealPick()}
-$('#ktabs').addEventListener('click',e=>{const b=e.target.closest('[data-kind]');if(!b)return;setKind(b.dataset.kind);const n=$(`#ktabs [data-kind="${b.dataset.kind}"]`);n&&n.focus()});
+$('#ktabs').addEventListener('click',e=>{const b=e.target.closest('[data-kind]');if(!b)return;setKind(b.dataset.kind===curType()?'all':b.dataset.kind);const n=$(`#ktabs [data-kind="${b.dataset.kind}"]`);n&&n.focus()});
 $('#sort').addEventListener('change',e=>{sortBy=e.target.value;renderLeads()});
 let uploadFor=null;
 $('#leads').addEventListener('click',e=>{
