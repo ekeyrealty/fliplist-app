@@ -21,6 +21,7 @@ Notes from what Tori relayed in the "Revision FlipList" thread, Dec 2026. Read t
 - Right-side checkboxes only: Foreclosures, Probates, Absentee owners.
 - No Live / Partial / Not yet chips. The county list shows a green dot when a county has houses and a red 0 when it has none.
 - Keep the card layout. Clicking a card opens the house's own page. Use Google Maps for maps.
+- No "All leads" box above the list, only Foreclosures, Probates and Absentee owners (Jan 2). With none picked, the list shows every kind.
 - Each card has a Save checkbox, which saves to "My picks".
 - Make the "Area · This house" line bold.
 - The button is "Call", not "Mark called". It opens every phone number plus a call-status dropdown, and shows how many numbers there are.
