@@ -53,6 +53,12 @@ const isHighEq=l=>{const p=eqPct(l),t=ltvOf(l),e=eqOf(l);return (p!=null&&p>=.5)
 const isUpside=l=>{const e=eqOf(l);return e!=null&&e<0};
 const isAbs=l=>l.absentee===true||l.occ==='Absentee';
 const isOOS=l=>l.oos!=null?l.oos:!!(l.mail&&/,\s*([A-Z]{2})\s+\d{5}/.test(l.mail)&&RegExp.$1!==l.st);
+// True when the owner's mailing address on file is the property's own street address (often a rental company or a condo owner).
+const mailHere=l=>{const t=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(),a=t(String(l.addr).split(/,|#/)[0]);return /^\d+ /.test(a)&&(t(l.mail)+' ').startsWith(a+' ')};
+// Where the house is, in words for a phone call: the street without the house number, or the town when there is no street address.
+const streetOf=l=>/^no street address/i.test(l.addr)?'in '+l.town:'on '+(/^\d+\s/.test(l.addr)?l.addr.split(' ').slice(1).join(' '):l.addr);
+// The small line beside a phone number. Houses from the absentee-owner list show no source.
+const phoneMeta=(l,src,t,by,none)=>[t||'Phone',isAbsList(l)?'':src>=3?'matched in 3 sources':src?src+' source'+(src>1?'s':''):none,by?'added by '+by:''].filter(Boolean).map(esc).join(' · ');
 /* FEMA flood zone at the map pin, from FEMA's free National Flood Hazard Layer. A job in the fliplist repo saves it for every lead;
    a house page asks FEMA itself when none is saved yet. No FEMA map says so, and a failed lookup stays blank. */
 const FLOOD={high:'High risk',moderate:'Moderate risk',low:'Low risk',levee:'Protected by a levee',undetermined:'Not determined by FEMA',unmapped:'No FEMA digital map here'};
@@ -84,7 +90,7 @@ function badges(l){const s=STAGES[stageOf(l)],b=[`<span class="bdg ${s[1]}" titl
   if(l.vacant===true&&LISTED.includes(stageOf(l))&&!isAbsList(l))b.push('<span class="bdg zombie" title="Pre-foreclosure and vacant">Zombie Property</span>');
   else if(l.vacant===true)b.push('<span class="bdg vac">Vacant</span>');
   if(isOOS(l))b.push('<span class="bdg abs" title="Owner mailing address is in another state">Out-of-State Owner</span>');
-  else if(isAbs(l))b.push('<span class="bdg abs" title="Owner mailing address differs from the property address">Absentee Owner</span>');
+  else if(isAbs(l))b.push(`<span class="bdg abs" title="${mailHere(l)?'Listed as an absentee owner':'Owner mailing address differs from the property address'}">Absentee Owner</span>`);
   return b.join('')}
 const ALL=Object.values(LEADS).flat();
 const byId=id=>ALL.find(l=>l.id===id);
@@ -295,7 +301,7 @@ function card(l,i){
    <div class="ph">${media(cover(l),l.id)}
      <label class="tl lc-pick" data-pick="${l.id}"><input type="checkbox"${isPicked(l.id)?' checked':''} aria-label="Save ${esc(l.addr)} to My picks"><span class="pk-box" aria-hidden="true"></span><span>${isPicked(l.id)?'Saved':'Save'}</span></label>
      <span class="tr"><button class="pill cam" data-upload="${l.id}" aria-label="Add photos of ${esc(l.addr)}">${I.cam}${np?np:'Add'}</button></span>
-     <span class="bl lc-days ${daysCls(n)}">${isAbsList(l)?'Out-of-state owner':n==null?'No sale date yet':n+(n===1?' day':' days')+' to sale'}</span>
+     <span class="bl lc-days ${daysCls(n)}">${isAbsList(l)?(isOOS(l)?'Out-of-state owner':'Absentee owner'):n==null?'No sale date yet':n+(n===1?' day':' days')+' to sale'}</span>
      <span class="br">${avatarOf(l)}</span>
    </div>
    <div class="cbody">
@@ -556,9 +562,9 @@ let callFor=null,callLast=null;
 const telOf=p=>'tel:'+String(p).replace(/[^\d+]/g,'');
 function openCall(id){const l=byId(id);if(!l)return;callFor=id;callLast=document.activeElement;const st=S(id),ph=allPhones(l),own=OWNERS[id]||'Owner of record';
   $('#cs-body').innerHTML=`<p class="cs-kicker">Call the owner</p><h2 id="cs-title">${esc(own)}</h2><p class="cs-addr">${esc(l.addr)}, ${esc(l.city)}${l.sale?' · Sale '+short(l.sale):''}</p>
-   ${l.dnc?`<p class="cs-warn">${I.warn}This number is on a do-not-call list. Check before you dial.</p>`:''}
+   ${l.dnc?`<p class="cs-warn">${I.warn}${isAbsList(l)?'Do not call this owner. The notes on the house\'s page say why.':'This number is on a do-not-call list. Check before you dial.'}</p>`:''}
    <p class="cs-h">Phone numbers</p>
-   ${ph.length?`<div class="cs-nums">${ph.map(([p,src,t,by])=>`<a class="cs-num" href="${esc(telOf(p))}" data-dial="${esc(id)}"><span class="ic">${I.phone}</span><span class="tx"><b>${esc(p)}</b><small>${esc(t||'Phone')} · ${src>=3?'matched in 3 sources':src?src+' source'+(src>1?'s':''):'added by hand'}${by?' · added by '+esc(by):''}</small></span><span class="go">Call</span></a>`).join('')}</div>`:`<p class="cs-none">We don't have a phone number for this owner yet. Our team adds numbers as we find them, and you can add one yourself on the house's page.</p>`}
+   ${ph.length?`<div class="cs-nums">${ph.map(([p,src,t,by])=>`<a class="cs-num" href="${esc(telOf(p))}" data-dial="${esc(id)}"><span class="ic">${I.phone}</span><span class="tx"><b>${esc(p)}</b><small>${phoneMeta(l,src,t,by,'added by hand')}</small></span><span class="go">Call</span></a>`).join('')}</div>`:`<p class="cs-none">We don't have a phone number for this owner yet. Our team adds numbers as we find them, and you can add one yourself on the house's page.</p>`}
    <label class="cs-h" for="cs-out">How did the call go?</label>
    <select id="cs-out"><option value="">Not called yet</option>${OUTCOMES.map(([v,lab])=>`<option value="${v}"${st.outcome===v?' selected':''}>${lab}</option>`).join('')}</select>
    <div class="cs-acts"><button class="b3" type="button" id="cs-save">Save</button><button class="b3 ghost" type="button" id="cs-page">Open the house's page</button></div>`;
@@ -598,8 +604,8 @@ $('#lists').addEventListener('click',async e=>{const b=e.target.closest('button'
 const iso8=v=>{const x=d(v);x.setDate(x.getDate()+1);return x.getFullYear()+String(x.getMonth()+1).padStart(2,'0')+String(x.getDate()).padStart(2,'0')};
 function ptable(rows){return `<table class="pp-table"><tbody>${rows.reduce((a,r,i)=>{if(i%2===0)a.push([]);a[a.length-1].push(r);return a},[]).map(pair=>`<tr>${pair.map(([k2,v,blank])=>`<th scope="row">${k2}</th><td${v==null||v===''?' class="blank"':''}>${v==null||v===''?esc(blank||'—'):esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`}
 function flags(l){const out=[];
-  if(l.dnc)out.push(['stop','Do not call','Contact the estate instead. See the research notes.']);
-  if(isAbs(l))out.push(['info','Absentee owner','The owner\'s mailing address is somewhere else.']);
+  if(l.dnc)out.push(['stop','Do not call',isAbsList(l)?'The notes on this page say why.':'Contact the estate instead. See the research notes.']);
+  if(isAbs(l))out.push(['info','Absentee owner',mailHere(l)?'The owner\'s mailing address on file is this same address, so confirm who lives there.':'The owner\'s mailing address is somewhere else.']);
   else if(l.absentee===false||l.occ==='Occupied')out.push(['warn','Owner lives there','Treat it as occupied. Don\'t disturb the people living there; trespassing is a crime.']);
   if(l.flood==='high')out.push(['warn','High-risk flood area','FEMA maps this location in Zone '+(l.floodZone||'A')+'. Lenders usually require flood insurance here, so get a quote before you '+(isAbsList(l)?'make an offer.':'bid.')]);
   else if(l.floodNear)out.push(['warn','High-risk flood area close by','A FEMA high-risk zone starts within about 100 feet of the map pin. Check the FEMA map for the house itself.']);
@@ -683,7 +689,7 @@ function paintDrawer(){
      <p class="d-sub">Loan and equity</p>
      ${facts([['Loan balance',l.bal==null?null:fmt(l.bal),'Not in public records'],['Estimated balance',l.estBal==null?null:'≈'+fmt(l.estBal),'Needs the original loan amount and date'],['Equity',eqOf(l)==null?null:(eqIsEst(l)?'≈':'')+fmt(eqOf(l))+(eqPct(l)!=null?` (${Math.round(eqPct(l)*100)}%)`:''),'Needs loan balance'],['LTV',ltvOf(l)==null?null:(ltvIsEst(l)?'≈':'')+Math.round(ltvOf(l)*100)+'%','Needs loan balance'],['Original loan',l.bid==null?null:fmt(l.bid),'Not stated'],['Lender',l.lender,'Not named'],['High Equity',isHighEq(l)?'Yes':eqOf(l)==null&&ltvOf(l)==null?null:'No','Unknown']])}
      ${l.estBal!=null?`<p class="honest"><b>Estimated balance:</b> ${esc(l.estBalNote||'An estimate, not the lender\'s payoff figure.')}</p>`:''}
-     <p class="honest">${isAbsList(l)?'The balance here is an estimate, so equity and LTV are estimates too (marked ≈).':'Equity and LTV show only when a source gives the actual loan balance. DealandFlip never fills them with a guess.'}</p>
+     <p class="honest">${isAbsList(l)&&l.estBal!=null?'The balance here is an estimate, so equity and LTV are estimates too (marked ≈).':'Equity and LTV show only when a source gives the actual loan balance. DealandFlip never fills them with a guess.'}</p>
      <a class="b3 coral" href="#calc" data-calc="${id}" style="margin-top:12px;width:100%">${I.calc}Run the numbers: rehab, MAO and profit</a></section>
      <section class="pp-sec"><h3>Property details</h3>
      <p class="d-sub" style="margin-top:0">Characteristics</p>
@@ -701,9 +707,9 @@ function paintDrawer(){
      <section class="pp-sec" id="dot-sec"><h3>Deed of trust</h3><div id="dot-box"><p class="hint" style="margin:0">Checking for a copy…</p></div></section>
      <section class="pp-sec"><h3>Owner and contact</h3>
      ${facts([['Owner on title',OWNERS[id]],['Owner mailing address',l.mail,'Not in the record'],['Absentee Owner',isAbs(l)?'Yes':l.absentee===false||l.occ==='Occupied'?'No, lives there':null,'Not checked'],['Out-of-state owner',isOOS(l)?'Yes':l.mail?'No':null,'Not checked'],['Vacant',l.vacant===true?'Yes'+(l.vacSrc?' ('+l.vacSrc+')':''):l.vacant===false?'No'+(l.vacSrc?' ('+l.vacSrc+')':''):null,'Not checked']])}
-     ${l.dnc?`<p class="rnote dnc" style="margin:10px 0 0">${I.warn}<b>Do not call this owner.</b> Contact the estate instead. See the research notes below.</p>`:''}
+     ${l.dnc?`<p class="rnote dnc" style="margin:10px 0 0">${I.warn}<b>Do not call this owner.</b> ${isAbsList(l)?'The notes below say why.':'Contact the estate instead. See the research notes below.'}</p>`:''}
      <p class="d-sub">Phones</p>
-     ${allPhones(l).length?allPhones(l).map(([p,src,t,by])=>`<div class="phone-row"><div><span class="mono" style="font-size:17px;font-weight:600">${esc(p)}</span><div class="match"><span class="pips">${[1,2,3].map(i=>`<i class="${i<=src?'on':''}"></i>`).join('')}</span>${src>=3?'Matched in 3 sources':src+' source'+(src>1?'s':'')} · ${esc(t)}${by?' · added by '+esc(by):''}</div></div><button class="b3 ghost sm" data-copy="${esc(p)}">${I.copy}Copy</button></div>`).join(''):`<div class="contact-none"><b>Phone not verified.</b><span class="hint" style="margin:0">DealandFlip doesn't skip trace. Look the owner up by name and address, then save the number you find here.</span><div class="checks">${LOOKUPS.map(([n,u])=>`<a class="b3 ghost sm" href="${u}" target="_blank" rel="noopener">${n} ↗</a>`).join('')}</div></div>`}
+     ${allPhones(l).length?allPhones(l).map(([p,src,t,by])=>`<div class="phone-row"><div><span class="mono" style="font-size:17px;font-weight:600">${esc(p)}</span><div class="match">${isAbsList(l)?phoneMeta(l,src,t,by):`<span class="pips">${[1,2,3].map(i=>`<i class="${i<=src?'on':''}"></i>`).join('')}</span>${src>=3?'Matched in 3 sources':src+' source'+(src>1?'s':'')} · ${esc(t)}${by?' · added by '+esc(by):''}`}</div></div><button class="b3 ghost sm" data-copy="${esc(p)}">${I.copy}Copy</button></div>`).join(''):`<div class="contact-none"><b>Phone not verified.</b><span class="hint" style="margin:0">DealandFlip doesn't skip trace. Look the owner up by name and address, then save the number you find here.</span><div class="checks">${LOOKUPS.map(([n,u])=>`<a class="b3 ghost sm" href="${u}" target="_blank" rel="noopener">${n} ↗</a>`).join('')}</div></div>`}
      <details class="script" style="margin-top:10px"><summary>${I.todo}Save a number you found ${I.down}</summary>
        <div style="display:grid;gap:12px;padding-bottom:14px">
          <p class="hint" style="margin:0">Search the owner on two or more free sites. A number that shows up on more than one is most likely right. Check the Do Not Call registry before calling.</p>
@@ -725,7 +731,7 @@ function paintDrawer(){
     <aside class="pp-side">
      <div class="pp-card">
        <p class="pp-kicker">${isAbsList(l)?'Absentee owner':l.sale?'Auction':'No sale scheduled yet'}</p>
-       ${l.sale?`<dl class="pp-sale"><div><dt>Date</dt><dd>${longDate(l.sale)}</dd></div><div><dt>Days left</dt><dd>${n} days</dd></div><div><dt>Start time</dt><dd>${l.time?esc(l.time):'<span class="blank">In the notice</span>'}</dd></div><div><dt>Location</dt><dd>${ven?esc(ven):'<span class="blank">In the notice</span>'}</dd></div><div><dt>Opening bid</dt><dd>${l.open==null?'<span class="blank">Not stated</span>':fmt(l.open)}</dd></div></dl>`:isAbsList(l)?`<p class="hint" style="margin:0">No foreclosure sale on file. The owner lives out of state, so reach out about a direct sale.${l.listPrice!=null?` Listed for ${fmt(l.listPrice)}.`:''}</p>`:`<p class="hint" style="margin:0">A sale date appears once a notice of sale is filed.</p>`}
+       ${l.sale?`<dl class="pp-sale"><div><dt>Date</dt><dd>${longDate(l.sale)}</dd></div><div><dt>Days left</dt><dd>${n} days</dd></div><div><dt>Start time</dt><dd>${l.time?esc(l.time):'<span class="blank">In the notice</span>'}</dd></div><div><dt>Location</dt><dd>${ven?esc(ven):'<span class="blank">In the notice</span>'}</dd></div><div><dt>Opening bid</dt><dd>${l.open==null?'<span class="blank">Not stated</span>':fmt(l.open)}</dd></div></dl>`:isAbsList(l)?`<p class="hint" style="margin:0">No foreclosure sale on file. ${isOOS(l)?'The owner lives out of state, so reach out':'Reach out to the owner'} about a direct sale.${l.listPrice!=null?` Listed for ${fmt(l.listPrice)}.`:''}</p>`:`<p class="hint" style="margin:0">A sale date appears once a notice of sale is filed.</p>`}
        ${n!=null&&n<14?'<p class="pp-warn">Under two weeks. Probably not enough time to close.</p>':''}
        <div class="pp-actions">
          ${calUrl?`<a class="b3" href="${calUrl}" target="_blank" rel="noopener">${I.clock}Add sale to calendar</a>`:''}
@@ -740,8 +746,8 @@ function paintDrawer(){
        <div class="d-sec"><h3><label for="d-note">Notepad</label></h3>
      <textarea class="note" id="d-note" placeholder="Who you talked to, what they said, when to call back…">${esc(st.note||'')}</textarea><p class="saved" id="d-saved">${st.note?'Saved':''}</p></div>
    <details class="script"><summary>Talking points ${I.down}</summary><ol>
-     <li><b>Open like a neighbor.</b> "Hi, ${OWNERS[id].startsWith('Estate')?'is this the family of '+OWNERS[id].replace('Estate of ',''):'is this '+OWNERS[id].split(' ')[0]}? My name is ___, I buy homes here in town. ${isAbsList(l)?`I noticed you own a ${isHome(l)?'house':'property'} on ${esc(l.addr.split(' ').slice(1).join(' '))} but live out of state. Have you thought about selling it?`:`I saw your house on ${esc(l.addr.split(' ').slice(1).join(' '))} might be going to auction on ${short(l.sale)}, and I wanted to reach out before then.`}"</li>
-     <li><b>Make the offer simple.</b> "Would a cash offer help? I can close in about two weeks${isAbsList(l)?', and you wouldn\'t need to travel':', before the sale date'}."</li>
+     <li><b>Open like a neighbor.</b> "Hi, ${OWNERS[id].startsWith('Estate')?'is this the family of '+OWNERS[id].replace('Estate of ',''):'is this '+OWNERS[id].split(' ')[0]}? My name is ___, I buy homes here in town. ${isAbsList(l)?`I noticed you own a ${isHome(l)?'house':'property'} ${esc(streetOf(l))}${isOOS(l)?' but live out of state':''}. Have you thought about selling it?`:`I saw your house on ${esc(l.addr.split(' ').slice(1).join(' '))} might be going to auction on ${short(l.sale)}, and I wanted to reach out before then.`}"</li>
+     <li><b>Make the offer simple.</b> "Would a cash offer help? I can close in about two weeks${!isAbsList(l)?', before the sale date':isOOS(l)?', and you wouldn\'t need to travel':''}."</li>
      <li><b>If they're open:</b> "Could I come by this week and take a look?" Then mark it Meeting set.</li>
      <li><b>If not:</b> thank them, leave your number, and note it below.</li></ol></details>
        <div class="d-sec"><h3>Assigned to</h3><div class="checks">${TEAM.map(m=>`<label><input type="radio" name="who" value="${m.id}" ${whoOf(l)===m.id?'checked':''}>${avatar(m)}${m.name}</label>`).join('')}</div></div>
@@ -1226,7 +1232,7 @@ function renderAlerts(){
   renderFresh();
   const items=alertItems(),K={new:['New filing','var(--sea)',I.bell],soon:['Sale within 7 days','var(--coral)',I.clock],gone:['Cured, sold or removed','#6E6A66',I.x]};
   $('#feed-sum').textContent=!LISTS.length?'No saved lists yet, so nothing to watch.':items.length?`${items.length} ${items.length===1?'alert':'alerts'} across ${LISTS.length} saved ${LISTS.length===1?'list':'lists'}.`:'All caught up. Nothing new on your saved lists.';
-  $('#feed').innerHTML=items.map((a,i)=>{const [lab,col,ic]=K[a.kind];return `<div class="alert-item" ${a.l&&a.kind!=='gone'?`data-id-alert="${a.l.id}" tabindex="0"`:''} style="animation:rise .45s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:${i*30}ms"><span class="ai" style="background:${col}">${ic}</span><div style="min-width:0"><b>${lab}: ${esc(a.kind==='gone'?a.name:a.l.addr)}</b><small>${esc(a.li.name)}${a.kind==='new'?` · ${STAGES[stageOf(a.l)][0]} · filed ${short(a.l.filed)}`:a.kind==='soon'?` · sale ${longDate(a.l.sale)} · ${venueOf(a.l)?esc(venueOf(a.l)):'venue in the notice'}`:` · ${esc(a.why)}`}</small></div></div>`}).join('');
+  $('#feed').innerHTML=items.map((a,i)=>{const [lab,col,ic]=K[a.kind];return `<div class="alert-item" ${a.l&&a.kind!=='gone'?`data-id-alert="${a.l.id}" tabindex="0"`:''} style="animation:rise .45s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:${i*30}ms"><span class="ai" style="background:${col}">${ic}</span><div style="min-width:0"><b>${lab}: ${esc(a.kind==='gone'?a.name:a.l.addr)}</b><small>${esc(a.li.name)}${a.kind==='new'?` · ${STAGES[stageOf(a.l)][0]}${isAbsList(a.l)?'':` · filed ${short(a.l.filed)}`}`:a.kind==='soon'?` · sale ${longDate(a.l.sale)} · ${venueOf(a.l)?esc(venueOf(a.l)):'venue in the notice'}`:` · ${esc(a.why)}`}</small></div></div>`}).join('');
 }
 $('#al-seen').addEventListener('click',async()=>{for(const li of LISTS){const now=leadsFor(li);li.seen=now.map(l=>l.id);li.ids=now.map(l=>l.id);li.filters={...li.filters,names:Object.fromEntries(now.map(l=>[l.id,l.addr]))};try{Object.assign(li,await listsApi.save(li))}catch(e){}}renderAlerts();renderNav();toast('Alerts marked as seen')});
 $('#feed').addEventListener('click',e=>{const f=e.target.closest('[data-id-alert]');if(f)openLead(f.dataset.idAlert)});

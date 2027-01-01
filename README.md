@@ -15,6 +15,8 @@ The member website for DealandFlip: sign in, see this week's pre-foreclosure lea
 
 - **Flippy (built-in AI assistant and 24/7 support):** `assets/js/flippy.js` and `assets/css/flippy.css` add an "Ask Flippy" button to every page. Answers come from the `flippy` Supabase Edge Function in the private `fliplist` repo, which holds the AI key and looks up leads with the person's own login. The AI writes its answers as Markdown; `md()` in `flippy.js` turns every format (tables, lists, checklists, headings, quotes, links) into tidy HTML, and a table too wide for the chat window becomes one card per row. "Talk to a person" saves a request that staff see on the Team page. Put the support phone number and hours in `config.js` (`supportPhone`, `supportHours`) to show a tap-to-call button.
 
+- **Visit counting:** `assets/js/visits.js` runs on every page and counts only on the live addresses. It keeps a random number in the browser, and saves no IP address or location.
+
 Files:
 
 - `index.html` holds the screens and styles.
